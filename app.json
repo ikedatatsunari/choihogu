@@ -40,23 +40,41 @@
               "displayName": "今週のほぐし",
               "description": "今週ほぐした回数と目標を表示し、タップで1分ほぐしを始めます",
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"]
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
               }
             }
           ]
         }
       ],
-      ["expo-notifications", {}],
-      ["expo-audio", { "microphonePermission": false }]
+      [
+        "expo-notifications",
+        {}
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "platforms": ["ios", "web"],
+    "platforms": [
+      "ios",
+      "web"
+    ],
     "owner": "tatsunaris-team",
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
         "build": {
           "experimental": {
@@ -66,13 +84,25 @@
                   "targetName": "ExpoWidgetsTarget",
                   "bundleIdentifier": "jp.choihogu.app.ExpoWidgetsTarget",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.jp.choihogu.app"]
+                    "com.apple.security.application-groups": [
+                      "group.jp.choihogu.app"
+                    ]
+                  }
+                },
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "jp.choihogu.app.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.jp.choihogu.app"
+                    ]
                   }
                 }
               ]
             }
           }
-        }
+        },
+        "projectId": "500ea174-8ddb-4647-a8bf-e2b039dc0d07"
       }
     }
   }
