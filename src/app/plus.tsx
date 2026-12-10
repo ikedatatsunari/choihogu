@@ -1,0 +1,60 @@
+import { router } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+
+import { Figure } from '@/components/Figure';
+import { Button, Card, s } from '@/components/ui';
+import { usePlusShop } from '@/lib/iap';
+import { PLUS_FEATURES } from '@/lib/plus';
+import { useStore } from '@/lib/store';
+import { T } from '@/lib/theme';
+
+export default function PlusScreen() {
+  const { data } = useStore();
+  const shop = usePlusShop();
+  const owned = !!data.plus;
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <Figure moveId="chest-open" size={120} color={T.warm} />
+        <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ Plus</Text>
+        <Text style={[s.body, { textAlign: 'center' }]}>一度買えば、ずっと使えます。{'\n'}月額の支払いはありません。</Text>
+      </View>
+
+      <Card>
+        {PLUS_FEATURES.map((f) => (
+          <View key={f.title} style={{ gap: 2 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: T.text }}>✓ {f.title}</Text>
+            <Text style={s.note}>{f.body}</Text>
+          </View>
+        ))}
+      </Card>
+
+      <Card style={{ gap: 6 }}>
+        <Text style={s.note}>これまでどおり無料で使えるもの</Text>
+        <Text style={s.body}>1分・3分・5分のおすすめ、音声ガイド、仕事中のお知らせ、ウィジェット、記録</Text>
+      </Card>
+
+      {owned ? (
+        <Card style={{ alignItems: 'center' }}>
+          <Text style={[s.h2, { color: T.accent }]}>Plus をご利用中です</Text>
+          <Button title="マイメニューを作る" style={{ alignSelf: 'stretch' }} onPress={() => router.replace('/custom')} />
+        </Card>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <Button
+            big
+            title={shop.price ? `${shop.price}で購入（買い切り）` : '購入する'}
+            disabled={!shop.available || shop.busy}
+            onPress={shop.buy}
+          />
+          <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
+        </View>
+      )}
+      {shop.message ? <Text style={[s.body, { textAlign: 'center' }]}>{shop.message}</Text> : null}
+      <Text style={s.note}>
+        お支払いは Apple ID に請求されます。買い切りのため自動更新はありません。機種変更後も、同じ Apple ID で「購入を復元」すると引き続き使えます。
+      </Text>
+    </ScrollView>
+  );
+}

@@ -154,3 +154,20 @@ test('リマインドの上限と間隔', () => {
   assert.deepEqual(buildReminders({ ...S, reminders: { ...S.reminders, startHour: 18, endHour: 10 } }, [], now), []);
   for (const x of buildReminders(S, [], now)) assert.ok(!/治|改善|解消/.test(x.title + x.body));
 });
+
+test('マイメニューの整形と分割', async () => {
+  const { normalizeCustom, customSegments, MAX_CUSTOM_MOVES } = await import('../src/lib/plus.ts');
+  const n = normalizeCustom({ id: 'a', name: '  ', moveIds: ['neck-tilt', 'nope', ...Array(20).fill('shrug')] });
+  assert.equal(n.name, 'マイメニュー');
+  assert.equal(n.moveIds.length, MAX_CUSTOM_MOVES);
+  assert.ok(!n.moveIds.includes('nope'));
+  const segs = customSegments({ id: 'b', name: 'x', moveIds: ['neck-tilt', 'shrug'] });
+  assert.deepEqual(segs.map((x) => x.side), ['right', 'left', null]);
+});
+
+test('10分メニューも組める', () => {
+  for (let d = 0; d < 60; d++) {
+    const r = buildRoutine(S, 10, d);
+    assert.ok(routineSeconds(r) >= 360 && routineSeconds(r) <= 610, `${routineSeconds(r)}`);
+  }
+});

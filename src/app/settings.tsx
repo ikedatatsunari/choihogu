@@ -6,6 +6,8 @@ import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui'
 import { clearError, formatError, loadError, PRIVACY_URL, SUPPORT_URL, type ErrorLog } from '@/lib/errors';
 import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
+import { japaneseVoices, say, type VoiceOption } from '@/lib/voice';
+import { router } from 'expo-router';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -18,8 +20,10 @@ export default function SettingsScreen() {
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
   const areas = Object.keys(AREA_LABEL) as Area[];
   const [lastError, setLastError] = useState<ErrorLog | null>(null);
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
   useEffect(() => {
     loadError().then(setLastError);
+    japaneseVoices().then(setVoices);
   }, []);
 
   return (
@@ -61,6 +65,25 @@ export default function SettingsScreen() {
             <Chip key={l} label={String(l)} selected={st.voiceRate === v} onPress={() => updateSettings({ voiceRate: Number(v) })} />
           ))}
         </View>
+        <Label>{data.plus ? '声の種類' : '声の種類（Plus）'}</Label>
+        {data.plus ? (
+          <View style={s.chips}>
+            <Chip label="標準" selected={!st.voiceId} onPress={() => updateSettings({ voiceId: undefined })} />
+            {voices.map((v) => (
+              <Chip
+                key={v.id}
+                label={v.name}
+                selected={st.voiceId === v.id}
+                onPress={() => {
+                  updateSettings({ voiceId: v.id });
+                  say('この声でガイドします。', st.voiceRate, v.id);
+                }}
+              />
+            ))}
+          </View>
+        ) : (
+          <Button kind="ghost" title="Plus で声を選べるようにする" onPress={() => router.push('/plus')} />
+        )}
       </Card>
 
       <Card>

@@ -60,8 +60,27 @@ export default function Home() {
           <Button kind="secondary" style={{ flex: 1 }} title="3分" onPress={() => router.push({ pathname: '/play', params: { minutes: '3' } })} />
           <Button kind="secondary" style={{ flex: 1 }} title="5分" onPress={() => router.push({ pathname: '/play', params: { minutes: '5' } })} />
         </View>
+        <Button
+          kind="ghost"
+          title={data.plus ? '10分じっくり' : '10分じっくり（Plus）'}
+          onPress={() => router.push(data.plus ? { pathname: '/play', params: { minutes: '10' } } : '/plus')}
+        />
         {settings.quietMode ? <Text style={[s.note, { textAlign: 'center' }]}>こっそりモード：座ったまま目立たない動きだけ</Text> : null}
       </Card>
+
+      <Pressable onPress={() => router.push(data.plus ? '/custom' : '/plus')}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.h2}>{data.plus ? 'マイメニュー' : 'ちょいほぐ Plus'}</Text>
+            <Text style={s.note}>
+              {data.plus
+                ? `${(data.customs ?? []).length}件のメニュー・好きな動きを好きな順に`
+                : 'マイメニュー・10分メニュー・声の選択。買い切りでずっと使えます'}
+            </Text>
+          </View>
+          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
+        </Card>
+      </Pressable>
 
       <Pressable onPress={() => router.push('/moves')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Figure } from '@/components/Figure';
 import { Button, Ring, s, WeekDots } from '@/components/ui';
 import { getMove } from '@/lib/moves';
+import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
@@ -21,14 +22,18 @@ const tap = () => {
 export default function Play() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ minutes?: string; moveId?: string }>();
+  const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string }>();
   const { data, addSession, hideMove, updateSettings } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
   const [segs, setSegs] = useState<Segment[]>(() => {
     if (params.moveId) return singleMoveRoutine(params.moveId);
-    const min = Math.max(1, Math.min(10, Number(params.minutes) || 1));
+    const custom = params.custom ? (data.customs ?? []).find((c) => c.id === params.custom) : undefined;
+    if (custom && data.plus) return customSegments(custom);
+    const asked = Math.max(1, Math.min(10, Number(params.minutes) || 1));
+    // 10分メニューは Plus のみ
+    const min = asked > 5 && !data.plus ? 5 : asked;
     return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())));
   });
   const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
@@ -53,9 +58,9 @@ export default function Play() {
 
   const speak = useCallback(
     (text: string) => {
-      if (voiceRef.current) say(text, rate);
+      if (voiceRef.current) say(text, rate, data.plus ? settings.voiceId : undefined);
     },
-    [rate],
+    [rate, data.plus, settings.voiceId],
   );
 
   const elapsedMs = () => acc.current + (pausedRef.current ? 0 : Date.now() - startedAt.current);

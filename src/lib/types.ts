@@ -29,7 +29,11 @@ export type Settings = {
     intervalMin: number;
   };
   hiddenMoves: string[];
+  /** Plus：読み上げの声（未指定は端末の標準） */
+  voiceId?: string;
 };
+
+export type CustomRoutine = { id: string; name: string; moveIds: string[] };
 
 export type Session = {
   id: string;
@@ -44,6 +48,9 @@ export type AppData = {
   version: 1;
   settings: Settings;
   sessions: Session[];
+  /** Plus（買い切り）を持っているか。端末内の控え。起動時にストアの購入履歴で確認し直す */
+  plus?: boolean;
+  customs?: CustomRoutine[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {

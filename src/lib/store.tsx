@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { rescheduleReminders } from './notifications';
-import { DEFAULT_SETTINGS, type AppData, type Session, type Settings } from './types';
+import { normalizeCustom } from './plus';
+import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Session, type Settings } from './types';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
@@ -20,6 +21,9 @@ type Store = {
   addSession: (s: Omit<Session, 'id'>) => void;
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
+  setPlus: (v: boolean) => void;
+  saveCustom: (c: CustomRoutine) => void;
+  deleteCustom: (id: string) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -90,9 +94,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, settings: { ...d.settings, hiddenMoves: d.settings.hiddenMoves.filter((x) => x !== id) } }));
   }, []);
 
+  const setPlus = useCallback((v: boolean) => {
+    setData((d) => (d.plus === v ? d : { ...d, plus: v }));
+  }, []);
+
+  const saveCustom = useCallback((c: CustomRoutine) => {
+    const n = normalizeCustom(c);
+    setData((d) => {
+      const list = d.customs ?? [];
+      return { ...d, customs: list.some((x) => x.id === n.id) ? list.map((x) => (x.id === n.id ? n : x)) : [...list, n] };
+    });
+  }, []);
+
+  const deleteCustom = useCallback((id: string) => {
+    setData((d) => ({ ...d, customs: (d.customs ?? []).filter((x) => x.id !== id) }));
+  }, []);
+
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove }),
-    [ready, data, updateSettings, addSession, hideMove, unhideMove],
+    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom }),
+    [ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

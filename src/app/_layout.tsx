@@ -8,6 +8,7 @@ import { Linking, Platform, Share, Text, View } from 'react-native';
 import { Button, s as ui } from '@/components/ui';
 import { formatError, installGlobalErrorHandler, saveError, SUPPORT_URL } from '@/lib/errors';
 
+import { PlusSync } from '@/lib/iap';
 import { StoreProvider, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -53,6 +54,7 @@ function Root() {
   return (
     <>
       <StatusBar style="dark" />
+      {ready ? <PlusSync /> : null}
       <Stack
         screenOptions={{
           headerTintColor: T.accent,
@@ -68,6 +70,8 @@ function Root() {
         <Stack.Screen name="history" options={{ title: '記録' }} />
         <Stack.Screen name="moves" options={{ title: '動きの一覧' }} />
         <Stack.Screen name="settings" options={{ title: '設定' }} />
+        <Stack.Screen name="plus" options={{ title: 'Plus', presentation: 'modal' }} />
+        <Stack.Screen name="custom" options={{ title: 'マイメニュー' }} />
       </Stack>
     </>
   );
