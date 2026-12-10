@@ -1,0 +1,104 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { rescheduleReminders } from './notifications';
+import { DEFAULT_SETTINGS, type AppData, type Session, type Settings } from './types';
+import { syncWidget } from './widget-sync';
+
+const KEY = 'choihogu/data/v1';
+const EMPTY: AppData = { version: 1, settings: DEFAULT_SETTINGS, sessions: [] };
+
+export function newId(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+type Store = {
+  ready: boolean;
+  data: AppData;
+  updateSettings: (patch: Partial<Settings>) => void;
+  addSession: (s: Omit<Session, 'id'>) => void;
+  hideMove: (id: string) => void;
+  unhideMove: (id: string) => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+function sideEffects(data: AppData) {
+  rescheduleReminders(data).catch(() => {});
+  try {
+    syncWidget(data);
+  } catch {
+    // ウィジェット未対応環境（Web・Expo Go 等）
+  }
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<AppData>(EMPTY);
+  const [ready, setReady] = useState(false);
+  const loaded = useRef(false);
+  const latest = useRef(data);
+  latest.current = data;
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Partial<AppData>;
+        setData({
+          ...EMPTY,
+          ...saved,
+          settings: { ...DEFAULT_SETTINGS, ...saved.settings, reminders: { ...DEFAULT_SETTINGS.reminders, ...saved.settings?.reminders } },
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        loaded.current = true;
+        setReady(true);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!loaded.current) return;
+    AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {});
+    sideEffects(data);
+  }, [data]);
+
+  // アプリに戻ってきたら通知の予約期間を先へ延ばす
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active' && loaded.current) sideEffects(latest.current);
+    });
+    return () => sub.remove();
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setData((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
+  }, []);
+
+  const addSession = useCallback((s: Omit<Session, 'id'>) => {
+    setData((d) => ({ ...d, sessions: [...d.sessions, { ...s, id: newId() }] }));
+  }, []);
+
+  const hideMove = useCallback((id: string) => {
+    setData((d) =>
+      d.settings.hiddenMoves.includes(id) ? d : { ...d, settings: { ...d.settings, hiddenMoves: [...d.settings.hiddenMoves, id] } },
+    );
+  }, []);
+
+  const unhideMove = useCallback((id: string) => {
+    setData((d) => ({ ...d, settings: { ...d.settings, hiddenMoves: d.settings.hiddenMoves.filter((x) => x !== id) } }));
+  }, []);
+
+  const value = useMemo(
+    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove }),
+    [ready, data, updateSettings, addSession, hideMove, unhideMove],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('StoreProvider がありません');
+  return v;
+}

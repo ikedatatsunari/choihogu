@@ -1,0 +1,124 @@
+import Constants from 'expo-constants';
+import { ScrollView, Text, View } from 'react-native';
+
+import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
+import { getMove } from '@/lib/moves';
+import { ensurePermission } from '@/lib/notifications';
+import { WEEKDAY_JP } from '@/lib/stats';
+import { useStore } from '@/lib/store';
+import { T } from '@/lib/theme';
+import { AREA_LABEL, type Area } from '@/lib/types';
+
+export default function SettingsScreen() {
+  const { data, updateSettings, unhideMove } = useStore();
+  const st = data.settings;
+  const r = st.reminders;
+  const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
+  const areas = Object.keys(AREA_LABEL) as Area[];
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Card>
+        <Label>気になるところ</Label>
+        <View style={s.chips}>
+          {areas.map((a) => (
+            <Chip
+              key={a}
+              label={AREA_LABEL[a]}
+              selected={st.areas.includes(a)}
+              onPress={() => updateSettings({ areas: st.areas.includes(a) ? st.areas.filter((x) => x !== a) : [...st.areas, a] })}
+            />
+          ))}
+        </View>
+        <Label>1週間の目標</Label>
+        <View style={s.chips}>
+          {[3, 5, 7, 10].map((n) => (
+            <Chip key={n} label={`週${n}回`} selected={st.weeklyGoal === n} onPress={() => updateSettings({ weeklyGoal: n })} />
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <Row title="こっそりモード" sub="座ったまま、目立たない動きだけにします" value={st.quietMode} onChange={(v) => updateSettings({ quietMode: v })} />
+        <Row title="立つ動きも入れる" sub="背伸び・腰回し・ふくらはぎ" value={st.allowStanding} onChange={(v) => updateSettings({ allowStanding: v })} />
+      </Card>
+
+      <Card>
+        <Row title="音声ガイド" value={st.voice} onChange={(v) => updateSettings({ voice: v })} />
+        <Label>読み上げの速さ</Label>
+        <View style={s.chips}>
+          {[
+            [0.85, 'ゆっくり'],
+            [1.0, 'ふつう'],
+            [1.15, 'はやめ'],
+          ].map(([v, l]) => (
+            <Chip key={l} label={String(l)} selected={st.voiceRate === v} onPress={() => updateSettings({ voiceRate: Number(v) })} />
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <Row
+          title="仕事中にお知らせ"
+          sub="ほぐした直後（45分以内）は鳴りません"
+          value={r.enabled}
+          onChange={async (v) => {
+            if (v) await ensurePermission().catch(() => false);
+            setR({ enabled: v });
+          }}
+        />
+        {r.enabled ? (
+          <>
+            <Label>曜日</Label>
+            <View style={s.chips}>
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <Chip
+                  key={d}
+                  label={WEEKDAY_JP[d]}
+                  selected={r.weekdays.includes(d)}
+                  onPress={() => setR({ weekdays: r.weekdays.includes(d) ? r.weekdays.filter((x) => x !== d) : [...r.weekdays, d] })}
+                />
+              ))}
+            </View>
+            <Label>時間帯</Label>
+            <View style={s.chips}>
+              {[
+                [9, 18],
+                [10, 19],
+                [13, 22],
+                [8, 17],
+              ].map(([a, b]) => (
+                <Chip key={a} label={`${a}時〜${b}時`} selected={r.startHour === a && r.endHour === b} onPress={() => setR({ startHour: a, endHour: b })} />
+              ))}
+            </View>
+            <Label>間隔</Label>
+            <View style={s.chips}>
+              {[60, 90, 120, 180].map((m) => (
+                <Chip key={m} label={`${m / 60}時間`} selected={r.intervalMin === m} onPress={() => setR({ intervalMin: m })} />
+              ))}
+            </View>
+          </>
+        ) : null}
+      </Card>
+
+      {st.hiddenMoves.length ? (
+        <Card>
+          <Label>おすすめに出さない動き</Label>
+          {st.hiddenMoves.map((id) => (
+            <View key={id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={[s.body, { flex: 1 }]}>{getMove(id)?.name ?? id}</Text>
+              <Button kind="ghost" title="戻す" onPress={() => unhideMove(id)} />
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        <Label>ご利用にあたって</Label>
+        <Text style={s.body}>{SAFETY_NOTE}</Text>
+        <Text style={s.note}>記録はこの端末の中だけに保存され、外部に送信されません。</Text>
+      </Card>
+      <Text style={[s.note, { textAlign: 'center', color: T.sub }]}>ちょいほぐ {Constants.expoConfig?.version}</Text>
+    </ScrollView>
+  );
+}

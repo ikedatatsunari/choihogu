@@ -1,0 +1,288 @@
+import * as Haptics from 'expo-haptics';
+import { useKeepAwake } from 'expo-keep-awake';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Figure } from '@/components/Figure';
+import { Button, Ring, s, WeekDots } from '@/components/ui';
+import { getMove } from '@/lib/moves';
+import { buildRoutine, buildSteps, daySeed, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
+import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
+import { useStore } from '@/lib/store';
+import { T } from '@/lib/theme';
+import { hush, say } from '@/lib/voice';
+
+const tap = () => {
+  if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+};
+
+export default function Play() {
+  useKeepAwake();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ minutes?: string; moveId?: string }>();
+  const { data, addSession, hideMove, updateSettings } = useStore();
+  const { settings } = data;
+  const rate = settings.voiceRate;
+
+  const [segs, setSegs] = useState<Segment[]>(() => {
+    if (params.moveId) return singleMoveRoutine(params.moveId);
+    const min = Math.max(1, Math.min(10, Number(params.minutes) || 1));
+    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())));
+  });
+  const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
+  const stepsRef = useRef<Step[]>(steps);
+  stepsRef.current = steps;
+
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [voice, setVoice] = useState(settings.voice);
+  const [remain, setRemain] = useState(steps[0]?.seconds ?? 0);
+
+  const idxRef = useRef(0);
+  const startedAt = useRef(Date.now());
+  const acc = useRef(0);
+  const pausedRef = useRef(false);
+  const spoken = useRef(new Set<string>());
+  const workMs = useRef(0);
+  const recorded = useRef(false);
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+
+  const speak = useCallback(
+    (text: string) => {
+      if (voiceRef.current) say(text, rate);
+    },
+    [rate],
+  );
+
+  const elapsedMs = () => acc.current + (pausedRef.current ? 0 : Date.now() - startedAt.current);
+
+  const record = useCallback(
+    (completed: boolean) => {
+      if (recorded.current) return;
+      const seconds = Math.round(workMs.current / 1000);
+      if (!completed && seconds < 20) return;
+      recorded.current = true;
+      addSession({ at: new Date().toISOString(), seconds, moveIds: [...new Set(segs.map((x) => x.moveId))], completed });
+    },
+    [addSession, segs],
+  );
+
+  const finish = useCallback(() => {
+    setFinished(true);
+    const n = sessionsInWeek(data.sessions, new Date()).length + 1;
+    speak(`おつかれさまでした。今週${n}回目です。`);
+    record(true);
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, [data.sessions, record, speak]);
+
+  const goTo = useCallback(
+    (i: number, list: Step[] = stepsRef.current) => {
+      const cur = stepsRef.current[idxRef.current];
+      if (cur?.kind === 'work') workMs.current += Math.min(elapsedMs(), cur.seconds * 1000);
+      if (i >= list.length) {
+        finish();
+        return;
+      }
+      idxRef.current = i;
+      acc.current = 0;
+      startedAt.current = Date.now();
+      spoken.current = new Set();
+      setIdx(i);
+      setRemain(list[i].seconds);
+      speak(list[i].say);
+      tap();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finish, speak],
+  );
+
+  // 最初のステップを読み上げる
+  useEffect(() => {
+    if (steps.length === 0) return;
+    speak(steps[0].say);
+    return () => hush();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (finished) return;
+    const t = setInterval(() => {
+      if (pausedRef.current) return;
+      const step = stepsRef.current[idxRef.current];
+      if (!step) return;
+      const ms = elapsedMs();
+      const left = Math.max(0, Math.ceil(step.seconds - ms / 1000));
+      setRemain(left);
+      if (step.kind === 'work') {
+        const m = getMove(segs[step.seg]?.moveId ?? '');
+        if (m?.mid && step.seconds >= 20 && ms >= (step.seconds * 1000) / 2 && !spoken.current.has('mid')) {
+          spoken.current.add('mid');
+          speak(m.mid);
+        }
+        if (left <= 3 && left >= 1 && step.seconds >= 10 && !spoken.current.has(`c${left}`)) {
+          spoken.current.add(`c${left}`);
+          speak(String(left));
+        }
+      }
+      if (ms >= step.seconds * 1000) goTo(idxRef.current + 1);
+    }, 200);
+    return () => clearInterval(t);
+  }, [finished, goTo, segs, speak]);
+
+  const togglePause = () => {
+    if (pausedRef.current) {
+      startedAt.current = Date.now();
+      pausedRef.current = false;
+      setPaused(false);
+      speak('再開します。');
+    } else {
+      acc.current += Date.now() - startedAt.current;
+      pausedRef.current = true;
+      setPaused(true);
+      hush();
+    }
+  };
+
+  const resumeIfPaused = () => {
+    if (pausedRef.current) {
+      pausedRef.current = false;
+      setPaused(false);
+    }
+  };
+
+  const skip = () => {
+    resumeIfPaused();
+    goTo(idxRef.current + 1);
+  };
+
+  const step = steps[idx];
+  const seg = step ? segs[step.seg] : undefined;
+  const move = seg ? getMove(seg.moveId) : undefined;
+  const gentle = move?.gentle ? getMove(move.gentle) : undefined;
+
+  /** 現在の動き（左右両方）を別の並びに差し替え、その動きの準備から始め直す */
+  const replaceCurrent = (replacement: Segment[]) => {
+    if (!step || !seg) return;
+    let from = step.seg;
+    while (from > 0 && segs[from - 1].moveId === seg.moveId) from--;
+    let to = step.seg;
+    while (to + 1 < segs.length && segs[to + 1].moveId === seg.moveId) to++;
+    const next = [...segs.slice(0, from), ...replacement, ...segs.slice(to + 1)];
+    const nextSteps = buildSteps(next, rate);
+    const target = nextSteps.findIndex((x) => x.seg === from && x.kind === 'prep');
+    // 差し替え前のステップでの実施時間を先に記録しておく
+    const cur = stepsRef.current[idxRef.current];
+    if (cur?.kind === 'work') workMs.current += Math.min(elapsedMs(), cur.seconds * 1000);
+    acc.current = 0;
+    startedAt.current = Date.now();
+    idxRef.current = -1;
+    setSegs(next);
+    stepsRef.current = nextSteps;
+    resumeIfPaused();
+    goTo(target === -1 ? nextSteps.length : target, nextSteps);
+  };
+
+  const useGentle = () => {
+    if (gentle) replaceCurrent(segmentsOf(gentle));
+  };
+
+  const hideCurrent = () => {
+    if (!move) return;
+    hideMove(move.id);
+    replaceCurrent([]);
+  };
+
+  const close = () => {
+    hush();
+    if (!finished) {
+      const cur = stepsRef.current[idxRef.current];
+      if (cur?.kind === 'work') workMs.current += Math.min(elapsedMs(), cur.seconds * 1000);
+      record(false);
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+  const toggleVoice = () => {
+    const v = !voice;
+    setVoice(v);
+    updateSettings({ voice: v });
+    if (!v) hush();
+  };
+
+  const clock = useCallback(() => (pausedRef.current ? null : elapsedMs() / 1000), []);
+
+  if (segs.length === 0) {
+    return (
+      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, gap: 16 }]}>
+        <Text style={s.h2}>出せる動きがありません</Text>
+        <Text style={s.body}>設定で「出さない動き」を戻すか、こっそりモードをオフにしてください。</Text>
+        <Button title="閉じる" onPress={close} />
+      </View>
+    );
+  }
+
+  if (finished) {
+    const now = new Date();
+    const week = sessionsInWeek(data.sessions, now).length;
+    return (
+      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, alignItems: 'center', gap: 18 }]}>
+        <Text style={[s.h1, { fontSize: 28 }]}>おつかれさまでした</Text>
+        <Ring value={week} max={settings.weeklyGoal} size={150}>
+          <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }}>{week}</Text>
+          <Text style={{ fontSize: 13, color: T.sub }}>/ {settings.weeklyGoal}回</Text>
+        </Ring>
+        <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
+        <WeekDots dots={weekDots(data.sessions, now)} />
+        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
+          <Button title="とじる" onPress={close} />
+          <Button kind="ghost" title="もう1分ほぐす" onPress={() => router.replace({ pathname: '/play', params: { minutes: '1' } })} />
+        </View>
+      </View>
+    );
+  }
+
+  const isPrep = step?.kind === 'prep';
+  const totalWork = segs.length;
+  return (
+    <View style={[s.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+        <Pressable onPress={close} hitSlop={12} accessibilityLabel="閉じる">
+          <Text style={{ fontSize: 16, color: T.sub, fontWeight: '700' }}>✕ 終了</Text>
+        </Pressable>
+        <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: T.accentSoft, overflow: 'hidden' }}>
+          <View style={{ width: `${((step?.seg ?? 0) / totalWork) * 100}%`, height: 6, backgroundColor: T.accent }} />
+        </View>
+        <Pressable onPress={toggleVoice} hitSlop={12} accessibilityLabel="音声ガイドの切り替え">
+          <Text style={{ fontSize: 14, color: voice ? T.accent : T.sub, fontWeight: '700' }}>{voice ? '音声 オン' : '音声 オフ'}</Text>
+        </Pressable>
+      </View>
+
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}>
+        <Text style={{ fontSize: 14, color: isPrep ? T.warm : T.accent, fontWeight: '800' }}>
+          {isPrep ? 'じゅんび' : 'ほぐし中'}
+          {seg?.side ? `・${SIDE_LABEL[seg.side]}` : ''}
+        </Text>
+        <Text style={[s.h1, { textAlign: 'center' }]}>{move?.name}</Text>
+        {move && seg ? <Figure key={`${seg.moveId}-${seg.side}`} moveId={move.id} side={seg.side} size={230} clock={clock} /> : null}
+        <Text style={{ fontSize: 64, fontWeight: '900', color: isPrep ? T.warm : T.text, fontVariant: ['tabular-nums'] }}>{remain}</Text>
+        <Text style={[s.note, { textAlign: 'center', fontSize: 14 }]}>{move?.tip}</Text>
+      </View>
+
+      <View style={{ paddingHorizontal: 16, gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind="secondary" style={{ flex: 1 }} title={paused ? '再開' : '一時停止'} onPress={togglePause} />
+          <Button kind="secondary" style={{ flex: 1 }} title="スキップ" onPress={skip} />
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
+          {gentle ? <Button kind="ghost" title="つらい→やさしい動きに" onPress={useGentle} /> : null}
+          <Button kind="ghost" title="今後出さない" onPress={hideCurrent} />
+        </View>
+      </View>
+    </View>
+  );
+}

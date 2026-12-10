@@ -1,0 +1,79 @@
+{
+  "expo": {
+    "name": "ちょいほぐ",
+    "slug": "choihogu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "choihogu",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "jp.choihogu.app",
+      "supportsTablet": false,
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ja",
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F2F8F5",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.jp.choihogu.app",
+          "widgets": [
+            {
+              "name": "HoguWidget",
+              "displayName": "今週のほぐし",
+              "description": "今週ほぐした回数と目標を表示し、タップで1分ほぐしを始めます",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"]
+              }
+            }
+          ]
+        }
+      ],
+      ["expo-notifications", {}],
+      ["expo-audio", { "microphonePermission": false }]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "platforms": ["ios", "web"],
+    "owner": "tatsunaris-team",
+    "extra": {
+      "router": {},
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "jp.choihogu.app.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.jp.choihogu.app"]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
