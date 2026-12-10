@@ -1,0 +1,20 @@
+:root{--accent:#23987C;--soft:#DCF1EA;--text:#1E2D29;--sub:#6B7E78;--bg:#F2F8F5}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+header img{width:48px;height:48px;border-radius:12px}
+header a{color:var(--text);text-decoration:none;font-weight:800;font-size:20px}
+nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+nav a{color:var(--accent);font-weight:700;text-decoration:none}
+h1{font-size:26px;line-height:1.4;margin:8px 0 16px}
+h2{font-size:18px;margin:32px 0 8px}
+.card{background:#fff;border-radius:18px;padding:20px 22px;margin:16px 0;box-shadow:0 4px 12px rgba(46,107,91,.07)}
+.note{color:var(--sub);font-size:13px}
+label{display:block;font-weight:700;font-size:14px;margin-top:14px}
+input,textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid #DDE9E4;border-radius:10px;background:#fff;margin-top:6px}
+textarea{min-height:140px}
+button{margin-top:18px;background:var(--accent);color:#fff;border:0;border-radius:14px;padding:14px 22px;font:inherit;font-weight:700;width:100%}
+.hidden{display:none}
+footer{margin-top:48px;font-size:12px;color:var(--sub);text-align:center}
+a{color:var(--accent)}

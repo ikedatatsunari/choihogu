@@ -3,12 +3,37 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform, Share, Text, View } from 'react-native';
+
+import { Button, s as ui } from '@/components/ui';
+import { formatError, installGlobalErrorHandler, saveError, SUPPORT_URL } from '@/lib/errors';
 
 import { StoreProvider, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+installGlobalErrorHandler();
+
+/** 画面の描画中にエラーが起きたときの復帰画面 */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    saveError(error);
+    SplashScreen.hideAsync().catch(() => {});
+  }, [error]);
+  const share = () => {
+    const log = { at: new Date().toISOString(), message: error.message, stack: (error.stack ?? '').split('\n').slice(0, 12).join('\n'), version: '', os: `${Platform.OS} ${Platform.Version}` };
+    Share.share({ message: formatError(log) }).catch(() => {});
+  };
+  return (
+    <View style={[ui.screen, { padding: 24, justifyContent: 'center', gap: 14 }]}>
+      <Text style={ui.h1}>うまく表示できませんでした</Text>
+      <Text style={ui.body}>記録や設定は端末に保存されたままです。もう一度お試しください。続く場合は、不具合の情報を添えてお知らせいただけると助かります。</Text>
+      <Button title="もう一度試す" onPress={() => retry()} />
+      <Button kind="secondary" title="不具合の情報を共有" onPress={share} />
+      <Button kind="ghost" title="サポートページを開く" onPress={() => Linking.openURL(SUPPORT_URL)} />
+    </View>
+  );
+}
 
 function useNotificationRouting() {
   const last = Platform.OS === 'web' ? null : Notifications.useLastNotificationResponse();

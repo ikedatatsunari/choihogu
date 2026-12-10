@@ -104,3 +104,53 @@ test('リマインドは仕事の日・時間帯だけ、ほぐした直後は�
   assert.equal(justDone[0].at.getHours(), 14);
   assert.deepEqual(buildReminders({ ...S, reminders: { ...S.reminders, enabled: false } }, [], now), []);
 });
+
+test('1年分・設定の組み合わせ全部で、おすすめが空にならず時間内に収まる', () => {
+  const combos = [
+    { ...S },
+    { ...S, quietMode: true },
+    { ...S, allowStanding: false },
+    { ...S, areas: ['eyes' as const] },
+    { ...S, areas: [] },
+    { ...S, hiddenMoves: MOVES.filter((m) => m.id !== 'breath' && m.id !== 'shrug').map((m) => m.id) },
+  ];
+  for (const c of combos) {
+    for (let d = 0; d < 365; d++) {
+      for (const min of [1, 3, 5]) {
+        const r = buildRoutine(c, min, daySeed(new Date(2027, 0, 1 + d), min, d % 3));
+        assert.ok(r.length > 0, JSON.stringify({ d, min }));
+        assert.ok(routineSeconds(r) <= min * 60 + 30, `${min}分で${routineSeconds(r)}秒`);
+        const steps = buildSteps(r);
+        const wall = steps.reduce((a, x) => a + x.seconds, 0);
+        assert.ok(wall <= min * 60 * 1.6 + 20, `実時間が長すぎる ${wall}秒`);
+      }
+    }
+  }
+});
+
+test('すべての動きが、いずれかのおすすめに登場する', () => {
+  const seen = new Set<string>();
+  for (let n = 0; n < 500; n++) for (const seg of buildRoutine(S, 5, n)) seen.add(seg.moveId);
+  for (const m of MOVES) assert.ok(seen.has(m.id), `${m.id} が一度も出ない`);
+});
+
+test('準備時間は長い説明でも12秒まで、読み上げ文に記号の置き忘れがない', () => {
+  for (const m of MOVES) {
+    for (const st of buildSteps(singleMoveRoutine(m.id)).filter((x) => x.kind === 'prep')) {
+      assert.ok(st.seconds <= 12 && st.seconds >= 3);
+      assert.ok(!/[{}]/.test(st.say), st.say);
+    }
+  }
+});
+
+test('リマインドの上限と間隔', () => {
+  const now = new Date(2026, 11, 7, 0, 0);
+  for (const intervalMin of [60, 90, 120, 180]) {
+    const s2 = { ...S, reminders: { ...S.reminders, intervalMin, startHour: 8, endHour: 22, weekdays: [0, 1, 2, 3, 4, 5, 6] } };
+    const r = buildReminders(s2, [], now);
+    assert.ok(r.length <= 60);
+    for (let i = 1; i < r.length; i++) assert.ok(r[i].at > r[i - 1].at);
+  }
+  assert.deepEqual(buildReminders({ ...S, reminders: { ...S.reminders, startHour: 18, endHour: 10 } }, [], now), []);
+  for (const x of buildReminders(S, [], now)) assert.ok(!/治|改善|解消/.test(x.title + x.body));
+});

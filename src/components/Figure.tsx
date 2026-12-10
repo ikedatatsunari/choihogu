@@ -51,7 +51,7 @@ export function Figure({ moveId, side = null, size = 220, clock, still, color = 
   const far = '#9FC9BB';
 
   return (
-    <Svg width={size} height={size * 1.1} viewBox="0 0 100 110">
+    <Svg width={size} height={size * 1.1} viewBox="0 0 100 110" accessible accessibilityRole="image" accessibilityLabel={`${move.name}${side ? `（${side === 'right' ? '右' : '左'}）` : ''}の動きのイラスト`}>
       {move.posture === 'sit' ? (
         <G>
           <Rect x={33} y={22} width={34} height={42} rx={4} fill="#E3EEEA" />

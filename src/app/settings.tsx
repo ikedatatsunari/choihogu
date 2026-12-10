@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
-import { ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, ScrollView, Share, Text, View } from 'react-native';
 
 import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
+import { clearError, formatError, loadError, PRIVACY_URL, SUPPORT_URL, type ErrorLog } from '@/lib/errors';
 import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
@@ -15,6 +17,10 @@ export default function SettingsScreen() {
   const r = st.reminders;
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
   const areas = Object.keys(AREA_LABEL) as Area[];
+  const [lastError, setLastError] = useState<ErrorLog | null>(null);
+  useEffect(() => {
+    loadError().then(setLastError);
+  }, []);
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -117,7 +123,26 @@ export default function SettingsScreen() {
         <Label>ご利用にあたって</Label>
         <Text style={s.body}>{SAFETY_NOTE}</Text>
         <Text style={s.note}>記録はこの端末の中だけに保存され、外部に送信されません。</Text>
+        <Button kind="secondary" title="サポート・お問い合わせ" onPress={() => Linking.openURL(SUPPORT_URL)} />
+        <Button kind="ghost" title="プライバシーポリシー" onPress={() => Linking.openURL(PRIVACY_URL)} />
       </Card>
+
+      {lastError ? (
+        <Card>
+          <Label>前回の不具合の記録</Label>
+          <Text style={s.note}>{`${new Date(lastError.at).toLocaleString('ja-JP')}：${lastError.message}`}</Text>
+          <Text style={s.note}>サポートへお問い合わせの際に、共有して貼り付けていただくと調査に役立ちます。</Text>
+          <Button kind="secondary" title="不具合の情報を共有" onPress={() => Share.share({ message: formatError(lastError) })} />
+          <Button
+            kind="ghost"
+            title="記録を消す"
+            onPress={() => {
+              clearError();
+              setLastError(null);
+            }}
+          />
+        </Card>
+      ) : null}
       <Text style={[s.note, { textAlign: 'center', color: T.sub }]}>ちょいほぐ {Constants.expoConfig?.version}</Text>
     </ScrollView>
   );

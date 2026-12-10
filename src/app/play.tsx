@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Figure } from '@/components/Figure';
@@ -147,6 +147,19 @@ export default function Play() {
     }
   };
 
+  // 別のアプリに切り替えたら自動で一時停止（戻ったときに時間が飛ばないように）
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' && !pausedRef.current && !finished) {
+        acc.current += Date.now() - startedAt.current;
+        pausedRef.current = true;
+        setPaused(true);
+        hush();
+      }
+    });
+    return () => sub.remove();
+  }, [finished]);
+
   const resumeIfPaused = () => {
     if (pausedRef.current) {
       pausedRef.current = false;
@@ -254,7 +267,9 @@ export default function Play() {
         <Pressable onPress={close} hitSlop={12} accessibilityLabel="閉じる">
           <Text style={{ fontSize: 16, color: T.sub, fontWeight: '700' }}>✕ 終了</Text>
         </Pressable>
-        <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: T.accentSoft, overflow: 'hidden' }}>
+        <View
+          accessibilityLabel={`${(step?.seg ?? 0) + 1}つ目の動き、全${totalWork}つ`}
+          style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: T.accentSoft, overflow: 'hidden' }}>
           <View style={{ width: `${((step?.seg ?? 0) / totalWork) * 100}%`, height: 6, backgroundColor: T.accent }} />
         </View>
         <Pressable onPress={toggleVoice} hitSlop={12} accessibilityLabel="音声ガイドの切り替え">
@@ -269,7 +284,12 @@ export default function Play() {
         </Text>
         <Text style={[s.h1, { textAlign: 'center' }]}>{move?.name}</Text>
         {move && seg ? <Figure key={`${seg.moveId}-${seg.side}`} moveId={move.id} side={seg.side} size={230} clock={clock} /> : null}
-        <Text style={{ fontSize: 64, fontWeight: '900', color: isPrep ? T.warm : T.text, fontVariant: ['tabular-nums'] }}>{remain}</Text>
+        <Text
+          accessibilityLabel={`${isPrep ? '準備' : '残り'}${remain}秒`}
+          maxFontSizeMultiplier={1.2}
+          style={{ fontSize: 64, fontWeight: '900', color: isPrep ? T.warm : T.text, fontVariant: ['tabular-nums'] }}>
+          {remain}
+        </Text>
         <Text style={[s.note, { textAlign: 'center', fontSize: 14 }]}>{move?.tip}</Text>
       </View>
 
