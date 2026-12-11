@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Figure } from '@/components/Figure';
+import { Tour } from '@/components/Tour';
 import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
 import { ensurePermission } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
@@ -25,6 +26,7 @@ export default function Onboarding() {
   const [remind, setRemind] = useState(true);
   const [hours, setHours] = useState<[number, number]>([10, 19]);
   const [agreed, setAgreed] = useState(false);
+  const [touring, setTouring] = useState(true);
 
   const toggle = (a: Area) => setAreas((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
 
@@ -40,12 +42,14 @@ export default function Onboarding() {
     router.replace('/');
   };
 
+  if (touring) return <Tour onDone={() => setTouring(false)} />;
+
   return (
     <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 16 }]}>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Figure moveId="reach-up" size={140} />
         <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ</Text>
-        <Text style={[s.body, { textAlign: 'center' }]}>仕事の合間に1分。画面を見なくても、{'\n'}声のガイドだけで体をほぐせます。</Text>
+        <Text style={[s.body, { textAlign: 'center' }]}>あなたに合わせて準備します。{'\n'}あとから設定でいつでも変えられます。</Text>
       </View>
 
       <Card>

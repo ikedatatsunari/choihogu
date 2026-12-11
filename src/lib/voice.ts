@@ -68,16 +68,46 @@ export function forSpeech(text: string): string {
   return t;
 }
 
+let token = 0;
+let speaking = false;
+let idleSince = 0;
+
+/** いま読み上げ中か（読み上げ準備中も含む） */
+export function isSpeaking(): boolean {
+  return speaking;
+}
+
+/** 読み上げが終わってからの経過ミリ秒（読み上げ中は 0） */
+export function idleMs(): number {
+  return speaking ? 0 : Date.now() - idleSince;
+}
+
 /** voice を渡すとその声で（設定画面の試し聞き用）。省略時は設定の声→自動 */
 export function say(text: string, rate = 1, voice?: string) {
+  const my = ++token;
+  speaking = true;
+  const end = () => {
+    if (my !== token) return;
+    speaking = false;
+    idleSince = Date.now();
+  };
   prepare().finally(() => {
+    if (my !== token) return;
     Speech.stop()
       .catch(() => {})
-      .finally(() => Speech.speak(forSpeech(text), { language: 'ja-JP', rate, voice: activeVoice(voice) }));
+      .finally(() => {
+        if (my !== token) return;
+        Speech.speak(forSpeech(text), { language: 'ja-JP', rate, voice: activeVoice(voice), onDone: end, onStopped: end, onError: end });
+      });
   });
+  // 読み上げが終わった合図が来ない環境のための保険
+  setTimeout(end, 4000 + (text.length / (5 * rate)) * 1000);
 }
 
 export function hush() {
+  token++;
+  speaking = false;
+  idleSince = Date.now();
   Speech.stop().catch(() => {});
 }
 

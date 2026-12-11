@@ -14,7 +14,7 @@ import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, sing
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
-import { hush, say } from '@/lib/voice';
+import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -136,7 +136,11 @@ export default function Play() {
           speak(String(left));
         }
       }
-      if (ms >= step.seconds * 1000) goTo(idxRef.current + 1);
+      if (ms >= step.seconds * 1000) {
+        // 説明を読み終える前に「どうぞ」へ進まない（最大20秒まで待つ）
+        const waiting = step.kind === 'prep' && voiceRef.current && (isSpeaking() || idleMs() < 400) && ms < (step.seconds + 20) * 1000;
+        if (!waiting) goTo(idxRef.current + 1);
+      }
     }, 200);
     return () => clearInterval(t);
   }, [finished, goTo, segs, speak]);
