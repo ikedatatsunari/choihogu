@@ -41,6 +41,7 @@ function useNotificationRouting() {
   useEffect(() => {
     const d = last?.notification.request.content.data as { route?: string; minutes?: number } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
+    if (d?.route === 'focus') router.push('/focus');
   }, [last]);
 }
 
@@ -67,6 +68,8 @@ function Root() {
         <Stack.Screen name="index" options={{ title: 'ちょいほぐ' }} />
         <Stack.Screen name="play" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="guide" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="focus" options={{ title: '集中タイマー' }} />
         <Stack.Screen name="history" options={{ title: '記録' }} />
         <Stack.Screen name="moves" options={{ title: '動きの一覧' }} />
         <Stack.Screen name="settings" options={{ title: '設定' }} />

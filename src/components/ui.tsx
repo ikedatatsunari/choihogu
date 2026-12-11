@@ -67,14 +67,14 @@ export function Row({ title, sub, value, onChange }: { title: string; sub?: stri
   );
 }
 
-export function Ring({ value, max, size = 120, children }: { value: number; max: number; size?: number; children?: ReactNode }) {
+export function Ring({ value, max, size = 120, children, label }: { value: number; max: number; size?: number; children?: ReactNode; label?: string }) {
   const r = (size - 14) / 2;
   const c = 2 * Math.PI * r;
   const ratio = Math.min(1, max ? value / max : 0);
   return (
     <View
       accessible
-      accessibilityLabel={`今週${value}回、目標${max}回`}
+      accessibilityLabel={label ?? `今週${value}回、目標${max}回`}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={T.accentSoft} strokeWidth={12} fill="none" />

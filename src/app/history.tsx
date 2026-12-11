@@ -1,8 +1,11 @@
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Card, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
-import { achievedWeeks, dayKey, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
+import { focusOnDay } from '@/lib/focus';
+import { GUIDE_INFO } from '@/lib/guides';
+import { bestGoalStreak, dayKey, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -26,11 +29,17 @@ export default function History() {
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
 
-  const first = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lead = (first.getDay() + 6) % 7;
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
+  const [offset, setOffset] = useState(0);
+  const view = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  const vy = view.getFullYear();
+  const vm = view.getMonth();
+  const cells = monthCells(vy, vm);
+  const month = monthSummary(sessions, vy, vm);
+  const earliest = sessions.reduce((m, x) => (x.at < m ? x.at : m), now.toISOString());
+  const canPrev = new Date(earliest) < view;
+  const streak = goalStreak(sessions, now, settings.weeklyGoal);
+  const best = Math.max(streak.weeks, bestGoalStreak(sessions, settings.weeklyGoal));
+  const focusToday = focusOnDay(data.focus, now, now.getTime());
 
   const weeks = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * (5 - i));
@@ -45,7 +54,23 @@ export default function History() {
       <Card style={{ flexDirection: 'row' }}>
         <Stat value={`${t.count}`} label="ほぐした回数" />
         <Stat value={`${t.minutes}`} label="合計（分）" />
-        <Stat value={`${achievedWeeks(sessions, now, settings.weeklyGoal)}`} label="目標達成した週（直近8週）" />
+        <Stat value={`${focusToday.count}`} label="今日の集中（回）" />
+      </Card>
+
+      <Card style={{ gap: 6 }}>
+        <Text style={s.label}>週の目標（{settings.weeklyGoal}回）の連続達成</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <Text style={{ fontSize: 34, fontWeight: '900', color: streak.weeks > 0 ? T.warm : T.text }}>{streak.weeks}</Text>
+          <Text style={[s.body, { fontWeight: '700' }]}>週連続</Text>
+          <Text style={[s.note, { marginLeft: 'auto' }]}>最長 {best}週</Text>
+        </View>
+        <Text style={s.note}>
+          {streak.thisWeekDone
+            ? '今週も達成。連続記録をのばしています'
+            : streak.weeks > 0
+              ? `今週あと${settings.weeklyGoal - sessionsInWeek(sessions, now).length}回で${streak.weeks + 1}週連続です`
+              : '週の目標を達成すると、ここに連続記録が出ます'}
+        </Text>
       </Card>
 
       <Card>
@@ -70,7 +95,16 @@ export default function History() {
       </Card>
 
       <Card>
-        <Text style={s.label}>{now.getMonth() + 1}月</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Pressable disabled={!canPrev} onPress={() => setOffset(offset - 1)} hitSlop={12} accessibilityLabel="前の月">
+            <Text style={{ fontSize: 22, color: canPrev ? T.accent : T.line, paddingHorizontal: 8 }}>‹</Text>
+          </Pressable>
+          <Text style={[s.h2, { flex: 1, textAlign: 'center' }]}>{vy !== now.getFullYear() ? `${vy}年` : ''}{vm + 1}月</Text>
+          <Pressable disabled={offset >= 0} onPress={() => setOffset(offset + 1)} hitSlop={12} accessibilityLabel="次の月">
+            <Text style={{ fontSize: 22, color: offset < 0 ? T.accent : T.line, paddingHorizontal: 8 }}>›</Text>
+          </Pressable>
+        </View>
+        <Text style={[s.note, { textAlign: 'center' }]}>{month.days}日・{month.count}回・{month.minutes}分</Text>
         <View style={{ flexDirection: 'row' }}>
           {['月', '火', '水', '木', '金', '土', '日'].map((w) => (
             <Text key={w} style={{ flex: 1, textAlign: 'center', fontSize: 12, color: T.sub }}>{w}</Text>
@@ -78,7 +112,8 @@ export default function History() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {cells.map((d, i) => {
-            const n = d ? counts.get(dayKey(new Date(now.getFullYear(), now.getMonth(), d))) ?? 0 : 0;
+            const n = d ? counts.get(dayKey(new Date(vy, vm, d))) ?? 0 : 0;
+            const isToday = offset === 0 && d === now.getDate();
             return (
               <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                 {d ? (
@@ -90,10 +125,11 @@ export default function History() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: n ? T.accent : 'transparent',
-                      borderWidth: d === now.getDate() ? 2 : 0,
+                      borderWidth: isToday ? 2 : 0,
                       borderColor: T.accent,
                     }}>
                     <Text style={{ color: n ? '#FFF' : T.text, fontWeight: n ? '800' : '400' }}>{d}</Text>
+                    {n > 1 ? <Text style={{ position: 'absolute', top: -6, right: -8, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
                   </View>
                 ) : null}
               </View>
@@ -113,7 +149,9 @@ export default function History() {
                 {`${d.getMonth() + 1}/${d.getDate()}（${WEEKDAY_JP[d.getDay()]}）${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}・${Math.max(1, Math.round(x.seconds / 60))}分`}
                 {x.completed ? '' : '（途中まで）'}
               </Text>
-              <Text style={s.note} numberOfLines={1}>{x.moveIds.map((id) => getMove(id)?.name ?? '').join('・')}</Text>
+              <Text style={s.note} numberOfLines={1}>
+                {x.kind && x.kind !== 'stretch' ? GUIDE_INFO[x.kind].title : x.moveIds.map((id) => getMove(id)?.name ?? '').join('・')}
+              </Text>
             </View>
           );
         })}

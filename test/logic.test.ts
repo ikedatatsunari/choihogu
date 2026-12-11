@@ -171,3 +171,78 @@ test('10分メニューも組める', () => {
     assert.ok(routineSeconds(r) >= 360 && routineSeconds(r) <= 610, `${routineSeconds(r)}`);
   }
 });
+import { breakEnd, busyRange, focusOnDay, focusPhase, workEnd } from '../src/lib/focus.ts';
+import { buildGuide, guideSeconds } from '../src/lib/guides.ts';
+import { bestGoalStreak, goalStreak, monthCells, monthSummary } from '../src/lib/stats.ts';
+import type { FocusBlock } from '../src/lib/types.ts';
+
+test('集中タイマー：作業→休憩→終了の状態と、今日の集中回数', () => {
+  const b: FocusBlock = { id: 'a', startedAt: new Date(2026, 11, 11, 10, 0).toISOString(), workMin: 25, breakMin: 5 };
+  const t = (h: number, m: number) => new Date(2026, 11, 11, h, m).getTime();
+  assert.equal(focusPhase([], t(10, 0)).phase, 'idle');
+  const w = focusPhase([b], t(10, 10));
+  assert.equal(w.phase, 'work');
+  assert.equal(w.phase === 'work' && w.left, 15 * 60);
+  assert.equal(focusPhase([b], t(10, 27)).phase, 'break');
+  assert.equal(focusPhase([b], t(10, 31)).phase, 'idle');
+  assert.equal(breakEnd(b) - workEnd(b), 5 * 60_000);
+  assert.equal(focusOnDay([b], new Date(2026, 11, 11), t(10, 20)).count, 0, '終わる前は数えない');
+  assert.equal(focusOnDay([b], new Date(2026, 11, 11), t(10, 26)).minutes, 25);
+  const stopped = { ...b, stoppedAt: new Date(2026, 11, 11, 10, 5).toISOString() };
+  assert.equal(focusPhase([stopped], t(10, 6)).phase, 'idle');
+  assert.equal(focusOnDay([stopped], new Date(2026, 11, 11), t(11, 0)).count, 0, '途中でやめたら数えない');
+  const skippedBreak = { ...b, stoppedAt: new Date(2026, 11, 11, 10, 26).toISOString() };
+  assert.equal(focusOnDay([skippedBreak], new Date(2026, 11, 11), t(11, 0)).count, 1, '休憩を切り上げても集中は数える');
+});
+
+test('集中中・休憩中はリマインドを鳴らさない', () => {
+  const now = new Date(2026, 11, 14, 11, 30); // 月曜
+  const b: FocusBlock = { id: 'a', startedAt: now.toISOString(), workMin: 25, breakMin: 5 };
+  const busy = busyRange([b], now.getTime());
+  assert.ok(busy);
+  const r = buildReminders({ ...S, reminders: { ...S.reminders, intervalMin: 15 } }, [], now, 1, busy);
+  for (const x of r) assert.ok(x.at.getTime() >= busy![1] || x.at.getTime() < busy![0]);
+  assert.ok(!r.some((x) => x.at.getHours() === 11 && x.at.getMinutes() === 45));
+  assert.ok(r.some((x) => x.at.getHours() === 12 && x.at.getMinutes() === 0));
+});
+
+test('呼吸・目の休憩ガイドは1分前後で、読み上げが時間内に収まり、効能表現がない', () => {
+  const ng = /治|改善|矯正|解消|治療|効く|回復|視力/;
+  for (const kind of ['breath', 'eyes'] as const) {
+    for (const rate of [0.8, 1, 1.2]) {
+      const g = buildGuide(kind, rate);
+      const sec = guideSeconds(g);
+      assert.ok(sec >= 45 && sec <= 75, `${kind} ${rate}: ${sec}秒`);
+      for (const st of g) {
+        assert.ok(st.say.length / (8 * rate) <= st.seconds, `${kind}: ${st.say}`);
+        assert.ok(!ng.test(st.say + st.label + (st.hint ?? '')), st.say);
+      }
+    }
+  }
+});
+
+test('週目標の連続達成：今週未達でも先週までの連続は残る', () => {
+  const at = (y: number, m: number, d: number) => ({ id: `${y}${m}${d}`, at: new Date(y, m, d, 12).toISOString(), seconds: 60, moveIds: [], completed: true });
+  // 2026-11-23(月)の週, 11-30の週 に2回ずつ、12-07の週に1回
+  const ss: Session[] = [at(2026, 10, 23), at(2026, 10, 24), at(2026, 10, 30), at(2026, 11, 1), at(2026, 11, 8)];
+  const now = new Date(2026, 11, 9);
+  assert.deepEqual(goalStreak(ss, now, 2), { weeks: 2, thisWeekDone: false });
+  assert.deepEqual(goalStreak([...ss, at(2026, 11, 9)], now, 2), { weeks: 3, thisWeekDone: true });
+  assert.equal(goalStreak(ss, new Date(2026, 11, 16), 2).weeks, 0, '先週未達なら途切れる');
+  assert.equal(bestGoalStreak(ss, 2), 2);
+  assert.equal(bestGoalStreak([], 2), 0);
+});
+
+test('月カレンダーのマスと月の集計', () => {
+  const c = monthCells(2026, 11); // 2026年12月1日は火曜
+  assert.equal(c.length % 7, 0);
+  assert.equal(c[0], null);
+  assert.equal(c[1], 1);
+  assert.equal(c.filter((x) => x).length, 31);
+  const ss: Session[] = [
+    { id: '1', at: new Date(2026, 11, 3, 9).toISOString(), seconds: 60, moveIds: [], completed: true },
+    { id: '2', at: new Date(2026, 11, 3, 15).toISOString(), seconds: 90, moveIds: [], completed: true, kind: 'breath' },
+    { id: '3', at: new Date(2026, 10, 30, 9).toISOString(), seconds: 60, moveIds: [], completed: true },
+  ];
+  assert.deepEqual(monthSummary(ss, 2026, 11), { days: 1, count: 2, minutes: 3 });
+});

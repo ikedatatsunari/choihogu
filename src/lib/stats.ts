@@ -55,3 +55,68 @@ export function encouragement(weekCount: number, goal: number): string {
   const rest = goal - weekCount;
   return `目標まであと${rest}回。この調子です`;
 }
+
+/**
+ * 目標を続けて達成している週の数。
+ * 今週がまだ未達でも、先週までの連続は途切れていない扱いにする（週の途中で0にしない）。
+ */
+export function goalStreak(sessions: Session[], now: Date, goal: number): { weeks: number; thisWeekDone: boolean } {
+  const perWeek = weekCounts(sessions);
+  const cur = weekStart(now);
+  const key = (d: Date) => dayKey(d);
+  const thisWeekDone = (perWeek.get(key(cur)) ?? 0) >= goal;
+  let weeks = thisWeekDone ? 1 : 0;
+  for (let i = 1; i < 520; i++) {
+    const d = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - 7 * i);
+    if ((perWeek.get(key(d)) ?? 0) >= goal) weeks++;
+    else break;
+  }
+  return { weeks, thisWeekDone };
+}
+
+/** これまでで最も長く目標を続けた週数 */
+export function bestGoalStreak(sessions: Session[], goal: number): number {
+  const perWeek = weekCounts(sessions);
+  const keys = [...perWeek.keys()].sort();
+  if (keys.length === 0) return 0;
+  const [y, m, d] = keys[0].split('-').map(Number);
+  let w = new Date(y, m - 1, d);
+  const last = keys[keys.length - 1];
+  let best = 0;
+  let run = 0;
+  while (dayKey(w) <= last) {
+    if ((perWeek.get(dayKey(w)) ?? 0) >= goal) best = Math.max(best, ++run);
+    else run = 0;
+    w = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7);
+  }
+  return best;
+}
+
+function weekCounts(sessions: Session[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const s of sessions) {
+    const k = dayKey(weekStart(new Date(s.at)));
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return m;
+}
+
+/** 月曜はじまりのカレンダーのマス（前後の空きは null） */
+export function monthCells(year: number, month: number): (number | null)[] {
+  const first = new Date(year, month, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/** その月にほぐした日数・回数・分数 */
+export function monthSummary(sessions: Session[], year: number, month: number) {
+  const inMonth = sessions.filter((s) => {
+    const d = new Date(s.at);
+    return d.getFullYear() === year && d.getMonth() === month;
+  });
+  const days = new Set(inMonth.map((s) => dayKey(new Date(s.at)))).size;
+  return { days, count: inMonth.length, minutes: Math.round(inMonth.reduce((a, s) => a + s.seconds, 0) / 60) };
+}

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Figure } from '@/components/Figure';
 import { Button, Ring, s, WeekDots } from '@/components/ui';
+import { focusPhase } from '@/lib/focus';
 import { getMove } from '@/lib/moves';
 import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
@@ -23,7 +24,7 @@ export default function Play() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string }>();
-  const { data, addSession, hideMove, updateSettings } = useStore();
+  const { data, addSession, hideMove, updateSettings, startFocus } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
@@ -246,6 +247,7 @@ export default function Play() {
 
   if (finished) {
     const now = new Date();
+    const fp = focusPhase(data.focus, now.getTime());
     const week = sessionsInWeek(data.sessions, now).length;
     return (
       <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, alignItems: 'center', gap: 18 }]}>
@@ -257,7 +259,16 @@ export default function Play() {
         <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
         <WeekDots dots={weekDots(data.sessions, now)} />
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
-          <Button title="とじる" onPress={close} />
+          {fp.phase === 'break' ? (
+            <Button
+              title={`次の${fp.block.workMin}分集中をはじめる`}
+              onPress={() => {
+                startFocus(fp.block.workMin, fp.block.breakMin);
+                close();
+              }}
+            />
+          ) : null}
+          <Button kind={fp.phase === 'break' ? 'secondary' : 'primary'} title="とじる" onPress={close} />
           <Button kind="ghost" title="もう1分ほぐす" onPress={() => router.replace({ pathname: '/play', params: { minutes: '1' } })} />
         </View>
       </View>

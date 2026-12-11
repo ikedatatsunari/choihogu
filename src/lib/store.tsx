@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { rescheduleReminders } from './notifications';
+import { MAX_FOCUS_LOG } from './focus';
+import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
 import { normalizeCustom } from './plus';
-import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Session, type Settings } from './types';
+import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type FocusBlock, type Session, type Settings } from './types';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
-const EMPTY: AppData = { version: 1, settings: DEFAULT_SETTINGS, sessions: [] };
+const EMPTY: AppData = { version: 1, settings: DEFAULT_SETTINGS, sessions: [], focus: [] };
 
 export function newId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -24,6 +25,8 @@ type Store = {
   setPlus: (v: boolean) => void;
   saveCustom: (c: CustomRoutine) => void;
   deleteCustom: (id: string) => void;
+  startFocus: (workMin: number, breakMin: number) => void;
+  stopFocus: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -52,6 +55,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setData({
           ...EMPTY,
           ...saved,
+          focus: Array.isArray(saved.focus) ? saved.focus : [],
           settings: { ...DEFAULT_SETTINGS, ...saved.settings, reminders: { ...DEFAULT_SETTINGS.reminders, ...saved.settings?.reminders } },
         });
       })
@@ -110,9 +114,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, customs: (d.customs ?? []).filter((x) => x.id !== id) }));
   }, []);
 
+  const startFocus = useCallback((workMin: number, breakMin: number) => {
+    const b: FocusBlock = { id: newId(), startedAt: new Date().toISOString(), workMin, breakMin };
+    setData((d) => {
+      // 進行中のものがあれば止めてから始める
+      const log = d.focus.map((x, i) => (i === d.focus.length - 1 && !x.stoppedAt ? { ...x, stoppedAt: b.startedAt } : x));
+      return { ...d, focus: [...log, b].slice(-MAX_FOCUS_LOG) };
+    });
+    scheduleFocus(b).catch(() => {});
+  }, []);
+
+  const stopFocus = useCallback(() => {
+    const at = new Date().toISOString();
+    setData((d) => {
+      const last = d.focus[d.focus.length - 1];
+      if (!last || last.stoppedAt) return d;
+      return { ...d, focus: [...d.focus.slice(0, -1), { ...last, stoppedAt: at }] };
+    });
+    cancelFocus().catch(() => {});
+  }, []);
+
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom }),
-    [ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom],
+    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom, startFocus, stopFocus }),
+    [ready, data, updateSettings, addSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom, startFocus, stopFocus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

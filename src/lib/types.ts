@@ -34,14 +34,28 @@ export type Settings = {
 };
 
 export type CustomRoutine = { id: string; name: string; moveIds: string[] };
+export type SessionKind = 'stretch' | 'breath' | 'eyes';
 
 export type Session = {
   id: string;
+  /** 省略時は 'stretch'（v1.0.0 の記録との互換のため） */
+  kind?: SessionKind;
   /** 終了時刻 ISO */
   at: string;
   seconds: number;
   moveIds: string[];
   completed: boolean;
+};
+
+/** 集中タイマーの1ブロック（作業→休憩） */
+export type FocusBlock = {
+  id: string;
+  /** 開始時刻 ISO */
+  startedAt: string;
+  workMin: number;
+  breakMin: number;
+  /** 途中でやめた時刻 ISO */
+  stoppedAt?: string;
 };
 
 export type AppData = {
@@ -51,6 +65,8 @@ export type AppData = {
   /** Plus（買い切り）を持っているか。端末内の控え。起動時にストアの購入履歴で確認し直す */
   plus?: boolean;
   customs?: CustomRoutine[];
+  /** 集中タイマーの履歴（新しいものが末尾） */
+  focus: FocusBlock[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {
