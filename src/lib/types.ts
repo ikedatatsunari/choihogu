@@ -31,8 +31,12 @@ export type Settings = {
   hiddenMoves: string[];
 };
 
+export type SessionKind = 'stretch' | 'breath' | 'eyes';
+
 export type Session = {
   id: string;
+  /** 省略時は 'stretch'（v1.0.0 の記録との互換のため） */
+  kind?: SessionKind;
   /** 終了時刻 ISO */
   at: string;
   seconds: number;
@@ -40,10 +44,23 @@ export type Session = {
   completed: boolean;
 };
 
+/** 集中タイマーの1ブロック（作業→休憩） */
+export type FocusBlock = {
+  id: string;
+  /** 開始時刻 ISO */
+  startedAt: string;
+  workMin: number;
+  breakMin: number;
+  /** 途中でやめた時刻 ISO */
+  stoppedAt?: string;
+};
+
 export type AppData = {
   version: 1;
   settings: Settings;
   sessions: Session[];
+  /** 集中タイマーの履歴（新しいものが末尾） */
+  focus: FocusBlock[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {

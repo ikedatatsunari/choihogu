@@ -1,9 +1,11 @@
 import { Link, Redirect, router, Stack } from 'expo-router';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Figure } from '@/components/Figure';
 import { Button, Card, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
+import { fmtClock, focusOnDay, focusPhase } from '@/lib/focus';
+import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
 import { buildRoutine, daySeed } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/lib/stats';
@@ -28,6 +30,14 @@ export default function Home() {
   const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth)), [settings, nth]);
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
+  const [tick, setTick] = useState(Date.now());
+  const fp = focusPhase(data.focus, tick);
+  useEffect(() => {
+    if (fp.phase === 'idle') return;
+    const t = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [fp.phase]);
+  const focusToday = focusOnDay(data.focus, now, tick);
 
   if (ready && !settings.onboarded) return <Redirect href="/onboarding" />;
 
@@ -62,6 +72,35 @@ export default function Home() {
         </View>
         {settings.quietMode ? <Text style={[s.note, { textAlign: 'center' }]}>こっそりモード：座ったまま目立たない動きだけ</Text> : null}
       </Card>
+
+      <Pressable onPress={() => router.push('/focus')} accessibilityRole="button">
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.h2}>集中タイマー</Text>
+            <Text style={s.note}>
+              {fp.phase === 'work'
+                ? `集中中・のこり ${fmtClock(fp.left)}`
+                : fp.phase === 'break'
+                  ? `休憩中・のこり ${fmtClock(fp.left)}。1分ほぐしませんか`
+                  : focusToday.count > 0
+                    ? `今日は${focusToday.count}回・${focusToday.minutes}分集中しました`
+                    : '25分集中したら、休憩でほぐす。通知でお知らせ'}
+            </Text>
+          </View>
+          <Text style={{ color: fp.phase === 'idle' ? T.accent : T.warm, fontSize: 15, fontWeight: '800' }}>{fp.phase === 'idle' ? 'はじめる ›' : '開く ›'}</Text>
+        </Card>
+      </Pressable>
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {(['breath', 'eyes'] as const).map((k) => (
+          <Pressable key={k} style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push({ pathname: '/guide', params: { kind: k } })}>
+            <Card style={{ gap: 4, minHeight: 112 }}>
+              <Text style={s.h2}>{GUIDE_INFO[k].title}</Text>
+              <Text style={s.note}>{k === 'breath' ? '会議の前に。声に合わせて吸う・吐く' : '画面から目を離す1分'}</Text>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
 
       <Pressable onPress={() => router.push('/moves')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
