@@ -40,9 +40,10 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 function useNotificationRouting() {
   const last = Platform.OS === 'web' ? null : Notifications.useLastNotificationResponse();
   useEffect(() => {
-    const d = last?.notification.request.content.data as { route?: string; minutes?: number } | undefined;
+    const d = last?.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
     if (d?.route === 'focus') router.push('/focus');
+    if (d?.route === 'guide' && d.kind) router.push({ pathname: '/guide', params: { kind: d.kind } });
   }, [last]);
 }
 
@@ -80,6 +81,7 @@ function Root() {
         <Stack.Screen name="settings" options={{ title: '設定' }} />
         <Stack.Screen name="plus" options={{ title: 'Plus', presentation: 'modal' }} />
         <Stack.Screen name="custom" options={{ title: 'マイメニュー' }} />
+        <Stack.Screen name="report" options={{ title: '月間レポート' }} />
         <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
       </Stack>

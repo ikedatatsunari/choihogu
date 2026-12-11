@@ -18,6 +18,7 @@ export type GuideStep = {
 export const GUIDE_INFO: Record<GuideKind, { title: string; sub: string }> = {
   breath: { title: '1分の呼吸', sub: '動けない場所でも。吸う・止める・吐くを声に合わせて' },
   eyes: { title: '目の休憩', sub: '画面から目を離して、遠くを見る・閉じる・まばたき' },
+  shutdown: { title: '終業ルーティン', sub: '3分で今日をしめくくる。ふり返り・呼吸・肩ほぐし' },
 };
 
 /** 4秒吸う・2秒止める・6秒吐く を4回 */
@@ -47,9 +48,30 @@ function eyes(): GuideStep[] {
   ];
 }
 
+/** 終業ルーティン：ふり返り→明日の一歩→肩→呼吸（約3分） */
+function shutdown(): GuideStep[] {
+  const out: GuideStep[] = [
+    { label: 'おつかれさま', say: '今日もおつかれさまでした。3分だけ、仕事モードから切りかえる時間にしましょう。', seconds: 10, shape: 'still' },
+    { label: 'できたこと', say: '今日できたことを、ひとつ思い浮かべてください。小さなことで大丈夫です。', seconds: 20, shape: 'still', hint: '返信した、会議に出た、それも立派なひとつ' },
+    { label: '明日の最初の一歩', say: '明日いちばん最初にやることを、ひとつだけ決めましょう。決めたら、今日はもう考えなくて大丈夫。', seconds: 20, shape: 'still', hint: 'メモに一行書いておくのもおすすめ' },
+    { label: 'デスクを閉じる', say: '開いている画面やタブを閉じて、机の上をひとつだけ片づけましょう。', seconds: 20, shape: 'still' },
+    { label: '肩をすくめて', say: '息を吸いながら、両肩を耳に近づけて、', seconds: 5, shape: 'in' },
+    { label: 'ストン', say: '吐きながら、ストンと落とします。', seconds: 5, shape: 'out' },
+    { label: '肩をすくめて', say: 'もう一度。すくめて、', seconds: 4, shape: 'in' },
+    { label: 'ストン', say: 'ストン。', seconds: 4, shape: 'out' },
+    { label: '肩を後ろに回す', say: '肩を大きく、後ろに回しましょう。ゆっくり5回。', seconds: 20, shape: 'hold' },
+  ];
+  for (let i = 0; i < 4; i++) {
+    out.push({ label: '吸って', say: i === 0 ? '最後に呼吸です。鼻から吸って' : '吸って', seconds: i === 0 ? 5 : 4, shape: 'in' });
+    out.push({ label: '吐いて', say: i === 0 ? '口から、長く吐いて' : '吐いて', seconds: 6, shape: 'out' });
+  }
+  out.push({ label: 'おしまい', say: 'これで今日の仕事はおしまい。ゆっくり休んでくださいね。', seconds: 8, shape: 'still' });
+  return out;
+}
+
 /** 読み上げが入りきるよう秒数を整える */
 export function buildGuide(kind: GuideKind, rate = 1): GuideStep[] {
-  const raw = kind === 'breath' ? breath() : eyes();
+  const raw = kind === 'breath' ? breath() : kind === 'eyes' ? eyes() : shutdown();
   return raw.map((s) => ({ ...s, seconds: Math.max(s.seconds, Math.ceil(speechSeconds(s.say, rate))) }));
 }
 

@@ -31,10 +31,25 @@ export type Settings = {
     intervalMin: number;
   };
   hiddenMoves: string[];
+  /** Plus：気づきリマインダーと終業ルーティンの通知 */
+  nudges?: NudgeSettings;
 };
 
+export type NudgeKind = 'eyes' | 'jaw' | 'posture';
+
+export type NudgeSettings = {
+  enabled: boolean;
+  kinds: NudgeKind[];
+  /** 何分おきに知らせるか */
+  intervalMin: number;
+  /** 終業時刻に終業ルーティンを知らせる */
+  shutdown: boolean;
+};
+
+export const DEFAULT_NUDGES: NudgeSettings = { enabled: false, kinds: ['eyes', 'jaw', 'posture'], intervalMin: 30, shutdown: true };
+
 export type CustomRoutine = { id: string; name: string; moveIds: string[] };
-export type SessionKind = 'stretch' | 'breath' | 'eyes';
+export type SessionKind = 'stretch' | 'breath' | 'eyes' | 'shutdown';
 
 export type Session = {
   id: string;

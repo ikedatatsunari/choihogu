@@ -28,8 +28,9 @@ export default function Guide() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ kind?: string }>();
-  const kind: GuideKind = params.kind === 'eyes' ? 'eyes' : 'breath';
   const { data, addSession, rateSession, updateSettings } = useStore();
+  // 終業ルーティンは Plus のみ
+  const kind: GuideKind = params.kind === 'eyes' ? 'eyes' : params.kind === 'shutdown' && data.plus ? 'shutdown' : 'breath';
   const { settings } = data;
   const steps = useMemo(() => buildGuide(kind, settings.voiceRate), [kind, settings.voiceRate]);
   const total = guideSeconds(steps);

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Button } from '@/components/ui';
 
 import { Card, FEEL_LABEL, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
@@ -53,6 +55,12 @@ export default function History() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <Button
+        kind={data.plus ? 'primary' : 'secondary'}
+        title={data.plus ? '月間レポートを見る' : '月間レポート（Plus）'}
+        sub="時間帯・曜日・気分の傾向を月ごとに"
+        onPress={() => router.push(data.plus ? '/report' : '/plus')}
+      />
       <Card style={{ flexDirection: 'row' }}>
         <Stat value={`${t.count}`} label="ほぐした回数" />
         <Stat value={`${t.minutes}`} label="合計（分）" />

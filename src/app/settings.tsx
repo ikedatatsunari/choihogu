@@ -11,13 +11,16 @@ import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
-import { AREA_LABEL, type Area } from '@/lib/types';
+import { AREA_LABEL, DEFAULT_NUDGES, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
+import { NUDGE_LABEL } from '@/lib/nudges';
 
 export default function SettingsScreen() {
   const { data, updateSettings, unhideMove } = useStore();
   const st = data.settings;
   const r = st.reminders;
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
+  const nz = { ...DEFAULT_NUDGES, ...st.nudges };
+  const setN = (patch: Partial<NudgeSettings>) => updateSettings({ nudges: { ...nz, ...patch } });
   const areas = Object.keys(AREA_LABEL) as Area[];
   const [lastError, setLastError] = useState<ErrorLog | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -149,6 +152,52 @@ export default function SettingsScreen() {
             </View>
           </>
         ) : null}
+      </Card>
+
+      <Card>
+        <Row
+          title={data.plus ? '気づきリマインダー' : '気づきリマインダー（Plus）'}
+          sub="仕事中、目・食いしばり・姿勢をそっと知らせます"
+          value={!!data.plus && nz.enabled}
+          onChange={async (v) => {
+            if (!data.plus) return router.push('/plus');
+            if (v) await ensurePermission().catch(() => false);
+            setN({ enabled: v });
+          }}
+        />
+        {data.plus && nz.enabled ? (
+          <>
+            <Label>知らせる内容</Label>
+            <View style={s.chips}>
+              {(Object.keys(NUDGE_LABEL) as NudgeKind[]).map((k) => (
+                <Chip
+                  key={k}
+                  label={NUDGE_LABEL[k].title}
+                  selected={nz.kinds.includes(k)}
+                  onPress={() => setN({ kinds: nz.kinds.includes(k) ? nz.kinds.filter((x) => x !== k) : [...nz.kinds, k] })}
+                />
+              ))}
+            </View>
+            <Text style={s.note}>{nz.kinds.map((k) => `${NUDGE_LABEL[k].title}：${NUDGE_LABEL[k].sub}`).join('\n') || '1つ以上選んでください'}</Text>
+            <Label>間隔</Label>
+            <View style={s.chips}>
+              {[20, 30, 45, 60].map((m) => (
+                <Chip key={m} label={`${m}分おき`} selected={nz.intervalMin === m} onPress={() => setN({ intervalMin: m })} />
+              ))}
+            </View>
+            <Text style={s.note}>「仕事中にお知らせ」の曜日・時間帯の中で鳴ります。集中タイマー中は鳴りません。目の休憩の通知をタップすると、目の休憩ガイドが始まります。</Text>
+          </>
+        ) : null}
+        <Row
+          title={data.plus ? '終業ルーティンのお知らせ' : '終業ルーティンのお知らせ（Plus）'}
+          sub={`${r.endHour}時に、3分のしめくくりガイドを知らせます`}
+          value={!!data.plus && nz.shutdown}
+          onChange={async (v) => {
+            if (!data.plus) return router.push('/plus');
+            if (v) await ensurePermission().catch(() => false);
+            setN({ shutdown: v });
+          }}
+        />
       </Card>
 
       {st.hiddenMoves.length ? (

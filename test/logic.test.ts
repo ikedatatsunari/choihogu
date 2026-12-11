@@ -300,3 +300,54 @@ test('声の表示名は品質の表記が重ならない', async () => {
   assert.equal(displayName({ identifier: 'com.apple.voice.enhanced.ja-JP.Otoya', name: 'Otoya（Enhanced）', language: 'ja-JP', quality: 'Enhanced' }), 'Otoya（拡張）');
   assert.equal(displayName({ identifier: 'com.apple.voice.compact.ja-JP.Kyoko', name: 'Kyoko', language: 'ja-JP', quality: 'Default' }), 'Kyoko');
 });
+
+test('気づきリマインダー：仕事の時間帯だけ、種類を順番に、リマインドと重ならず、上限内', async () => {
+  const { buildNudges, MAX_NUDGES } = await import('../src/lib/nudges.ts');
+  const now = new Date(2026, 11, 14, 8, 0); // 月曜
+  const st = { ...S, nudges: { enabled: true, kinds: ['eyes', 'jaw', 'posture'] as ('eyes' | 'jaw' | 'posture')[], intervalMin: 30, shutdown: true } };
+  const list = buildNudges(st, now);
+  assert.ok(list.length > 0 && list.length <= MAX_NUDGES);
+  for (const n of list) {
+    const h = n.at.getHours() + n.at.getMinutes() / 60;
+    assert.ok(h >= S.reminders.startHour && h <= S.reminders.endHour, `${n.at}`);
+    assert.ok([1, 2, 3, 4, 5].includes(n.at.getDay()));
+    assert.ok(!/治|改善|矯正|解消|治療|効く|予防/.test(n.title + n.body), n.title);
+  }
+  const shut = list.filter((n) => n.route === 'guide-shutdown');
+  assert.ok(shut.length >= 1 && shut.every((n) => n.at.getHours() === S.reminders.endHour && n.at.getMinutes() === 0));
+  // いつものリマインド（2時間おき）とは10分以上ずらす
+  for (const n of list) {
+    if (n.route === 'guide-shutdown') continue;
+    const min = n.at.getHours() * 60 + n.at.getMinutes();
+    for (let m = S.reminders.startHour * 60 + S.reminders.intervalMin; m <= S.reminders.endHour * 60; m += S.reminders.intervalMin) assert.ok(Math.abs(m - min) >= 10);
+  }
+  assert.equal(buildNudges({ ...st, nudges: { ...st.nudges, enabled: false, shutdown: false } }, now).length, 0);
+  assert.ok(buildNudges({ ...st, nudges: { ...st.nudges, kinds: ['jaw'] } }, now).filter((n) => n.route !== 'guide-shutdown').every((n) => /歯|あご|口元/.test(n.title + n.body)));
+});
+
+test('終業ルーティンは2〜4分で、読み上げが時間内に収まり、効能表現がない', async () => {
+  const { buildGuide, guideSeconds } = await import('../src/lib/guides.ts');
+  for (const rate of [0.85, 1, 1.15]) {
+    const g = buildGuide('shutdown', rate);
+    const sec = guideSeconds(g);
+    assert.ok(sec >= 120 && sec <= 240, `${sec}`);
+    for (const st of g) {
+      assert.ok(st.say.length / (7 * rate) <= st.seconds, st.say);
+      assert.ok(!/治|改善|矯正|解消|治療|効く/.test(st.say + (st.hint ?? '')), st.say);
+    }
+  }
+});
+
+test('月間レポートの集計', async () => {
+  const { monthReport } = await import('../src/lib/stats.ts');
+  const mk = (d: number, h: number, extra: Partial<Session> = {}): Session => ({ id: `${d}${h}`, at: new Date(2026, 11, d, h).toISOString(), seconds: 60, moveIds: ['shrug'], completed: true, ...extra });
+  const ss = [mk(1, 9), mk(1, 13, { feel: 3 }), mk(2, 18, { kind: 'shutdown', moveIds: [] }), mk(7, 20, { kind: 'eyes', moveIds: [], feel: 1 }), { ...mk(30, 9), at: new Date(2026, 10, 30, 9).toISOString() }];
+  const r = monthReport(ss, 2026, 11);
+  assert.equal(r.count, 4);
+  assert.equal(r.days, 3);
+  assert.deepEqual(r.bySlot, [1, 1, 1, 1]);
+  assert.deepEqual(r.byKind, { stretch: 2, breath: 0, eyes: 1, shutdown: 1 });
+  assert.deepEqual(r.feel, { good: 1, ok: 0, meh: 1 });
+  assert.deepEqual(r.topMoves, [{ moveId: 'shrug', count: 2 }]);
+  assert.equal(r.byWeekday[0], 1, '12/7は月曜');
+});

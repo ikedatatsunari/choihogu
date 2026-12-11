@@ -138,3 +138,50 @@ export function feelByMove(sessions: Session[], min = 3): { moveId: string; good
     .map(([moveId, v]) => ({ moveId, ...v }))
     .sort((a, b) => b.good / b.rated - a.good / a.rated || b.rated - a.rated);
 }
+
+export type MonthReport = {
+  count: number;
+  minutes: number;
+  days: number;
+  byKind: Record<'stretch' | 'breath' | 'eyes' | 'shutdown', number>;
+  /** 朝(〜11時)・昼(11〜15時)・夕方(15〜19時)・夜(19時〜) */
+  bySlot: [number, number, number, number];
+  byWeekday: number[];
+  feel: { good: number; ok: number; meh: number };
+  topMoves: { moveId: string; count: number }[];
+};
+
+/** 月間レポート（Plus）の集計 */
+export function monthReport(sessions: Session[], year: number, month: number): MonthReport {
+  const list = sessions.filter((s) => {
+    const d = new Date(s.at);
+    return d.getFullYear() === year && d.getMonth() === month;
+  });
+  const byKind = { stretch: 0, breath: 0, eyes: 0, shutdown: 0 };
+  const bySlot: [number, number, number, number] = [0, 0, 0, 0];
+  const byWeekday = [0, 0, 0, 0, 0, 0, 0];
+  const feel = { good: 0, ok: 0, meh: 0 };
+  const moves = new Map<string, number>();
+  for (const s of list) {
+    byKind[s.kind ?? 'stretch']++;
+    const d = new Date(s.at);
+    const h = d.getHours();
+    bySlot[h < 11 ? 0 : h < 15 ? 1 : h < 19 ? 2 : 3]++;
+    byWeekday[(d.getDay() + 6) % 7]++;
+    if (s.feel === 3) feel.good++;
+    else if (s.feel === 2) feel.ok++;
+    else if (s.feel === 1) feel.meh++;
+    for (const id of new Set(s.moveIds)) moves.set(id, (moves.get(id) ?? 0) + 1);
+  }
+  const topMoves = [...moves.entries()].map(([moveId, count]) => ({ moveId, count })).sort((a, b) => b.count - a.count).slice(0, 5);
+  return {
+    count: list.length,
+    minutes: Math.round(list.reduce((a, s) => a + s.seconds, 0) / 60),
+    days: new Set(list.map((s) => dayKey(new Date(s.at)))).size,
+    byKind,
+    bySlot,
+    byWeekday,
+    feel,
+    topMoves,
+  };
+}

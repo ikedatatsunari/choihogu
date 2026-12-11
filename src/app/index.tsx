@@ -135,6 +135,16 @@ export default function Home() {
         ))}
       </View>
 
+      <Pressable accessibilityRole="button" onPress={() => router.push(data.plus ? { pathname: '/guide', params: { kind: 'shutdown' } } : '/plus')}>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.h2}>{data.plus ? '終業ルーティン' : '終業ルーティン（Plus）'}</Text>
+            <Text style={s.note}>3分で今日をしめくくる。ふり返り・呼吸・肩ほぐし</Text>
+          </View>
+          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
+        </Card>
+      </Pressable>
+
       <Pressable onPress={() => router.push('/moves')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, gap: 2 }}>

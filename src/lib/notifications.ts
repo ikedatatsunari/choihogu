@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { breakEnd, busyRange, workEnd } from './focus';
-import { buildReminders } from './reminders';
+import { buildNudges } from './nudges';
+import { buildReminders, MAX_PENDING } from './reminders';
 import type { AppData, FocusBlock } from './types';
 
 const FOCUS_IDS = ['focus-work-end', 'focus-break-end'];
@@ -41,7 +42,16 @@ export async function rescheduleReminders(data: AppData) {
       if (!FOCUS_IDS.includes(n.identifier)) await Notifications.cancelScheduledNotificationAsync(n.identifier);
     }
     const busy = busyRange(data.focus, Date.now());
-    for (const r of buildReminders(data.settings, data.sessions, new Date(), 14, busy)) {
+    // Plus の気づきリマインダー・終業ルーティンを先に確保し、残りの枠をいつものリマインドに使う（iOS の予約上限 64 件）
+    const nudges = data.plus ? buildNudges(data.settings, new Date(), busy) : [];
+    for (const n of nudges) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title: n.title, body: n.body, data: n.route === 'guide-eyes' ? { route: 'guide', kind: 'eyes' } : n.route === 'guide-shutdown' ? { route: 'guide', kind: 'shutdown' } : {} },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at },
+      });
+    }
+    const reminders = buildReminders(data.settings, data.sessions, new Date(), 14, busy).slice(0, MAX_PENDING - nudges.length);
+    for (const r of reminders) {
       await Notifications.scheduleNotificationAsync({
         content: { title: r.title, body: r.body, data: { route: 'play', minutes: 1 } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
