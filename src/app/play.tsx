@@ -61,9 +61,9 @@ export default function Play() {
 
   const speak = useCallback(
     (text: string) => {
-      if (voiceRef.current) say(text, rate, data.plus ? settings.voiceId : undefined);
+      if (voiceRef.current) say(text, rate);
     },
-    [rate, data.plus, settings.voiceId],
+    [rate],
   );
 
   const elapsedMs = () => acc.current + (pausedRef.current ? 0 : Date.now() - startedAt.current);

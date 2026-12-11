@@ -35,7 +35,7 @@ export default function Focus() {
   const prev = useRef(p.phase);
   useEffect(() => {
     if (prev.current === 'work' && p.phase === 'break') {
-      if (data.settings.voice) say('集中おつかれさまでした。1分ほぐしませんか。', data.settings.voiceRate, data.plus ? data.settings.voiceId : undefined);
+      if (data.settings.voice) say('集中おつかれさまでした。1分ほぐしませんか。', data.settings.voiceRate);
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     prev.current = p.phase;

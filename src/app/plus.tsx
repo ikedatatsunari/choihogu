@@ -32,7 +32,7 @@ export default function PlusScreen() {
 
       <Card style={{ gap: 6 }}>
         <Text style={s.note}>これまでどおり無料で使えるもの</Text>
-        <Text style={s.body}>1分・3分・5分のおすすめ、音声ガイド、仕事中のお知らせ、ウィジェット、記録</Text>
+        <Text style={s.body}>1分・3分・5分のおすすめ、音声ガイドと声の選択、集中タイマー、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
       </Card>
 
       {owned ? (

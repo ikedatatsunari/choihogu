@@ -6,6 +6,7 @@ import { MAX_FOCUS_LOG } from './focus';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
 import { normalizeCustom } from './plus';
 import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type FocusBlock, type Session, type Settings } from './types';
+import { setPreferredVoice } from './voice';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
@@ -33,6 +34,7 @@ type Store = {
 const Ctx = createContext<Store | null>(null);
 
 function sideEffects(data: AppData) {
+  setPreferredVoice(data.settings.voiceId);
   rescheduleReminders(data).catch(() => {});
   try {
     syncWidget(data);
