@@ -351,3 +351,19 @@ test('月間レポートの集計', async () => {
   assert.deepEqual(r.topMoves, [{ moveId: 'shrug', count: 2 }]);
   assert.equal(r.byWeekday[0], 1, '12/7は月曜');
 });
+test('くり返す動きの合図：動き出す拍は高い音、戻す拍は低い音', async () => {
+  const { loopCue } = await import('../src/lib/cues.ts');
+  const shrug = MOVES.find((m) => m.id === 'shrug')!;
+  assert.deepEqual(loopCue(shrug.frames, 0.5), { beat: 0, cue: 'up' });
+  assert.deepEqual(loopCue(shrug.frames, 2.1), { beat: 1, cue: 'down' });
+  assert.deepEqual(loopCue(shrug.frames, 4.0), { beat: 2, cue: 'up' });
+  const turn = MOVES.find((m) => m.id === 'neck-turn')!; // 正面→左→正面→右
+  assert.deepEqual([0, 2, 4, 6].map((t) => loopCue(turn.frames, t).cue), ['up', 'down', 'up', 'down']);
+  const roll = MOVES.find((m) => m.id === 'shoulder-roll')!;
+  const lap = Array.from({ length: roll.frames.length * 2 }, (_, i) => loopCue(roll.frames, i * 2).cue).filter(Boolean);
+  assert.equal(lap.length, 2, '回す動きは1周に1回');
+  for (const m of MOVES.filter((x) => x.motion === 'loop' && x.frames.length > 1)) {
+    const cues = Array.from({ length: 8 }, (_, i) => loopCue(m.frames, i * 2).cue);
+    assert.ok(cues.some((c) => c === 'up'), m.id);
+  }
+});

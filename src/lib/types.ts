@@ -22,6 +22,8 @@ export type Settings = {
   voiceRate: number;
   /** 読み上げの声（未設定なら端末でいちばん自然な声を自動で使う） */
   voiceId?: string;
+  /** 動きの始め・上げ下げ・終わりに柔らかい効果音を鳴らす */
+  sfx: boolean;
   reminders: {
     enabled: boolean;
     /** 0=日曜 … 6=土曜 */
@@ -96,6 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quietMode: false,
   voice: true,
   voiceRate: 1.0,
+  sfx: true,
   reminders: { enabled: true, weekdays: [1, 2, 3, 4, 5], startHour: 10, endHour: 18, intervalMin: 120 },
   hiddenMoves: [],
 };

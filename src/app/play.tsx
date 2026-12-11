@@ -14,6 +14,8 @@ import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, sing
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { loopCue } from '@/lib/cues';
+import { chime, preloadSfx } from '@/lib/sfx';
 import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const tap = () => {
@@ -54,6 +56,7 @@ export default function Play() {
   const spoken = useRef(new Set<string>());
   const workMs = useRef(0);
   const recorded = useRef(false);
+  const lastBeat = useRef(0);
   const sessionId = useRef<string | null>(null);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
   const voiceRef = useRef(voice);
@@ -91,6 +94,10 @@ export default function Play() {
     (i: number, list: Step[] = stepsRef.current) => {
       const cur = stepsRef.current[idxRef.current];
       if (cur?.kind === 'work') workMs.current += Math.min(elapsedMs(), cur.seconds * 1000);
+      // 合図の音：動きの始まりと終わり
+      if (list[i]?.kind === 'work') chime('start');
+      else if (cur?.kind === 'work') chime('end');
+      lastBeat.current = 0;
       if (i >= list.length) {
         finish();
         return;
@@ -110,6 +117,7 @@ export default function Play() {
 
   // 最初のステップを読み上げる
   useEffect(() => {
+    preloadSfx();
     if (steps.length === 0) return;
     speak(steps[0].say);
     return () => hush();
@@ -127,6 +135,14 @@ export default function Play() {
       setRemain(left);
       if (step.kind === 'work') {
         const m = getMove(segs[step.seg]?.moveId ?? '');
+        // くり返す動きは、上げる（動き出す）・下げる（戻す）の拍ごとに音で合図
+        if (m?.motion === 'loop' && m.frames.length > 1 && ms < (step.seconds - 0.6) * 1000) {
+          const { beat, cue } = loopCue(m.frames, ms / 1000);
+          if (beat > 0 && beat !== lastBeat.current) {
+            lastBeat.current = beat;
+            if (cue) chime(cue);
+          }
+        }
         if (m?.mid && step.seconds >= 20 && ms >= (step.seconds * 1000) / 2 && !spoken.current.has('mid')) {
           spoken.current.add('mid');
           speak(m.mid);
