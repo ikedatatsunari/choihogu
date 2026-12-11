@@ -1,5 +1,5 @@
 import { MOVES, getMove, type Move } from './moves.ts';
-import type { Settings } from './types.ts';
+import type { Area, Settings } from './types.ts';
 
 export type Side = 'right' | 'left' | null;
 export type Segment = { moveId: string; side: Side; seconds: number };
@@ -44,13 +44,36 @@ export function segmentsOf(m: Move): Segment[] {
     : [{ moveId: m.id, side: null, seconds: m.seconds }];
 }
 
-/** 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数） */
-export function buildRoutine(s: Settings, minutes: number, seed: number): Segment[] {
+// ---- 時間帯 ----
+
+export type Slot = 'morning' | 'noon' | 'evening' | 'other';
+
+export const SLOT_INFO: Record<Slot, { title: string; sub: string; areas: Area[]; stand: number }> = {
+  morning: { title: '始業前の1分', sub: '体を起こす、背中・腰・脚の動き多め', areas: ['back', 'waist', 'legs'], stand: 2 },
+  noon: { title: 'お昼明けの1分', sub: '眠気をリセット。首・肩と、立つ動きも', areas: ['neck', 'shoulder'], stand: 3 },
+  evening: { title: '終業前後の1分', sub: '一日の画面疲れに。目・首・肩をゆるめる', areas: ['eyes', 'neck', 'shoulder'], stand: 0.5 },
+  other: { title: '今の1分', sub: '', areas: [], stand: 1 },
+};
+
+/** 時刻から時間帯を決める */
+export function slotOf(d: Date): Slot {
+  const h = d.getHours();
+  if (h >= 5 && h < 11) return 'morning';
+  if (h >= 12 && h < 15) return 'noon';
+  if (h >= 17 && h < 23) return 'evening';
+  return 'other';
+}
+
+/** 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数）。時間帯を渡すとその時間に合う動きを出やすくする */
+export function buildRoutine(s: Settings, minutes: number, seed: number, slot: Slot = 'other'): Segment[] {
   const rand = rng(seed);
   const pool = eligibleMoves(s);
   if (pool.length === 0) return [];
   const target = minutes * 60 - 8;
-  const weight = (m: Move) => 1 + 3 * m.areas.filter((a) => s.areas.includes(a)).length;
+  const info = SLOT_INFO[slot];
+  const weight = (m: Move) =>
+    (1 + 3 * m.areas.filter((a) => s.areas.includes(a)).length + 2 * m.areas.filter((a) => info.areas.includes(a)).length) *
+    (m.posture === 'stand' ? info.stand : 1);
   const picked: Move[] = [];
   let total = 0;
   const left = pool.filter((m) => m.id !== 'breath');

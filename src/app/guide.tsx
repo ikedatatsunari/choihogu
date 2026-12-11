@@ -2,11 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Button, Ring, s, WeekDots } from '@/components/ui';
+import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
 import { buildGuide, GUIDE_INFO, guideSeconds, type GuideKind, type GuideStep } from '@/lib/guides';
 import { encouragement, sessionsInWeek, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
@@ -29,7 +29,7 @@ export default function Guide() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind: GuideKind = params.kind === 'eyes' ? 'eyes' : 'breath';
-  const { data, addSession, updateSettings } = useStore();
+  const { data, addSession, rateSession, updateSettings } = useStore();
   const { settings } = data;
   const steps = useMemo(() => buildGuide(kind, settings.voiceRate), [kind, settings.voiceRate]);
   const total = guideSeconds(steps);
@@ -45,6 +45,8 @@ export default function Guide() {
   const pausedRef = useRef(false);
   const lastIdx = useRef(-1);
   const recorded = useRef(false);
+  const sessionId = useRef<string | null>(null);
+  const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
 
   const speak = useCallback((t: string) => voiceRef.current && say(t, settings.voiceRate), [settings.voiceRate]);
   const ms = () => acc.current + (pausedRef.current ? 0 : Date.now() - startedAt.current);
@@ -53,7 +55,7 @@ export default function Guide() {
     (completed: boolean, sec: number) => {
       if (recorded.current || (!completed && sec < 20)) return;
       recorded.current = true;
-      addSession({ at: new Date().toISOString(), seconds: Math.round(sec), moveIds: [], completed, kind });
+      sessionId.current = addSession({ at: new Date().toISOString(), seconds: Math.round(sec), moveIds: [], completed, kind });
     },
     [addSession, kind],
   );
@@ -139,7 +141,7 @@ export default function Guide() {
     const now = new Date();
     const week = sessionsInWeek(data.sessions, now).length;
     return (
-      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, alignItems: 'center', gap: 18 }]}>
+      <ScrollView style={s.screen} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 16 }}>
         <Text style={[s.h1, { fontSize: 28 }]}>おつかれさまでした</Text>
         <Ring value={week} max={settings.weeklyGoal} size={150}>
           <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }}>{week}</Text>
@@ -147,11 +149,18 @@ export default function Guide() {
         </Ring>
         <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
         <WeekDots dots={weekDots(data.sessions, now)} />
-        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
+        <FeelPicker
+          value={feel}
+          onChange={(v) => {
+            setFeel(v);
+            if (sessionId.current) rateSession(sessionId.current, v);
+          }}
+        />
+        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
           <Button title="とじる" onPress={close} />
           <Button kind="ghost" title="続けて1分ほぐす" onPress={() => router.replace({ pathname: '/play', params: { minutes: '1' } })} />
         </View>
-      </View>
+      </ScrollView>
     );
   }
 

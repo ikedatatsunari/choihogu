@@ -246,3 +246,36 @@ test('月カレンダーのマスと月の集計', () => {
   ];
   assert.deepEqual(monthSummary(ss, 2026, 11), { days: 1, count: 2, minutes: 3 });
 });
+
+test('時間帯で出やすい動きが変わり、どの時間帯でも時間内に収まる', async () => {
+  const { slotOf } = await import('../src/lib/routine.ts');
+  assert.equal(slotOf(new Date(2026, 11, 11, 8, 30)), 'morning');
+  assert.equal(slotOf(new Date(2026, 11, 11, 13, 0)), 'noon');
+  assert.equal(slotOf(new Date(2026, 11, 11, 18, 0)), 'evening');
+  assert.equal(slotOf(new Date(2026, 11, 11, 11, 30)), 'other');
+  const count = (slot: 'morning' | 'evening', area: string) => {
+    let n = 0;
+    for (let d = 0; d < 200; d++) for (const seg of buildRoutine(S, 3, d, slot)) if (MOVES.find((m) => m.id === seg.moveId)!.areas.includes(area as never)) n++;
+    return n;
+  };
+  assert.ok(count('morning', 'legs') > count('evening', 'legs'));
+  assert.ok(count('evening', 'eyes') > count('morning', 'eyes'));
+  for (const slot of ['morning', 'noon', 'evening', 'other'] as const) {
+    for (const q of [false, true]) {
+      for (let d = 0; d < 50; d++) {
+        const r = buildRoutine({ ...S, quietMode: q }, 1, d, slot);
+        assert.ok(r.length > 0 && routineSeconds(r) <= 70, `${slot} ${routineSeconds(r)}`);
+      }
+    }
+  }
+});
+
+test('すっきりした動きの集計', async () => {
+  const { feelByMove } = await import('../src/lib/stats.ts');
+  const mk = (i: number, ids: string[], feel?: 1 | 2 | 3): Session => ({ id: String(i), at: new Date(2026, 11, i + 1).toISOString(), seconds: 60, moveIds: ids, completed: true, feel });
+  const ss = [mk(0, ['shrug', 'twist'], 3), mk(1, ['shrug'], 3), mk(2, ['shrug', 'twist'], 2), mk(3, ['twist'], 1), mk(4, ['cat'], 3), mk(5, ['shrug'])];
+  const r = feelByMove(ss);
+  assert.deepEqual(r.map((x) => x.moveId), ['shrug', 'twist'], '評価3回未満の cat は出ない');
+  assert.equal(r[0].good, 2);
+  assert.equal(r[0].rated, 3);
+});

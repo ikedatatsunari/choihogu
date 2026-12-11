@@ -45,7 +45,11 @@ export type Session = {
   seconds: number;
   moveIds: string[];
   completed: boolean;
+  /** 終わった後の気分 3=すっきり 2=ふつう 1=いまいち */
+  feel?: Feel;
 };
+
+export type Feel = 1 | 2 | 3;
 
 /** 集中タイマーの1ブロック（作業→休憩） */
 export type FocusBlock = {

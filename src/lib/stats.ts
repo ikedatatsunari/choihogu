@@ -120,3 +120,21 @@ export function monthSummary(sessions: Session[], year: number, month: number) {
   const days = new Set(inMonth.map((s) => dayKey(new Date(s.at)))).size;
   return { days, count: inMonth.length, minutes: Math.round(inMonth.reduce((a, s) => a + s.seconds, 0) / 60) };
 }
+
+/** すっきりした回が多い動き（評価が3回以上ついたものだけ） */
+export function feelByMove(sessions: Session[], min = 3): { moveId: string; good: number; rated: number }[] {
+  const m = new Map<string, { good: number; rated: number }>();
+  for (const s of sessions) {
+    if (!s.feel) continue;
+    for (const id of new Set(s.moveIds)) {
+      const v = m.get(id) ?? { good: 0, rated: 0 };
+      v.rated++;
+      if (s.feel === 3) v.good++;
+      m.set(id, v);
+    }
+  }
+  return [...m.entries()]
+    .filter(([, v]) => v.rated >= min)
+    .map(([moveId, v]) => ({ moveId, ...v }))
+    .sort((a, b) => b.good / b.rated - a.good / a.rated || b.rated - a.rated);
+}

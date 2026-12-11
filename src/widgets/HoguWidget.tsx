@@ -1,4 +1,4 @@
-import { HStack, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { AccessoryWidgetBackground, Gauge, HStack, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   clipShape,
@@ -6,6 +6,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  gaugeStyle,
   lineLimit,
   minimumScaleFactor,
   opacity,
@@ -59,6 +60,36 @@ const HoguWidget = (props: HoguWidgetProps, env: WidgetEnvironment) => {
       ▶︎ 1分ほぐす
     </Text>
   );
+
+  // ---- ロック画面 ----
+  const url = widgetURL('choihogu://play?minutes=1');
+  const value = Math.min(props.weekCount, props.goal);
+  if (env.widgetFamily === 'accessoryInline') {
+    return <Text modifiers={[url]}>{done ? `ほぐし 今週${props.weekCount}回 達成` : `ほぐし 今週${props.weekCount}/${props.goal}回`}</Text>;
+  }
+  if (env.widgetFamily === 'accessoryCircular') {
+    return (
+      <ZStack modifiers={[url]}>
+        <AccessoryWidgetBackground />
+        <Gauge value={value} min={0} max={props.goal} modifiers={[gaugeStyle('circularCapacity')]} currentValueLabel={<Text modifiers={[font({ size: 20, weight: 'heavy', design: 'rounded' })]}>{`${props.weekCount}`}</Text>}>
+          <Text modifiers={[font({ size: 9, weight: 'bold' })]}>ほぐし</Text>
+        </Gauge>
+      </ZStack>
+    );
+  }
+  if (env.widgetFamily === 'accessoryRectangular') {
+    return (
+      <VStack alignment="leading" spacing={3} modifiers={[url]}>
+        <HStack spacing={4}>
+          <Text modifiers={[font({ size: 13, weight: 'bold' })]}>ちょいほぐ</Text>
+          <Spacer />
+          <Text modifiers={[font({ size: 13, weight: 'heavy', design: 'rounded' })]}>{`${props.weekCount}/${props.goal}回`}</Text>
+        </HStack>
+        <Gauge value={value} min={0} max={props.goal} modifiers={[gaugeStyle('linearCapacity')]} />
+        <Text modifiers={[font({ size: 12 }), lineLimit(1), minimumScaleFactor(0.8)]}>{done ? '今週の目標を達成！' : 'タップで1分ほぐす'}</Text>
+      </VStack>
+    );
+  }
 
   if (env.widgetFamily === 'systemMedium') {
     return (

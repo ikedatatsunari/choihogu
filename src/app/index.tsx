@@ -7,7 +7,7 @@ import { Button, Card, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
 import { fmtClock, focusOnDay, focusPhase } from '@/lib/focus';
 import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
-import { buildRoutine, daySeed } from '@/lib/routine';
+import { buildRoutine, daySeed, SLOT_INFO, slotOf } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -27,7 +27,8 @@ export default function Home() {
   const { settings, sessions } = data;
   const week = sessionsInWeek(sessions, now).length;
   const nth = todayCount(sessions, now);
-  const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth)), [settings, nth]);
+  const slot = slotOf(now);
+  const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth), slot), [settings, nth, slot]);
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
   const [tick, setTick] = useState(Date.now());
@@ -58,7 +59,10 @@ export default function Home() {
       </Card>
 
       <Card>
-        <Text style={s.label}>今日の1分{nth > 0 ? `（${nth + 1}回目）` : ''}</Text>
+        <View style={{ gap: 2 }}>
+          <Text style={s.label}>{SLOT_INFO[slot].title}{nth > 0 ? `（今日${nth + 1}回目）` : ''}</Text>
+          {SLOT_INFO[slot].sub ? <Text style={s.note}>{SLOT_INFO[slot].sub}</Text> : null}
+        </View>
         <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }}>
           {previewMoves.slice(0, 3).map((id) => (
             <Figure key={id} moveId={id} size={92} />
