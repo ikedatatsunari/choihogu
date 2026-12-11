@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView, Share, Text, View } from 'react-native';
 
@@ -99,22 +100,12 @@ export default function SettingsScreen() {
           ))}
         </View>
         <Text style={s.note}>「自動」は、端末に入っている中でいちばん自然な声を使います。</Text>
-        <Button kind="secondary" title="いまの声で試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind="secondary" style={{ flex: 1 }} title="試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
+          <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} />
+        </View>
       </Card>
 
-      <Card style={{ backgroundColor: T.accentSoft, shadowOpacity: 0 }}>
-        <Text style={s.h2}>声をもっと自然にするには</Text>
-        <Text style={s.body}>iPhoneの設定アプリで、高音質の日本語の声をダウンロードできます（無料）。</Text>
-        <View style={{ gap: 6 }}>
-          {['「設定」アプリを開く', '「アクセシビリティ」→「読み上げコンテンツ」', '「声」→「日本語」', '「Kyoko（拡張）」や「Otoya（拡張）」をタップしてダウンロード'].map((t, i) => (
-            <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={[s.body, { fontWeight: '800', color: T.accent, width: 18 }]}>{i + 1}</Text>
-              <Text style={[s.body, { flex: 1 }]}>{t}</Text>
-            </View>
-          ))}
-        </View>
-        <Text style={s.note}>ダウンロード後にこのアプリへ戻ると、上の「声」に追加されます。</Text>
-      </Card>
 
       <Card>
         <Row
@@ -176,6 +167,7 @@ export default function SettingsScreen() {
         <Label>ご利用にあたって</Label>
         <Text style={s.body}>{SAFETY_NOTE}</Text>
         <Text style={s.note}>記録はこの端末の中だけに保存され、外部に送信されません。</Text>
+        <Button kind="secondary" title="使い方を見る" onPress={() => router.push('/tour')} />
         <Button kind="secondary" title="サポート・お問い合わせ" onPress={() => Linking.openURL(SUPPORT_URL)} />
         <Button kind="ghost" title="プライバシーポリシー" onPress={() => Linking.openURL(PRIVACY_URL)} />
       </Card>

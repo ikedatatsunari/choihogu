@@ -128,9 +128,9 @@ export type Step = {
   say: string;
 };
 
-/** 日本語の読み上げ時間のめやす（約8文字/秒） */
+/** 日本語の読み上げ時間のめやす（約7文字/秒。高音質の声はややゆっくりなので控えめに見積もる） */
 export function speechSeconds(text: string, rate = 1): number {
-  return text.length / (8 * rate);
+  return text.length / (7 * rate);
 }
 
 export function cueText(m: Move, side: Side): string {

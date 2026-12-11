@@ -198,7 +198,7 @@ test('呼吸・目の休憩ガイドは1分前後で、読み上げが時間内�
       const sec = guideSeconds(g);
       assert.ok(sec >= 45 && sec <= 75, `${kind} ${rate}: ${sec}秒`);
       for (const st of g) {
-        assert.ok(st.say.length / (8 * rate) <= st.seconds, `${kind}: ${st.say}`);
+        assert.ok(st.say.length / (7 * rate) <= st.seconds, `${kind}: ${st.say}`);
         assert.ok(!ng.test(st.say + st.label + (st.hint ?? '')), st.say);
       }
     }

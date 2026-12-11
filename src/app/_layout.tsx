@@ -2,9 +2,10 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, Share, Text, View } from 'react-native';
 
+import { IntroOverlay } from '@/components/Intro';
 import { Button, s as ui } from '@/components/ui';
 import { formatError, installGlobalErrorHandler, saveError, SUPPORT_URL } from '@/lib/errors';
 
@@ -47,6 +48,10 @@ function useNotificationRouting() {
 function Root() {
   const { ready } = useStore();
   useNotificationRouting();
+  // 起動演出（Web のスクリーンショット撮影時は ?intro=still で止めた絵を出す）
+  const [intro, setIntro] = useState(true);
+  const still = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=still');
+  const noIntro = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=off');
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -71,7 +76,10 @@ function Root() {
         <Stack.Screen name="history" options={{ title: '記録' }} />
         <Stack.Screen name="moves" options={{ title: '動きの一覧' }} />
         <Stack.Screen name="settings" options={{ title: '設定' }} />
+        <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
       </Stack>
+      {intro && ready && !noIntro ? <IntroOverlay still={still} onEnd={() => setIntro(false)} /> : null}
     </>
   );
 }
