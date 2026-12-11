@@ -38,11 +38,14 @@
             {
               "name": "HoguWidget",
               "displayName": "今週のほぐし",
-              "description": "今週ほぐした回数と目標を表示し、タップで1分ほぐしを始めます",
+              "description": "今週ほぐした回数と目標を、ホーム画面やロック画面に表示。タップで1分ほぐしを始めます",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
-                  "systemMedium"
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
                 ]
               }
             }

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Card, s } from '@/components/ui';
+import { Card, FEEL_LABEL, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
 import { focusOnDay } from '@/lib/focus';
 import { GUIDE_INFO } from '@/lib/guides';
-import { bestGoalStreak, dayKey, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
+import { bestGoalStreak, dayKey, feelByMove, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -40,6 +40,8 @@ export default function History() {
   const streak = goalStreak(sessions, now, settings.weeklyGoal);
   const best = Math.max(streak.weeks, bestGoalStreak(sessions, settings.weeklyGoal));
   const focusToday = focusOnDay(data.focus, now, now.getTime());
+  const liked = feelByMove(sessions).filter((x) => x.good > 0).slice(0, 3);
+  const rated = sessions.filter((x) => x.feel).length;
 
   const weeks = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * (5 - i));
@@ -139,6 +141,23 @@ export default function History() {
       </Card>
 
       <Card>
+        <Text style={s.label}>すっきりした動き</Text>
+        {liked.length === 0 ? (
+          <Text style={s.note}>
+            {rated === 0 ? '終わった後に気分をタップすると、自分に合う動きがここに出てきます。' : `あと少し記録がたまると出てきます（いま${rated}回）。`}
+          </Text>
+        ) : (
+          liked.map((x, i) => (
+            <View key={x.moveId} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ width: 22, fontSize: 16, fontWeight: '900', color: T.warm }}>{i + 1}</Text>
+              <Text style={[s.body, { flex: 1, fontWeight: '700' }]}>{getMove(x.moveId)?.name}</Text>
+              <Text style={s.note}>{`${x.rated}回中${x.good}回すっきり`}</Text>
+            </View>
+          ))
+        )}
+      </Card>
+
+      <Card>
         <Text style={s.label}>最近のほぐし</Text>
         {recent.length === 0 ? <Text style={s.note}>まだ記録がありません。1分からどうぞ。</Text> : null}
         {recent.map((x) => {
@@ -148,6 +167,7 @@ export default function History() {
               <Text style={{ fontWeight: '700', color: T.text }}>
                 {`${d.getMonth() + 1}/${d.getDate()}（${WEEKDAY_JP[d.getDay()]}）${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}・${Math.max(1, Math.round(x.seconds / 60))}分`}
                 {x.completed ? '' : '（途中まで）'}
+                {x.feel ? `　${FEEL_LABEL[x.feel]}` : ''}
               </Text>
               <Text style={s.note} numberOfLines={1}>
                 {x.kind && x.kind !== 'stretch' ? GUIDE_INFO[x.kind].title : x.moveIds.map((id) => getMove(id)?.name ?? '').join('・')}

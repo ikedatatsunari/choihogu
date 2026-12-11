@@ -146,3 +146,37 @@ export const s = StyleSheet.create({
   body: { fontSize: 15, color: T.text, lineHeight: 22 },
   note: { fontSize: 12, color: T.sub, lineHeight: 18 },
 });
+
+const FEELS = [
+  { v: 3, icon: '😌', label: 'すっきり' },
+  { v: 2, icon: '🙂', label: 'ふつう' },
+  { v: 1, icon: '😐', label: 'いまいち' },
+] as const;
+
+/** 終わった後の気分を1タップで残す */
+export function FeelPicker({ value, onChange }: { value?: 1 | 2 | 3; onChange: (v: 1 | 2 | 3) => void }) {
+  return (
+    <View style={{ alignSelf: 'stretch', gap: 8 }}>
+      <Text style={[s.label, { textAlign: 'center' }]}>{value ? '記録しました。ありがとうございます' : 'いまの気分は？（記録に残ります）'}</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {FEELS.map((f) => {
+          const on = value === f.v;
+          return (
+            <Pressable
+              key={f.v}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={f.label}
+              onPress={() => onChange(f.v)}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderColor: on ? T.accent : T.line, backgroundColor: on ? T.accentSoft : T.card }}>
+              <Text style={{ fontSize: 26 }}>{f.icon}</Text>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: on ? T.accent : T.sub }}>{f.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export const FEEL_LABEL: Record<1 | 2 | 3, string> = { 3: '😌すっきり', 2: '🙂ふつう', 1: '😐いまいち' };

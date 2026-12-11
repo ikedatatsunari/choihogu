@@ -2,14 +2,14 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Figure } from '@/components/Figure';
-import { Button, Ring, s, WeekDots } from '@/components/ui';
+import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
 import { focusPhase } from '@/lib/focus';
 import { getMove } from '@/lib/moves';
-import { buildRoutine, buildSteps, daySeed, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
+import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -23,14 +23,14 @@ export default function Play() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ minutes?: string; moveId?: string }>();
-  const { data, addSession, hideMove, updateSettings, startFocus } = useStore();
+  const { data, addSession, rateSession, hideMove, updateSettings, startFocus } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
   const [segs, setSegs] = useState<Segment[]>(() => {
     if (params.moveId) return singleMoveRoutine(params.moveId);
     const min = Math.max(1, Math.min(10, Number(params.minutes) || 1));
-    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())));
+    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())), slotOf(new Date()));
   });
   const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
   const stepsRef = useRef<Step[]>(steps);
@@ -49,6 +49,8 @@ export default function Play() {
   const spoken = useRef(new Set<string>());
   const workMs = useRef(0);
   const recorded = useRef(false);
+  const sessionId = useRef<string | null>(null);
+  const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
 
@@ -67,7 +69,7 @@ export default function Play() {
       const seconds = Math.round(workMs.current / 1000);
       if (!completed && seconds < 20) return;
       recorded.current = true;
-      addSession({ at: new Date().toISOString(), seconds, moveIds: [...new Set(segs.map((x) => x.moveId))], completed });
+      sessionId.current = addSession({ at: new Date().toISOString(), seconds, moveIds: [...new Set(segs.map((x) => x.moveId))], completed });
     },
     [addSession, segs],
   );
@@ -245,7 +247,7 @@ export default function Play() {
     const fp = focusPhase(data.focus, now.getTime());
     const week = sessionsInWeek(data.sessions, now).length;
     return (
-      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, alignItems: 'center', gap: 18 }]}>
+      <ScrollView style={s.screen} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 16 }}>
         <Text style={[s.h1, { fontSize: 28 }]}>おつかれさまでした</Text>
         <Ring value={week} max={settings.weeklyGoal} size={150}>
           <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }}>{week}</Text>
@@ -253,7 +255,14 @@ export default function Play() {
         </Ring>
         <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
         <WeekDots dots={weekDots(data.sessions, now)} />
-        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 12 }}>
+        <FeelPicker
+          value={feel}
+          onChange={(v) => {
+            setFeel(v);
+            if (sessionId.current) rateSession(sessionId.current, v);
+          }}
+        />
+        <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
           {fp.phase === 'break' ? (
             <Button
               title={`次の${fp.block.workMin}分集中をはじめる`}
@@ -266,7 +275,7 @@ export default function Play() {
           <Button kind={fp.phase === 'break' ? 'secondary' : 'primary'} title="とじる" onPress={close} />
           <Button kind="ghost" title="もう1分ほぐす" onPress={() => router.replace({ pathname: '/play', params: { minutes: '1' } })} />
         </View>
-      </View>
+      </ScrollView>
     );
   }
 

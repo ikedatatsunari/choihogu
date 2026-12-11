@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { MAX_FOCUS_LOG } from './focus';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
-import { DEFAULT_SETTINGS, type AppData, type FocusBlock, type Session, type Settings } from './types';
+import { DEFAULT_SETTINGS, type AppData, type FocusBlock, type Feel, type Session, type Settings } from './types';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
@@ -18,7 +18,8 @@ type Store = {
   ready: boolean;
   data: AppData;
   updateSettings: (patch: Partial<Settings>) => void;
-  addSession: (s: Omit<Session, 'id'>) => void;
+  addSession: (s: Omit<Session, 'id'>) => string;
+  rateSession: (id: string, feel: Feel) => void;
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
   startFocus: (workMin: number, breakMin: number) => void;
@@ -81,7 +82,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addSession = useCallback((s: Omit<Session, 'id'>) => {
-    setData((d) => ({ ...d, sessions: [...d.sessions, { ...s, id: newId() }] }));
+    const id = newId();
+    setData((d) => ({ ...d, sessions: [...d.sessions, { ...s, id }] }));
+    return id;
+  }, []);
+
+  const rateSession = useCallback((id: string, feel: Feel) => {
+    setData((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === id ? { ...x, feel } : x)) }));
   }, []);
 
   const hideMove = useCallback((id: string) => {
@@ -115,8 +122,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, hideMove, unhideMove, startFocus, stopFocus }),
-    [ready, data, updateSettings, addSession, hideMove, unhideMove, startFocus, stopFocus],
+    () => ({ ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, startFocus, stopFocus }),
+    [ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, startFocus, stopFocus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
