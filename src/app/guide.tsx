@@ -11,6 +11,7 @@ import { buildGuide, GUIDE_INFO, guideSeconds, type GuideKind, type GuideStep } 
 import { encouragement, sessionsInWeek, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { chime, preloadSfx } from '@/lib/sfx';
 import { hush, say } from '@/lib/voice';
 
 const MIN_R = 0.45;
@@ -83,6 +84,7 @@ export default function Guide() {
       if (sec >= total) {
         setFinished(true);
         record(true, total);
+        chime('end');
         const n = sessionsInWeek(data.sessions, new Date()).length + 1;
         speak(`おつかれさまでした。今週${n}回目です。`);
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -95,12 +97,22 @@ export default function Guide() {
   // ステップが変わったら読み上げ
   useEffect(() => {
     if (finished || idx >= steps.length || idx === lastIdx.current) return;
+    const resumed = lastIdx.current === -1 && idx > 0;
     lastIdx.current = idx;
     speak(steps[idx].say);
+    if (!resumed) {
+      const sh = steps[idx].shape;
+      if (sh === 'in') chime('up');
+      else if (sh === 'out') chime('down');
+      else if (idx === 0) chime('start');
+    }
     if (Platform.OS !== 'web' && steps[idx].shape !== 'still') Haptics.selectionAsync().catch(() => {});
   }, [idx, finished, speak, steps]);
 
-  useEffect(() => () => hush(), []);
+  useEffect(() => {
+    preloadSfx();
+    return () => hush();
+  }, []);
 
   const pause = () => {
     if (pausedRef.current) return;

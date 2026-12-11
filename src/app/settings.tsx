@@ -10,6 +10,7 @@ import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { chime, setSfxEnabled } from '@/lib/sfx';
 import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
 import { AREA_LABEL, type Area } from '@/lib/types';
 
@@ -65,6 +66,16 @@ export default function SettingsScreen() {
 
       <Card>
         <Row title="音声ガイド" value={st.voice} onChange={(v) => updateSettings({ voice: v })} />
+        <Row
+          title="効果音の合図"
+          sub="動きの始め・上げる・下げる・終わりを、やわらかい音で知らせます"
+          value={st.sfx}
+          onChange={(v) => {
+            updateSettings({ sfx: v });
+            setSfxEnabled(v);
+            if (v) chime('up');
+          }}
+        />
         <Label>読み上げの速さ</Label>
         <View style={s.chips}>
           {[
