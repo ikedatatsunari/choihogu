@@ -9,6 +9,7 @@ import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { currentVoice, say } from '@/lib/voice';
 import { AREA_LABEL, type Area } from '@/lib/types';
 
 export default function SettingsScreen() {
@@ -18,8 +19,10 @@ export default function SettingsScreen() {
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
   const areas = Object.keys(AREA_LABEL) as Area[];
   const [lastError, setLastError] = useState<ErrorLog | null>(null);
+  const [voiceInfo, setVoiceInfo] = useState<{ name: string; quality: string } | null>(null);
   useEffect(() => {
     loadError().then(setLastError);
+    currentVoice().then(setVoiceInfo);
   }, []);
 
   return (
@@ -61,6 +64,17 @@ export default function SettingsScreen() {
             <Chip key={l} label={String(l)} selected={st.voiceRate === v} onPress={() => updateSettings({ voiceRate: Number(v) })} />
           ))}
         </View>
+        <Label>いまの声</Label>
+        <Text style={s.body}>{voiceInfo ? `${voiceInfo.name}（${voiceInfo.quality}）` : '標準の声'}</Text>
+        <Button kind="secondary" title="試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
+        {voiceInfo?.quality !== 'プレミアム' ? (
+          <View style={{ gap: 4, backgroundColor: T.accentSoft, borderRadius: 12, padding: 12 }}>
+            <Text style={[s.body, { fontWeight: '700' }]}>声をもっと自然にするには</Text>
+            <Text style={s.note}>
+              iPhoneの「設定」→「アクセシビリティ」→「読み上げコンテンツ」→「声」→「日本語」で、「Kyoko（拡張）」や「Otoya（拡張）」をダウンロードしてください（無料・約100〜400MB）。入れると、ちょいほぐが自動でいちばん自然な声を使います。
+            </Text>
+          </View>
+        ) : null}
       </Card>
 
       <Card>
