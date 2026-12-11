@@ -279,3 +279,17 @@ test('すっきりした動きの集計', async () => {
   assert.equal(r[0].good, 2);
   assert.equal(r[0].rated, 3);
 });
+
+test('いちばん自然な日本語の声を選ぶ', async () => {
+  const { pickBestVoice } = await import('../src/lib/voice-pick.ts');
+  const v = (identifier: string, language = 'ja-JP', quality = 'Default') => ({ identifier, name: identifier.split('.').pop()!, language, quality });
+  const list = [
+    v('com.apple.voice.compact.ja-JP.Kyoko'),
+    v('com.apple.eloquence.ja-JP.Grandma'),
+    v('com.apple.voice.enhanced.ja-JP.Otoya', 'ja-JP', 'Enhanced'),
+    v('com.apple.voice.premium.en-US.Zoe', 'en-US', 'Enhanced'),
+  ];
+  assert.equal(pickBestVoice(list)?.identifier, 'com.apple.voice.enhanced.ja-JP.Otoya');
+  assert.equal(pickBestVoice([...list, v('com.apple.voice.premium.ja-JP.Kyoko', 'ja-JP', 'Enhanced')])?.identifier, 'com.apple.voice.premium.ja-JP.Kyoko');
+  assert.equal(pickBestVoice([list[1]]), undefined, '遊び用の声は使わない');
+});

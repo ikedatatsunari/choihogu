@@ -48,7 +48,7 @@ export default function Guide() {
   const sessionId = useRef<string | null>(null);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
 
-  const speak = useCallback((t: string) => voiceRef.current && say(t, settings.voiceRate), [settings.voiceRate]);
+  const speak = useCallback((t: string) => voiceRef.current && say(t, settings.voiceRate, data.plus ? settings.voiceId : undefined), [settings.voiceRate, settings.voiceId, data.plus]);
   const ms = () => acc.current + (pausedRef.current ? 0 : Date.now() - startedAt.current);
 
   const record = useCallback(
