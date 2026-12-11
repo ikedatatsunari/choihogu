@@ -1,4 +1,4 @@
-import { Link, Redirect, router, Stack } from 'expo-router';
+import { Redirect, router, Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -12,12 +12,16 @@ import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/l
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
-function HeaderLinks() {
+function HeaderButton({ title, href, label }: { title: string; href: '/history' | '/settings'; label: string }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 16, paddingRight: 4 }}>
-      <Link href="/history" style={{ color: T.accent, fontWeight: '700', fontSize: 15 }}>記録</Link>
-      <Link href="/settings" style={{ color: T.accent, fontWeight: '700', fontSize: 15 }}>設定</Link>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => router.push(href)}
+      style={({ pressed }) => ({ paddingHorizontal: 10, paddingVertical: 6, opacity: pressed ? 0.5 : 1 })}>
+      <Text style={{ color: T.accent, fontWeight: '700', fontSize: 15 }}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -44,7 +48,13 @@ export default function Home() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
-      <Stack.Screen options={{ headerRight: () => <HeaderLinks /> }} />
+      <Stack.Screen
+        options={{
+          headerTitleAlign: 'center',
+          headerLeft: () => <HeaderButton title="記録" href="/history" label="記録を見る" />,
+          headerRight: () => <HeaderButton title="設定" href="/settings" label="設定を開く" />,
+        }}
+      />
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Ring value={week} max={settings.weeklyGoal} size={112}>
