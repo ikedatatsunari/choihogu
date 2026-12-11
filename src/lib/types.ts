@@ -20,6 +20,8 @@ export type Settings = {
   voice: boolean;
   /** 読み上げ速度（1.0 が標準） */
   voiceRate: number;
+  /** 読み上げの声（未設定なら端末でいちばん自然な声を自動で使う） */
+  voiceId?: string;
   reminders: {
     enabled: boolean;
     /** 0=日曜 … 6=土曜 */

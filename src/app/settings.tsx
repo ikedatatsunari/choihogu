@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Share, Text, View } from 'react-native';
+import { AppState, Linking, ScrollView, Share, Text, View } from 'react-native';
 
 import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
 import { clearError, formatError, loadError, PRIVACY_URL, SUPPORT_URL, type ErrorLog } from '@/lib/errors';
@@ -9,7 +9,7 @@ import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
-import { currentVoice, say } from '@/lib/voice';
+import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
 import { AREA_LABEL, type Area } from '@/lib/types';
 
 export default function SettingsScreen() {
@@ -19,10 +19,20 @@ export default function SettingsScreen() {
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
   const areas = Object.keys(AREA_LABEL) as Area[];
   const [lastError, setLastError] = useState<ErrorLog | null>(null);
-  const [voiceInfo, setVoiceInfo] = useState<{ name: string; quality: string } | null>(null);
+  const [voices, setVoices] = useState<VoiceOption[]>([]);
+  const [autoName, setAutoName] = useState<string | null>(null);
+  const selectedVoice = st.voiceId && voices.some((v) => v.id === st.voiceId) ? st.voiceId : undefined;
+  const loadVoices = () =>
+    japaneseVoices().then((r) => {
+      setVoices(r.list);
+      setAutoName(r.autoName);
+    });
   useEffect(() => {
     loadError().then(setLastError);
-    currentVoice().then(setVoiceInfo);
+    loadVoices();
+    // 設定アプリで声を追加して戻ってきたら一覧を更新
+    const sub = AppState.addEventListener('change', (x) => x === 'active' && loadVoices());
+    return () => sub.remove();
   }, []);
 
   return (
@@ -64,17 +74,46 @@ export default function SettingsScreen() {
             <Chip key={l} label={String(l)} selected={st.voiceRate === v} onPress={() => updateSettings({ voiceRate: Number(v) })} />
           ))}
         </View>
-        <Label>いまの声</Label>
-        <Text style={s.body}>{voiceInfo ? `${voiceInfo.name}（${voiceInfo.quality}）` : '標準の声'}</Text>
-        <Button kind="secondary" title="試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
-        {voiceInfo?.quality !== 'プレミアム' ? (
-          <View style={{ gap: 4, backgroundColor: T.accentSoft, borderRadius: 12, padding: 12 }}>
-            <Text style={[s.body, { fontWeight: '700' }]}>声をもっと自然にするには</Text>
-            <Text style={s.note}>
-              iPhoneの「設定」→「アクセシビリティ」→「読み上げコンテンツ」→「声」→「日本語」で、「Kyoko（拡張）」や「Otoya（拡張）」をダウンロードしてください（無料・約100〜400MB）。入れると、ちょいほぐが自動でいちばん自然な声を使います。
-            </Text>
-          </View>
-        ) : null}
+        <Label>声</Label>
+        <View style={s.chips}>
+          <Chip
+            label={`自動${autoName ? `：${autoName}` : ''}`}
+            selected={!selectedVoice}
+            onPress={() => {
+              updateSettings({ voiceId: undefined });
+              setPreferredVoice(undefined);
+              say('この声でガイドします。', st.voiceRate);
+            }}
+          />
+          {voices.map((v) => (
+            <Chip
+              key={v.id}
+              label={v.name}
+              selected={selectedVoice === v.id}
+              onPress={() => {
+                updateSettings({ voiceId: v.id });
+                setPreferredVoice(v.id);
+                say('この声でガイドします。', st.voiceRate, v.id);
+              }}
+            />
+          ))}
+        </View>
+        <Text style={s.note}>「自動」は、端末に入っている中でいちばん自然な声を使います。</Text>
+        <Button kind="secondary" title="いまの声で試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
+      </Card>
+
+      <Card style={{ backgroundColor: T.accentSoft, shadowOpacity: 0 }}>
+        <Text style={s.h2}>声をもっと自然にするには</Text>
+        <Text style={s.body}>iPhoneの設定アプリで、高音質の日本語の声をダウンロードできます（無料）。</Text>
+        <View style={{ gap: 6 }}>
+          {['「設定」アプリを開く', '「アクセシビリティ」→「読み上げコンテンツ」', '「声」→「日本語」', '「Kyoko（拡張）」や「Otoya（拡張）」をタップしてダウンロード'].map((t, i) => (
+            <View key={t} style={{ flexDirection: 'row', gap: 8 }}>
+              <Text style={[s.body, { fontWeight: '800', color: T.accent, width: 18 }]}>{i + 1}</Text>
+              <Text style={[s.body, { flex: 1 }]}>{t}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={s.note}>ダウンロード後にこのアプリへ戻ると、上の「声」に追加されます。</Text>
       </Card>
 
       <Card>

@@ -2,27 +2,45 @@ import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
-import { pickBestVoice, qualityLabel, type VoiceLike } from './voice-pick';
+import { displayName, pickBestVoice, voiceScore, type VoiceLike } from './voice-pick';
 
 let prepared = false;
+let voices: VoiceLike[] = [];
 let best: VoiceLike | undefined;
-let loading: Promise<VoiceLike | undefined> | null = null;
+let preferred: string | undefined;
+let loading: Promise<VoiceLike[]> | null = null;
 
-/** 端末に入っている日本語の声から、いちばん自然なものを選ぶ（設定で声を追加したら選び直す） */
-export function refreshBestVoice(): Promise<VoiceLike | undefined> {
+/** 端末に入っている声を読み直す（設定アプリで声を追加して戻ってきたときも） */
+export function refreshVoices(): Promise<VoiceLike[]> {
   loading = Speech.getAvailableVoicesAsync()
-    .then((list) => (best = pickBestVoice(list)))
-    .catch(() => undefined);
+    .then((list) => {
+      voices = list.filter((v) => voiceScore(v) > 0);
+      best = pickBestVoice(voices);
+      return voices;
+    })
+    .catch(() => voices);
   return loading;
 }
 
 AppState.addEventListener('change', (st) => {
-  if (st === 'active') refreshBestVoice();
+  if (st === 'active') refreshVoices();
 });
+
+/** 設定で選んだ声（undefined なら自動） */
+export function setPreferredVoice(id: string | undefined) {
+  preferred = id;
+}
+
+/** 実際に使う声。選んだ声が端末から消えていたら自動に戻す */
+function activeVoice(override?: string): string | undefined {
+  const id = override ?? preferred;
+  if (id && (voices.length === 0 || voices.some((v) => v.identifier === id))) return id;
+  return best?.identifier;
+}
 
 /** マナーモードでも読み上げが聞こえ、音楽は小さくなるだけにする */
 async function prepare() {
-  if (!loading) refreshBestVoice();
+  if (!loading) refreshVoices();
   await loading;
   if (prepared) return;
   prepared = true;
@@ -50,11 +68,12 @@ export function forSpeech(text: string): string {
   return t;
 }
 
+/** voice を渡すとその声で（設定画面の試し聞き用）。省略時は設定の声→自動 */
 export function say(text: string, rate = 1, voice?: string) {
   prepare().finally(() => {
     Speech.stop()
       .catch(() => {})
-      .finally(() => Speech.speak(forSpeech(text), { language: 'ja-JP', rate, voice: voice ?? best?.identifier }));
+      .finally(() => Speech.speak(forSpeech(text), { language: 'ja-JP', rate, voice: activeVoice(voice) }));
   });
 }
 
@@ -62,8 +81,13 @@ export function hush() {
   Speech.stop().catch(() => {});
 }
 
-/** いま使っている声の名前と品質（設定画面の表示用） */
-export async function currentVoice(): Promise<{ name: string; quality: string } | null> {
-  const v = await refreshBestVoice();
-  return v ? { name: v.name, quality: qualityLabel(v) } : null;
+export type VoiceOption = { id: string; name: string };
+
+/** 端末に入っている日本語の声（自然な順） */
+export async function japaneseVoices(): Promise<{ list: VoiceOption[]; autoName: string | null }> {
+  const list = await refreshVoices();
+  return {
+    list: [...list].sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name)).map((v) => ({ id: v.identifier, name: displayName(v) })),
+    autoName: best ? displayName(best) : null,
+  };
 }

@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { MAX_FOCUS_LOG } from './focus';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
 import { DEFAULT_SETTINGS, type AppData, type FocusBlock, type Feel, type Session, type Settings } from './types';
+import { setPreferredVoice } from './voice';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
@@ -29,6 +30,7 @@ type Store = {
 const Ctx = createContext<Store | null>(null);
 
 function sideEffects(data: AppData) {
+  setPreferredVoice(data.settings.voiceId);
   rescheduleReminders(data).catch(() => {});
   try {
     syncWidget(data);

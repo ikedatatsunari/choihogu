@@ -277,3 +277,10 @@ test('いちばん自然な日本語の声を選ぶ', async () => {
   assert.equal(pickBestVoice([...list, v('com.apple.voice.premium.ja-JP.Kyoko', 'ja-JP', 'Enhanced')])?.identifier, 'com.apple.voice.premium.ja-JP.Kyoko');
   assert.equal(pickBestVoice([list[1]]), undefined, '遊び用の声は使わない');
 });
+
+test('声の表示名は品質の表記が重ならない', async () => {
+  const { displayName } = await import('../src/lib/voice-pick.ts');
+  assert.equal(displayName({ identifier: 'com.apple.voice.enhanced.ja-JP.Kyoko', name: 'Kyoko (拡張)', language: 'ja-JP', quality: 'Enhanced' }), 'Kyoko（拡張）');
+  assert.equal(displayName({ identifier: 'com.apple.voice.enhanced.ja-JP.Otoya', name: 'Otoya（Enhanced）', language: 'ja-JP', quality: 'Enhanced' }), 'Otoya（拡張）');
+  assert.equal(displayName({ identifier: 'com.apple.voice.compact.ja-JP.Kyoko', name: 'Kyoko', language: 'ja-JP', quality: 'Default' }), 'Kyoko');
+});

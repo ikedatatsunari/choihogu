@@ -21,3 +21,14 @@ export function qualityLabel(v: VoiceLike | undefined): string {
   const s = voiceScore(v);
   return s === 3 ? 'プレミアム' : s === 2 ? '拡張' : '標準';
 }
+
+/** 「Kyoko (拡張)」のような端末側の表記を外した名前 */
+export function baseName(name: string): string {
+  return name.replace(/\s*[（(][^（）()]*[）)]\s*$/, '').trim() || name;
+}
+
+/** 画面に出す名前。品質の表記は1回だけ付ける */
+export function displayName(v: VoiceLike): string {
+  const q = voiceScore(v) >= 2 ? `（${qualityLabel(v)}）` : '';
+  return baseName(v.name) + q;
+}
