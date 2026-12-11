@@ -5,6 +5,12 @@ export const FOCUS_PRESETS = [
   { workMin: 15, breakMin: 3, label: '15分集中＋3分休憩' },
 ] as const;
 
+/** Plus で使える長さ */
+export const PLUS_FOCUS_PRESETS = [
+  { workMin: 50, breakMin: 10, label: '50分集中＋10分休憩' },
+  { workMin: 90, breakMin: 15, label: '90分集中＋15分休憩' },
+] as const;
+
 /** 履歴は直近だけ残す */
 export const MAX_FOCUS_LOG = 200;
 

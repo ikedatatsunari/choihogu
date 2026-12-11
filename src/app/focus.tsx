@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View } from 'react-native';
 
 import { Button, Card, Ring, s } from '@/components/ui';
-import { FOCUS_PRESETS, fmtClock, focusOnDay, focusPhase } from '@/lib/focus';
+import { FOCUS_PRESETS, fmtClock, focusOnDay, focusPhase, PLUS_FOCUS_PRESETS } from '@/lib/focus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { say } from '@/lib/voice';
@@ -25,6 +25,11 @@ export default function Focus() {
   const p = focusPhase(data.focus, now);
   const today = focusOnDay(data.focus, new Date(now), now);
   const [preset, setPreset] = useState(0);
+  const presets = [...FOCUS_PRESETS, ...PLUS_FOCUS_PRESETS];
+  const choose = (i: number) => {
+    if (i >= FOCUS_PRESETS.length && !data.plus) router.push('/plus');
+    else setPreset(i);
+  };
 
   // 画面を開いたまま集中が終わったら声で知らせる
   const prev = useRef(p.phase);
@@ -37,7 +42,7 @@ export default function Focus() {
   }, [p.phase, data.settings.voice, data.settings.voiceRate]);
 
   const start = () => {
-    const x = FOCUS_PRESETS[preset];
+    const x = presets[preset];
     startFocus(x.workMin, x.breakMin);
   };
 
@@ -54,17 +59,27 @@ export default function Focus() {
           size={210}
           label={p.phase === 'idle' ? '集中タイマー停止中' : `残り${Math.ceil(p.left / 60)}分`}>
           <Text style={{ fontSize: 46, fontWeight: '900', color: T.text, fontVariant: ['tabular-nums'] }}>
-            {p.phase === 'idle' ? fmtClock(FOCUS_PRESETS[preset].workMin * 60) : fmtClock(p.left)}
+            {p.phase === 'idle' ? fmtClock(presets[preset].workMin * 60) : fmtClock(p.left)}
           </Text>
           <Text style={{ fontSize: 13, color: T.sub }}>{p.phase === 'break' ? '休憩のこり' : p.phase === 'work' ? '集中のこり' : ''}</Text>
         </Ring>
 
         {p.phase === 'idle' ? (
           <View style={{ alignSelf: 'stretch', gap: 10 }}>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {FOCUS_PRESETS.map((x, i) => (
-                <Button key={x.label} kind={i === preset ? 'primary' : 'secondary'} style={{ flex: 1 }} title={`${x.workMin}分`} sub={`休憩${x.breakMin}分`} onPress={() => setPreset(i)} />
-              ))}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {presets.map((x, i) => {
+                const locked = i >= FOCUS_PRESETS.length && !data.plus;
+                return (
+                  <Button
+                    key={x.label}
+                    kind={i === preset ? 'primary' : 'secondary'}
+                    style={{ flexBasis: '47%', flexGrow: 1, opacity: locked ? 0.6 : 1 }}
+                    title={`${x.workMin}分${locked ? '（Plus）' : ''}`}
+                    sub={`休憩${x.breakMin}分`}
+                    onPress={() => choose(i)}
+                  />
+                );
+              })}
             </View>
             <Button big title="集中をはじめる" sub="終わったら通知でお知らせします" onPress={start} />
           </View>
