@@ -9,6 +9,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
 import { buildGuide, GUIDE_INFO, guideSeconds, type GuideKind, type GuideStep } from '@/lib/guides';
 import { encouragement, sessionsInWeek, weekDots } from '@/lib/stats';
+import { maybeAskReview } from '@/lib/review';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
@@ -192,6 +193,7 @@ export default function Guide() {
           onChange={(v) => {
             setFeel(v);
             if (sessionId.current) rateSession(sessionId.current, v);
+            maybeAskReview(data.sessions.filter((x) => x.completed).length, v);
           }}
         />
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>

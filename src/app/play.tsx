@@ -12,6 +12,7 @@ import { getMove } from '@/lib/moves';
 import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
+import { maybeAskReview } from '@/lib/review';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
@@ -288,6 +289,7 @@ export default function Play() {
           onChange={(v) => {
             setFeel(v);
             if (sessionId.current) rateSession(sessionId.current, v);
+            maybeAskReview(data.sessions.filter((x) => x.completed).length, v);
           }}
         />
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
