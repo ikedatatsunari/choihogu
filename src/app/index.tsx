@@ -9,6 +9,7 @@ import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
 import { buildRoutine, daySeed, SLOT_INFO, slotOf } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/lib/stats';
+import { PLUS_OPEN, PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -86,7 +87,7 @@ export default function Home() {
         </View>
         <Button
           kind="ghost"
-          title={data.plus ? '10分じっくり' : '10分じっくり（Plus）'}
+          title={data.plus ? '10分じっくり' : `10分じっくり${PLUS_TAG}`}
           onPress={() => router.push(data.plus ? { pathname: '/play', params: { minutes: '10' } } : '/plus')}
         />
         {settings.quietMode ? <Text style={[s.note, { textAlign: 'center' }]}>こっそりモード：座ったまま目立たない動きだけ</Text> : null}
@@ -99,7 +100,7 @@ export default function Home() {
             <Text style={s.note}>
               {data.plus
                 ? `${(data.customs ?? []).length}件のメニュー・好きな動きを好きな順に`
-                : 'マイメニュー・10分メニュー・声の選択。買い切りでずっと使えます'}
+                : PLUS_OPEN ? 'マイメニュー・10分メニュー・気づきリマインダーなど。買い切りでずっと使えます' : 'ただいま制作中。マイメニュー・10分メニュー・気づきリマインダーなどを準備しています'}
             </Text>
           </View>
           <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
@@ -138,7 +139,7 @@ export default function Home() {
       <Pressable accessibilityRole="button" onPress={() => router.push(data.plus ? { pathname: '/guide', params: { kind: 'shutdown' } } : '/plus')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>{data.plus ? '終業ルーティン' : '終業ルーティン（Plus）'}</Text>
+            <Text style={s.h2}>{data.plus ? '終業ルーティン' : `終業ルーティン${PLUS_TAG}`}</Text>
             <Text style={s.note}>3分で今日をしめくくる。ふり返り・呼吸・肩ほぐし</Text>
           </View>
           <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>

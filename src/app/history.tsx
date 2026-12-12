@@ -8,6 +8,7 @@ import { getMove } from '@/lib/moves';
 import { focusOnDay } from '@/lib/focus';
 import { GUIDE_INFO } from '@/lib/guides';
 import { bestGoalStreak, dayKey, feelByMove, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
+import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -57,7 +58,7 @@ export default function History() {
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Button
         kind={data.plus ? 'primary' : 'secondary'}
-        title={data.plus ? '月間レポートを見る' : '月間レポート（Plus）'}
+        title={data.plus ? '月間レポートを見る' : `月間レポート${PLUS_TAG}`}
         sub="時間帯・曜日・気分の傾向を月ごとに"
         onPress={() => router.push(data.plus ? '/report' : '/plus')}
       />

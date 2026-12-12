@@ -5,6 +5,7 @@ import { Platform, ScrollView, Text, View } from 'react-native';
 
 import { Button, Card, Ring, s } from '@/components/ui';
 import { FOCUS_PRESETS, fmtClock, focusOnDay, focusPhase, PLUS_FOCUS_PRESETS } from '@/lib/focus';
+import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { say } from '@/lib/voice';
@@ -74,7 +75,7 @@ export default function Focus() {
                     key={x.label}
                     kind={i === preset ? 'primary' : 'secondary'}
                     style={{ flexBasis: '47%', flexGrow: 1, opacity: locked ? 0.6 : 1 }}
-                    title={`${x.workMin}分${locked ? '（Plus）' : ''}`}
+                    title={`${x.workMin}分${locked ? PLUS_TAG : ''}`}
                     sub={`休憩${x.breakMin}分`}
                     onPress={() => choose(i)}
                   />

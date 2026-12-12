@@ -8,6 +8,7 @@ import { clearError, formatError, loadError, PRIVACY_URL, SUPPORT_URL, type Erro
 import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
+import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, setSfxEnabled } from '@/lib/sfx';
@@ -167,7 +168,7 @@ export default function SettingsScreen() {
 
       <Card>
         <Row
-          title={data.plus ? '気づきリマインダー' : '気づきリマインダー（Plus）'}
+          title={data.plus ? '気づきリマインダー' : `気づきリマインダー${PLUS_TAG}`}
           sub="仕事中、目・食いしばり・姿勢をそっと知らせます"
           value={!!data.plus && nz.enabled}
           onChange={async (v) => {
@@ -200,7 +201,7 @@ export default function SettingsScreen() {
           </>
         ) : null}
         <Row
-          title={data.plus ? '終業ルーティンのお知らせ' : '終業ルーティンのお知らせ（Plus）'}
+          title={data.plus ? '終業ルーティンのお知らせ' : `終業ルーティンのお知らせ${PLUS_TAG}`}
           sub={`${r.endHour}時に、3分のしめくくりガイドを知らせます`}
           value={!!data.plus && nz.shutdown}
           onChange={async (v) => {

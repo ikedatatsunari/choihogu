@@ -4,11 +4,47 @@ import { ScrollView, Text, View } from 'react-native';
 import { Figure } from '@/components/Figure';
 import { Button, Card, s } from '@/components/ui';
 import { usePlusShop } from '@/lib/iap';
-import { PLUS_FEATURES } from '@/lib/plus';
+import { PLUS_FEATURES, PLUS_OPEN } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
 export default function PlusScreen() {
+  return PLUS_OPEN ? <PlusShopScreen /> : <PlusComingSoon />;
+}
+
+/** 次のバージョンで購入を始めるまでの「制作中」表示（ストアには接続しない） */
+function PlusComingSoon() {
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <Figure moveId="chest-open" size={120} color={T.warm} />
+        <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ Plus</Text>
+        <View style={{ backgroundColor: T.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4 }}>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: T.accent }}>ただいま制作中</Text>
+        </View>
+        <Text style={[s.body, { textAlign: 'center' }]}>次のアップデートで登場予定です。{'\n'}いまは準備中のため、購入はできません。</Text>
+      </View>
+
+      <Card>
+        <Text style={s.note}>準備している機能</Text>
+        {PLUS_FEATURES.map((f) => (
+          <View key={f.title} style={{ gap: 2 }}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: T.text }}>・{f.title}</Text>
+            <Text style={s.note}>{f.body}</Text>
+          </View>
+        ))}
+      </Card>
+
+      <Card style={{ gap: 6 }}>
+        <Text style={s.note}>これまでどおり無料で使えるもの</Text>
+        <Text style={s.body}>1分・3分・5分のおすすめ、音声ガイドと声の選択、効果音の合図、集中タイマー、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
+      </Card>
+      <Button kind="secondary" title="とじる" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+    </ScrollView>
+  );
+}
+
+function PlusShopScreen() {
   const { data } = useStore();
   const shop = usePlusShop();
   const owned = !!data.plus;

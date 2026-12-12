@@ -10,6 +10,7 @@ import { Button, s as ui } from '@/components/ui';
 import { formatError, installGlobalErrorHandler, saveError, SUPPORT_URL } from '@/lib/errors';
 
 import { PlusSync } from '@/lib/iap';
+import { PLUS_OPEN } from '@/lib/plus';
 import { StoreProvider, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -61,7 +62,7 @@ function Root() {
   return (
     <>
       <StatusBar style="dark" />
-      {ready ? <PlusSync /> : null}
+      {ready && PLUS_OPEN ? <PlusSync /> : null}
       <Stack
         screenOptions={{
           headerTintColor: T.accent,
