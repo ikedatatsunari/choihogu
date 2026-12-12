@@ -12,7 +12,7 @@ import { encouragement, sessionsInWeek, weekDots } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, preloadSfx } from '@/lib/sfx';
-import { hush, say } from '@/lib/voice';
+import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const MIN_R = 0.45;
 
@@ -35,6 +35,11 @@ export default function Guide() {
   const { settings } = data;
   const steps = useMemo(() => buildGuide(kind, settings.voiceRate), [kind, settings.voiceRate]);
   const total = guideSeconds(steps);
+  /** 各ステップの終わりの秒 */
+  const ends = useMemo(() => {
+    let a = 0;
+    return steps.map((st) => (a += st.seconds));
+  }, [steps]);
 
   const [voice, setVoice] = useState(settings.voice);
   const voiceRef = useRef(voice);
@@ -46,6 +51,9 @@ export default function Guide() {
   const startedAt = useRef(Date.now());
   const pausedRef = useRef(false);
   const lastIdx = useRef(-1);
+  /** 読み上げ待ちで止めている時間（ステップごと、上限あり） */
+  const held = useRef({ idx: -1, ms: 0 });
+  const lastTick = useRef(Date.now());
   const recorded = useRef(false);
   const sessionId = useRef<string | null>(null);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
@@ -79,7 +87,21 @@ export default function Guide() {
 
   useEffect(() => {
     if (finished) return;
+    lastTick.current = Date.now();
     const timer = setInterval(() => {
+      const now = Date.now();
+      const dt = now - lastTick.current;
+      lastTick.current = now;
+      // 読み上げが終わるまでは次のステップに進まない（時計をステップの終わりで止める）
+      const cur = lastIdx.current;
+      if (!pausedRef.current && voiceRef.current && cur >= 0 && cur < ends.length) {
+        const endMs = ends[cur] * 1000 - 50;
+        if (held.current.idx !== cur) held.current = { idx: cur, ms: 0 };
+        if (ms() >= endMs && (isSpeaking() || idleMs() < 300) && held.current.ms < 15000) {
+          startedAt.current += ms() - endMs;
+          held.current.ms += dt;
+        }
+      }
       const sec = ms() / 1000;
       setElapsed(sec);
       if (sec >= total) {
