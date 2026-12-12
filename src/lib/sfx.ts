@@ -20,7 +20,8 @@ export function setSfxEnabled(v: boolean) {
 function player(name: Sfx): AudioPlayer | undefined {
   try {
     if (!players[name]) {
-      const p = createAudioPlayer(SOURCES[name]);
+      // 鳴り終わったときに音声セッションを切らない（切ると読み上げが途中で止まる）
+      const p = createAudioPlayer(SOURCES[name], { keepAudioSessionActive: true });
       p.volume = 0.6;
       players[name] = p;
     }
@@ -48,6 +49,7 @@ export function chime(name: Sfx) {
   }
 }
 
+/** 画面を閉じたら解放（他のアプリの音量を元に戻す） */
 export function releaseSfx() {
   for (const p of Object.values(players)) {
     try {

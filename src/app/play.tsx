@@ -15,7 +15,7 @@ import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
-import { chime, preloadSfx } from '@/lib/sfx';
+import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
 import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const tap = () => {
@@ -120,7 +120,10 @@ export default function Play() {
     preloadSfx();
     if (steps.length === 0) return;
     speak(steps[0].say);
-    return () => hush();
+    return () => {
+      hush();
+      releaseSfx();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
