@@ -15,7 +15,7 @@ const ITEMS: [string, string][] = [
 
 export default function ShortcutHelp() {
   const { data } = useStore();
-  const ios18 = Platform.OS === 'ios' && Number(String(Platform.Version).split('.')[0]) >= 18;
+  const ios18 = Platform.OS === 'ios' && Number(String(Platform.Version).split('.')[0]) >= 16;
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       {!data.plus ? (
@@ -26,7 +26,7 @@ export default function ShortcutHelp() {
       ) : null}
       {!ios18 ? (
         <Card>
-          <Text style={s.body}>この機能は iOS 18 以降で使えます。設定アプリから iOS を更新すると使えるようになります。</Text>
+          <Text style={s.body}>この機能は iOS 16 以降で使えます。設定アプリから iOS を更新すると使えるようになります。</Text>
         </Card>
       ) : null}
       <Card>
