@@ -51,21 +51,21 @@ function eyes(): GuideStep[] {
 /** 終業ルーティン：ふり返り→明日の一歩→肩→呼吸（約3分） */
 function shutdown(): GuideStep[] {
   const out: GuideStep[] = [
-    { label: 'おつかれさま', say: '今日もおつかれさまでした。3分だけ、仕事モードから切りかえる時間にしましょう。', seconds: 10, shape: 'still' },
-    { label: 'できたこと', say: '今日できたことを、ひとつ思い浮かべてください。小さなことで大丈夫です。', seconds: 20, shape: 'still', hint: '返信した、会議に出た、それも立派なひとつ' },
-    { label: '明日の最初の一歩', say: '明日いちばん最初にやることを、ひとつだけ決めましょう。決めたら、今日はもう考えなくて大丈夫。', seconds: 20, shape: 'still', hint: 'メモに一行書いておくのもおすすめ' },
-    { label: 'デスクを閉じる', say: '開いている画面やタブを閉じて、机の上をひとつだけ片づけましょう。', seconds: 20, shape: 'still' },
-    { label: '肩をすくめて', say: '息を吸いながら、両肩を耳に近づけて、', seconds: 5, shape: 'in' },
-    { label: 'ストン', say: '吐きながら、ストンと落とします。', seconds: 5, shape: 'out' },
-    { label: '肩をすくめて', say: 'もう一度。すくめて、', seconds: 4, shape: 'in' },
+    { label: 'おつかれさま', say: 'きょうも、おつかれさまでした。3分だけ、仕事モードから、切りかえる時間にしましょう。', seconds: 10, shape: 'still' },
+    { label: 'できたこと', say: 'きょう、できたことを、ひとつ、思い浮かべてください。小さなことで、大丈夫です。', seconds: 20, shape: 'still', hint: '返信した、会議に出た、それも立派なひとつ' },
+    { label: '明日の最初の一歩', say: 'あした、いちばん最初にやることを、ひとつだけ決めましょう。決めたら、きょうはもう、考えなくて大丈夫。', seconds: 20, shape: 'still', hint: 'メモに一行書いておくのもおすすめ' },
+    { label: 'デスクを閉じる', say: 'ひらいている画面や、タブを閉じて、机の上を、ひとつだけ片づけましょう。', seconds: 20, shape: 'still' },
+    { label: '肩をすくめて', say: '息を吸いながら、両肩を、耳に近づけて。', seconds: 5, shape: 'in' },
+    { label: 'ストン', say: '吐きながら、ストンと、落とします。', seconds: 5, shape: 'out' },
+    { label: '肩をすくめて', say: 'もう一度。すくめて。', seconds: 4, shape: 'in' },
     { label: 'ストン', say: 'ストン。', seconds: 4, shape: 'out' },
-    { label: '肩を後ろに回す', say: '肩を大きく、後ろに回しましょう。ゆっくり5回。', seconds: 20, shape: 'hold' },
+    { label: '肩を後ろに回す', say: '肩を大きく、後ろに回しましょう。ゆっくり、5回。', seconds: 20, shape: 'hold' },
   ];
   for (let i = 0; i < 4; i++) {
-    out.push({ label: '吸って', say: i === 0 ? '最後に呼吸です。鼻から吸って' : '吸って', seconds: i === 0 ? 5 : 4, shape: 'in' });
-    out.push({ label: '吐いて', say: i === 0 ? '口から、長く吐いて' : '吐いて', seconds: 6, shape: 'out' });
+    out.push({ label: '吸って', say: i === 0 ? '最後に、呼吸です。鼻から、吸って' : '吸って', seconds: i === 0 ? 5 : 4, shape: 'in' });
+    out.push({ label: '吐いて', say: i === 0 ? '口から、長く、吐いて' : '吐いて', seconds: 6, shape: 'out' });
   }
-  out.push({ label: 'おしまい', say: 'これで今日の仕事はおしまい。ゆっくり休んでくださいね。', seconds: 8, shape: 'still' });
+  out.push({ label: 'おしまい', say: 'これで、きょうの仕事は、おしまい。ゆっくり、休んでくださいね。', seconds: 8, shape: 'still' });
   return out;
 }
 
