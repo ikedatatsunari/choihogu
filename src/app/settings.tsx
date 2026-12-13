@@ -180,6 +180,12 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <Card>
+        <Text style={s.h2}>ショートカット・Siri{data.plus ? '' : PLUS_TAG}</Text>
+        <Text style={s.note}>「1分ほぐす」「今日のコース」などを、Siri やアクションボタン、ショートカットからはじめられます</Text>
+        <Button kind="secondary" title="使い方を見る" onPress={() => router.push('/shortcut-help')} />
+      </Card>
+
 
       <Card>
         <Row

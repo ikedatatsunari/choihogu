@@ -63,7 +63,8 @@
         }
       ],
       "expo-asset",
-      "expo-iap"
+      "expo-iap",
+      "./plugins/app-intents"
     ],
     "experiments": {
       "typedRoutes": true,

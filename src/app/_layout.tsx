@@ -93,6 +93,8 @@ function Root() {
         <Stack.Screen name="custom" options={{ title: 'マイメニュー' }} />
         <Stack.Screen name="report" options={{ title: '月間レポート' }} />
         <Stack.Screen name="courses" options={{ title: '目的別コース' }} />
+        <Stack.Screen name="shortcut" options={{ headerShown: false, animation: 'none' }} />
+        <Stack.Screen name="shortcut-help" options={{ title: 'ショートカット・Siri' }} />
         <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
       </Stack>
