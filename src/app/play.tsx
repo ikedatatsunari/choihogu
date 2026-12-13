@@ -56,6 +56,7 @@ export default function Play() {
   const sessionId = useRef<string | null>(null);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
   const voiceRef = useRef(voice);
+  const beatVoiceRef = useRef(settings.beatVoice);
   voiceRef.current = voice;
 
   const speak = useCallback(
@@ -145,6 +146,9 @@ export default function Play() {
           if (beat > 0 && beat !== lastBeat.current) {
             lastBeat.current = beat;
             if (cue) chime(cue);
+            // かけ声：ほかの案内を読んでいないときだけ。終わりのカウントダウンとは重ねない
+            const word = cue && m.beats ? (cue === 'up' ? m.beats.up : m.beats.down) : undefined;
+            if (word && beatVoiceRef.current && voiceRef.current && !isSpeaking() && idleMs() > 300 && left > 3) speak(word);
           }
         }
         if (m?.mid && step.seconds >= 20 && ms >= (step.seconds * 1000) / 2 && !spoken.current.has('mid')) {

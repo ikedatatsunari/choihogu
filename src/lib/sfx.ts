@@ -1,16 +1,60 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 
-const SOURCES = {
-  start: require('../../assets/sounds/start.wav'),
-  end: require('../../assets/sounds/end.wav'),
-  up: require('../../assets/sounds/up.wav'),
-  down: require('../../assets/sounds/down.wav'),
-};
+import type { SfxTheme } from './types';
 
-export type Sfx = keyof typeof SOURCES;
+const THEMES = {
+  soft: {
+    start: require('../../assets/sounds/start.wav'),
+    end: require('../../assets/sounds/end.wav'),
+    up: require('../../assets/sounds/up.wav'),
+    down: require('../../assets/sounds/down.wav'),
+  },
+  bell: {
+    start: require('../../assets/sounds/bell/start.wav'),
+    end: require('../../assets/sounds/bell/end.wav'),
+    up: require('../../assets/sounds/bell/up.wav'),
+    down: require('../../assets/sounds/bell/down.wav'),
+  },
+  wood: {
+    start: require('../../assets/sounds/wood/start.wav'),
+    end: require('../../assets/sounds/wood/end.wav'),
+    up: require('../../assets/sounds/wood/up.wav'),
+    down: require('../../assets/sounds/wood/down.wav'),
+  },
+  pop: {
+    start: require('../../assets/sounds/pop/start.wav'),
+    end: require('../../assets/sounds/pop/end.wav'),
+    up: require('../../assets/sounds/pop/up.wav'),
+    down: require('../../assets/sounds/pop/down.wav'),
+  },
+} as const;
+
+export type Sfx = keyof (typeof THEMES)['soft'];
+const NAMES: Sfx[] = ['start', 'end', 'up', 'down'];
 
 let players: Partial<Record<Sfx, AudioPlayer>> = {};
 let enabled = true;
+let theme: SfxTheme = 'soft';
+let volume = 0.6;
+
+/** 設定の「効果音の種類」。切り替えたら読み込み直す */
+export function setSfxTheme(t: SfxTheme) {
+  if (t === theme || !THEMES[t]) return;
+  theme = t;
+  releaseSfx();
+}
+
+/** 設定の「効果音の音量」（0〜1） */
+export function setSfxVolume(v: number) {
+  volume = Math.max(0, Math.min(1, v));
+  for (const p of Object.values(players)) {
+    try {
+      if (p) p.volume = volume;
+    } catch {
+      // noop
+    }
+  }
+}
 
 /** 設定の「効果音の合図」 */
 export function setSfxEnabled(v: boolean) {
@@ -21,8 +65,8 @@ function player(name: Sfx): AudioPlayer | undefined {
   try {
     if (!players[name]) {
       // 鳴り終わったときに音声セッションを切らない（切ると読み上げが途中で止まる）
-      const p = createAudioPlayer(SOURCES[name], { keepAudioSessionActive: true });
-      p.volume = 0.6;
+      const p = createAudioPlayer(THEMES[theme][name], { keepAudioSessionActive: true });
+      p.volume = volume;
       players[name] = p;
     }
     return players[name];
@@ -33,7 +77,7 @@ function player(name: Sfx): AudioPlayer | undefined {
 
 /** 先に読み込んでおき、最初の合図が遅れないようにする */
 export function preloadSfx() {
-  (Object.keys(SOURCES) as Sfx[]).forEach(player);
+  NAMES.forEach(player);
 }
 
 /** 柔らかい合図の音を鳴らす（読み上げとは重ねて鳴る） */

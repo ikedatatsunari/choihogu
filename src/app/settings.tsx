@@ -10,9 +10,25 @@ import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
-import { chime, setSfxEnabled } from '@/lib/sfx';
+import { chime, setSfxEnabled, setSfxTheme, setSfxVolume } from '@/lib/sfx';
+import type { SfxTheme } from '@/lib/types';
+
 import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
 import { AREA_LABEL, type Area } from '@/lib/types';
+
+const SFX_THEMES: [SfxTheme, string][] = [
+  ['soft', 'やわらか'],
+  ['bell', 'おりん'],
+  ['wood', '木琴'],
+  ['pop', 'ぽこっ'],
+];
+const SFX_VOLUMES: [number, string][] = [
+  [0.2, '小'],
+  [0.4, 'やや小'],
+  [0.6, 'ふつう'],
+  [0.8, 'やや大'],
+  [1, '大'],
+];
 
 export default function SettingsScreen() {
   const { data, updateSettings, unhideMove } = useStore();
@@ -74,6 +90,49 @@ export default function SettingsScreen() {
             updateSettings({ sfx: v });
             setSfxEnabled(v);
             if (v) chime('up');
+          }}
+        />
+        {st.sfx ? (
+          <>
+            <Label>効果音の種類</Label>
+            <View style={s.chips}>
+              {SFX_THEMES.map(([v, l]) => (
+                <Chip
+                  key={v}
+                  label={l}
+                  selected={st.sfxTheme === v}
+                  onPress={() => {
+                    updateSettings({ sfxTheme: v });
+                    setSfxTheme(v);
+                    chime('start');
+                  }}
+                />
+              ))}
+            </View>
+            <Label>効果音の音量</Label>
+            <View style={s.chips}>
+              {SFX_VOLUMES.map(([v, l]) => (
+                <Chip
+                  key={l}
+                  label={l}
+                  selected={Math.abs(st.sfxVolume - v) < 0.01}
+                  onPress={() => {
+                    updateSettings({ sfxVolume: v });
+                    setSfxVolume(v);
+                    chime('up');
+                  }}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+        <Row
+          title="動きのかけ声"
+          sub="くり返す動きで「上げて」「吸って」などを声でリズムよく知らせます"
+          value={st.beatVoice}
+          onChange={(v) => {
+            updateSettings({ beatVoice: v });
+            if (v) say('上げて', st.voiceRate);
           }}
         />
         <Label>読み上げの速さ</Label>
