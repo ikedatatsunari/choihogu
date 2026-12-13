@@ -1,12 +1,15 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { Chip, Label, s } from '@/components/ui';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { T } from '@/lib/theme';
 import { fmtHour } from '@/lib/types';
 
-type Win = { weekdays: number[]; startHour: number; endHour: number };
+type Win = { weekdays: number[]; startHour: number; endHour: number; intervalMin: number };
+
+export const MIN_INTERVAL = 15;
+export const MAX_INTERVAL = 240;
 
 const PRESETS: [number, number][] = [
   [9, 18],
@@ -47,9 +50,51 @@ function TimeField({ label, value, onChange }: { label: string; value: number; o
   );
 }
 
-/** 「仕事中にお知らせ」の曜日と時間帯 */
+function fmtInterval(m: number): string {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h && r ? `${h}時間${r}分` : h ? `${h}時間` : `${r}分`;
+}
+
+function StepButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ minWidth: 52, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: T.accentSoft, opacity: disabled ? 0.4 : 1 }}>
+      <Text style={{ fontSize: 15, fontWeight: '800', color: T.accent }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** 通知の間隔を分単位で（1分・5分ずつ増減） */
+export function IntervalField({ value, onChange, min = MIN_INTERVAL, max = MAX_INTERVAL, presets = [30, 45, 60, 90, 120] }: { value: number; onChange: (m: number) => void; min?: number; max?: number; presets?: number[] }) {
+  const set = (m: number) => onChange(Math.max(min, Math.min(max, m)));
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <StepButton label="−5" onPress={() => set(value - 5)} disabled={value <= min} />
+        <StepButton label="−1" onPress={() => set(value - 1)} disabled={value <= min} />
+        <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '900', color: T.text }} accessibilityLabel={`${fmtInterval(value)}おき`}>
+          {fmtInterval(value)}おき
+        </Text>
+        <StepButton label="+1" onPress={() => set(value + 1)} disabled={value >= max} />
+        <StepButton label="+5" onPress={() => set(value + 5)} disabled={value >= max} />
+      </View>
+      <View style={s.chips}>
+        {presets.map((m) => (
+          <Chip key={m} label={fmtInterval(m)} selected={value === m} onPress={() => set(m)} />
+        ))}
+      </View>
+    </>
+  );
+}
+
+/** 「仕事中にお知らせ」の曜日・時間帯・間隔 */
 export function ReminderWindow({ value, onChange }: { value: Win; onChange: (patch: Partial<Win>) => void }) {
-  const { weekdays, startHour, endHour } = value;
+  const { weekdays, startHour, endHour, intervalMin } = value;
   return (
     <>
       <Label>曜日</Label>
@@ -72,6 +117,8 @@ export function ReminderWindow({ value, onChange }: { value: Win; onChange: (pat
           <Chip key={a} label={`${a}時〜${b}時`} selected={startHour === a && endHour === b} onPress={() => onChange({ startHour: a, endHour: b })} />
         ))}
       </View>
+      <Label>間隔</Label>
+      <IntervalField value={intervalMin} onChange={(m) => onChange({ intervalMin: m })} />
     </>
   );
 }

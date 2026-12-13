@@ -9,7 +9,7 @@ import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { isTestFlight } from '../../modules/app-env';
-import { ReminderWindow } from '@/components/ReminderWindow';
+import { IntervalField, ReminderWindow } from '@/components/ReminderWindow';
 import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -214,12 +214,6 @@ export default function SettingsScreen() {
         {r.enabled ? (
           <>
             <ReminderWindow value={r} onChange={setR} />
-            <Label>間隔</Label>
-            <View style={s.chips}>
-              {[60, 90, 120, 180].map((m) => (
-                <Chip key={m} label={`${m / 60}時間`} selected={r.intervalMin === m} onPress={() => setR({ intervalMin: m })} />
-              ))}
-            </View>
           </>
         ) : null}
       </Card>
@@ -250,11 +244,7 @@ export default function SettingsScreen() {
             </View>
             <Text style={s.note}>{nz.kinds.map((k) => `${NUDGE_LABEL[k].title}：${NUDGE_LABEL[k].sub}`).join('\n') || '1つ以上選んでください'}</Text>
             <Label>間隔</Label>
-            <View style={s.chips}>
-              {[20, 30, 45, 60].map((m) => (
-                <Chip key={m} label={`${m}分おき`} selected={nz.intervalMin === m} onPress={() => setN({ intervalMin: m })} />
-              ))}
-            </View>
+            <IntervalField value={nz.intervalMin} min={15} max={120} presets={[20, 30, 45, 60]} onChange={(m) => setN({ intervalMin: m })} />
             <Text style={s.note}>「仕事中にお知らせ」の曜日・時間帯の中で鳴ります。集中タイマー中は鳴りません。目の休憩の通知をタップすると、目の休憩ガイドが始まります。</Text>
           </>
         ) : null}

@@ -19,7 +19,7 @@ export default function Onboarding() {
   const [goal, setGoal] = useState(data.settings.weeklyGoal);
   const [quiet, setQuiet] = useState(data.settings.quietMode);
   const [remind, setRemind] = useState(true);
-  const [win, setWin] = useState({ weekdays: data.settings.reminders.weekdays, startHour: 10, endHour: 19 });
+  const [win, setWin] = useState({ weekdays: data.settings.reminders.weekdays, startHour: 10, endHour: 19, intervalMin: data.settings.reminders.intervalMin });
   const [agreed, setAgreed] = useState(false);
   const [recommended, setRecommended] = useState(false);
   const [touring, setTouring] = useState(true);
@@ -59,7 +59,7 @@ export default function Onboarding() {
             setGoal(5);
             setQuiet(true);
             setRemind(true);
-            setWin({ weekdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 18 });
+            setWin({ weekdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 18, intervalMin: 120 });
             setRecommended(true);
           }}
         />
@@ -86,7 +86,7 @@ export default function Onboarding() {
 
       <Card>
         <Row title="こっそりモード" sub="職場向け。座ったまま、目立たない動きだけにします" value={quiet} onChange={setQuiet} />
-        <Row title="仕事中にお知らせ" sub="選んだ曜日・時間帯に2時間おき。ほぐした直後は鳴りません" value={remind} onChange={setRemind} />
+        <Row title="仕事中にお知らせ" sub="選んだ曜日・時間帯に、決めた間隔で。ほぐした直後は鳴りません" value={remind} onChange={setRemind} />
         {remind ? <ReminderWindow value={win} onChange={(p) => setWin((w) => ({ ...w, ...p }))} /> : null}
       </Card>
 
