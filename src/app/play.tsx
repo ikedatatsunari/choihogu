@@ -9,6 +9,7 @@ import { Figure } from '@/components/Figure';
 import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
 import { focusPhase } from '@/lib/focus';
 import { getMove } from '@/lib/moves';
+import { courseSegments, getCourse } from '@/lib/courses';
 import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
@@ -26,8 +27,8 @@ const tap = () => {
 export default function Play() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string }>();
-  const { data, addSession, rateSession, hideMove, updateSettings, startFocus } = useStore();
+  const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string }>();
+  const { data, addSession, rateSession, hideMove, updateSettings, startFocus, finishCourseDay } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
@@ -35,6 +36,8 @@ export default function Play() {
     if (params.moveId) return singleMoveRoutine(params.moveId);
     const custom = params.custom ? (data.customs ?? []).find((c) => c.id === params.custom) : undefined;
     if (custom && data.plus) return customSegments(custom);
+    const course = getCourse(params.course);
+    if (course && data.plus && params.day) return courseSegments(course, Number(params.day), settings);
     const asked = Math.max(1, Math.min(10, Number(params.minutes) || 1));
     // 10分メニューは Plus のみ
     const min = asked > 5 && !data.plus ? 5 : asked;
@@ -89,8 +92,9 @@ export default function Play() {
     const n = sessionsInWeek(data.sessions, new Date()).length + 1;
     speak(`おつかれさまでした。今週${n}回目です。`);
     record(true);
+    if (params.course && params.day && data.plus) finishCourseDay(Number(params.day));
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-  }, [data.sessions, record, speak]);
+  }, [data.sessions, data.plus, finishCourseDay, params.course, params.day, record, speak]);
 
   const goTo = useCallback(
     (i: number, list: Step[] = stepsRef.current) => {

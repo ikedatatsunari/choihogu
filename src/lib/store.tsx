@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { MAX_FOCUS_LOG } from './focus';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
+import { completeDay, getCourse } from './courses';
 import { normalizeCustom } from './plus';
 import { setSfxEnabled, setSfxTheme, setSfxVolume } from './sfx';
 import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type FocusBlock, type Session, type Settings } from './types';
@@ -26,6 +27,9 @@ type Store = {
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
   setPlus: (v: boolean) => void;
+  startCourse: (id: string) => void;
+  stopCourse: () => void;
+  finishCourseDay: (day: number) => void;
   saveCustom: (c: CustomRoutine) => void;
   deleteCustom: (id: string) => void;
   startFocus: (workMin: number, breakMin: number) => void;
@@ -123,6 +127,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const startCourse = useCallback((id: string) => {
+    setData((d) => ({ ...d, course: { id, startedAt: new Date().toISOString(), done: [] } }));
+  }, []);
+
+  const stopCourse = useCallback(() => {
+    setData((d) => ({ ...d, course: undefined }));
+  }, []);
+
+  const finishCourseDay = useCallback((day: number) => {
+    setData((d) => {
+      const c = getCourse(d.course?.id);
+      if (!c || !d.course) return d;
+      const next = completeDay(c, d.course, day, new Date());
+      return next === d.course ? d : { ...d, course: next };
+    });
+  }, []);
+
   const deleteCustom = useCallback((id: string) => {
     setData((d) => ({ ...d, customs: (d.customs ?? []).filter((x) => x.id !== id) }));
   }, []);
@@ -148,8 +169,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom, startFocus, stopFocus }),
-    [ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, saveCustom, deleteCustom, startFocus, stopFocus],
+    () => ({ ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
+    [ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

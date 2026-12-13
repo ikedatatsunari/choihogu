@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Figure } from '@/components/Figure';
 import { Button, Card, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
 import { fmtClock, focusOnDay, focusPhase } from '@/lib/focus';
+import { courseMinutes, doneToday, getCourse, nextDay } from '@/lib/courses';
 import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
 import { buildRoutine, daySeed, SLOT_INFO, slotOf } from '@/lib/routine';
@@ -36,6 +37,13 @@ export default function Home() {
   const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth), slot), [settings, nth, slot]);
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
+  const courseLine = (() => {
+    const c = getCourse(data.course?.id);
+    if (!data.plus || !c || !data.course) return '首・肩7日間、腰まわり14日間など。毎日少しずつ変わるメニューで続ける';
+    const n = nextDay(c, data.course);
+    if (n === null) return `${c.title}　完走しました 🎉`;
+    return doneToday(data.course, now) ? `${c.title}　今日の分はおわり（明日は${n}日目）` : `${c.title}　今日は${n}日目（${courseMinutes(c, n)}分）`;
+  })();
   const [tick, setTick] = useState(Date.now());
   const fp = focusPhase(data.focus, tick);
   useEffect(() => {
@@ -92,6 +100,16 @@ export default function Home() {
         />
         {settings.quietMode ? <Text style={[s.note, { textAlign: 'center' }]}>こっそりモード：座ったまま目立たない動きだけ</Text> : null}
       </Card>
+
+      <Pressable onPress={() => router.push(data.plus ? '/courses' : '/plus')} accessibilityRole="button">
+        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.h2}>{data.plus ? '目的別コース' : `目的別コース${PLUS_TAG}`}</Text>
+            <Text style={s.note}>{courseLine}</Text>
+          </View>
+          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
+        </Card>
+      </Pressable>
 
       <Pressable onPress={() => router.push(data.plus ? '/custom' : '/plus')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>

@@ -87,6 +87,15 @@ export type FocusBlock = {
   stoppedAt?: string;
 };
 
+export type CourseProgress = {
+  id: string;
+  startedAt: string;
+  /** 終えた日（1始まり） */
+  done: number[];
+  /** 最後に1日分を終えた時刻 */
+  lastAt?: string;
+};
+
 export type AppData = {
   version: 1;
   settings: Settings;
@@ -94,6 +103,8 @@ export type AppData = {
   /** Plus（買い切り）を持っているか。端末内の控え。起動時にストアの購入履歴で確認し直す */
   plus?: boolean;
   customs?: CustomRoutine[];
+  /** 目的別コース（Plus）の進み具合 */
+  course?: CourseProgress;
   /** 集中タイマーの履歴（新しいものが末尾） */
   focus: FocusBlock[];
 };
