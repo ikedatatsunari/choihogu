@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Alert, Platform, ScrollView, Text, View } from 'react-native';
 
 import { Button, Card, s } from '@/components/ui';
@@ -29,14 +29,12 @@ function DayDots({ days, done, next }: { days: number; done: number[]; next: num
 }
 
 export default function CoursesScreen() {
-  const { data, startCourse, stopCourse } = useStore();
+  const { ready, data, startCourse, stopCourse } = useStore();
   const p = data.course;
   const active = getCourse(p?.id);
 
-  if (!data.plus) {
-    router.replace('/plus');
-    return null;
-  }
+  if (!ready) return null;
+  if (!data.plus) return <Redirect href="/plus" />;
 
   const confirmStop = () => {
     const go = () => stopCourse();

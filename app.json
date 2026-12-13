@@ -17,7 +17,8 @@
       },
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ja",
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSMotionUsageDescription": "AirPods の頭の向きから、うつむき姿勢が続いたときにお知らせするために使います。記録や送信はしません。"
       }
     },
     "plugins": [

@@ -105,6 +105,12 @@ export default function Focus() {
         ) : null}
       </Card>
 
+      <Button
+        kind="secondary"
+        title={data.plus ? '🎧 AirPodsで姿勢チェック' : `🎧 AirPodsで姿勢チェック${PLUS_TAG}`}
+        onPress={() => router.push(data.plus ? '/posture' : '/plus')}
+      />
+
       <Card style={{ flexDirection: 'row' }}>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text style={{ fontSize: 26, fontWeight: '900', color: T.text }}>{today.count}</Text>
