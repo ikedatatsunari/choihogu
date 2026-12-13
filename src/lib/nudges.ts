@@ -1,4 +1,4 @@
-import { DEFAULT_NUDGES, type NudgeKind, type Settings } from './types.ts';
+import { DEFAULT_NUDGES, type NudgeKind, type Settings, windowMinutes } from './types.ts';
 
 export const NUDGE_LABEL: Record<NudgeKind, { title: string; sub: string }> = {
   eyes: { title: '目を休める', sub: '20秒だけ遠くを見る' },
@@ -37,10 +37,11 @@ export const MAX_NUDGES = 36;
 export function buildNudges(s: Settings, now: Date, busy: [number, number] | null = null, days = NUDGE_DAYS): Nudge[] {
   const n = { ...DEFAULT_NUDGES, ...s.nudges };
   const r = s.reminders;
-  if (r.weekdays.length === 0 || r.endHour <= r.startHour) return [];
+  const [ws, we] = windowMinutes(r);
+  if (r.weekdays.length === 0 || we <= ws) return [];
   const out: Nudge[] = [];
   const remindAt = new Set<number>();
-  if (r.enabled) for (let m = r.startHour * 60 + r.intervalMin; m <= r.endHour * 60; m += r.intervalMin) remindAt.add(m);
+  if (r.enabled) for (let m = ws + r.intervalMin; m <= we; m += r.intervalMin) remindAt.add(m);
   let k = 0;
   for (let d = 0; d < days; d++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
@@ -48,7 +49,7 @@ export function buildNudges(s: Settings, now: Date, busy: [number, number] | nul
     const at = (min: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60);
     if (n.enabled && n.kinds.length > 0) {
       const step = Math.max(15, n.intervalMin);
-      for (let min = r.startHour * 60 + Math.round(step / 2); min < r.endHour * 60; min += step) {
+      for (let min = ws + Math.round(step / 2); min < we; min += step) {
         const t = at(min);
         if (t.getTime() <= now.getTime() + 60_000) continue;
         if (busy && t.getTime() >= busy[0] && t.getTime() < busy[1]) continue;
@@ -61,7 +62,7 @@ export function buildNudges(s: Settings, now: Date, busy: [number, number] | nul
       }
     }
     if (n.shutdown) {
-      const t = at(r.endHour * 60);
+      const t = at(we);
       if (t.getTime() > now.getTime() + 60_000) {
         out.push({ at: t, title: 'おつかれさまでした', body: '3分の終業ルーティンで、今日をしめくくりませんか', route: 'guide-shutdown' });
       }

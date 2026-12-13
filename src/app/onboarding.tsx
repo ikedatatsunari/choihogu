@@ -4,6 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Figure } from '@/components/Figure';
+import { ReminderWindow } from '@/components/ReminderWindow';
 import { Tour } from '@/components/Tour';
 import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
 import { ensurePermission } from '@/lib/notifications';
@@ -11,12 +12,6 @@ import { useStore } from '@/lib/store';
 import { AREA_LABEL, type Area } from '@/lib/types';
 
 const AREAS = Object.keys(AREA_LABEL) as Area[];
-const HOURS: [number, number][] = [
-  [9, 18],
-  [10, 19],
-  [13, 22],
-];
-
 export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const { data, updateSettings } = useStore();
@@ -24,8 +19,9 @@ export default function Onboarding() {
   const [goal, setGoal] = useState(data.settings.weeklyGoal);
   const [quiet, setQuiet] = useState(data.settings.quietMode);
   const [remind, setRemind] = useState(true);
-  const [hours, setHours] = useState<[number, number]>([10, 19]);
+  const [win, setWin] = useState({ weekdays: data.settings.reminders.weekdays, startHour: 10, endHour: 19 });
   const [agreed, setAgreed] = useState(false);
+  const [recommended, setRecommended] = useState(false);
   const [touring, setTouring] = useState(true);
 
   const toggle = (a: Area) => setAreas((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
@@ -37,7 +33,7 @@ export default function Onboarding() {
       areas: areas.length ? areas : ['neck', 'shoulder'],
       weeklyGoal: goal,
       quietMode: quiet,
-      reminders: { ...data.settings.reminders, enabled: remind, startHour: hours[0], endHour: hours[1] },
+      reminders: { ...data.settings.reminders, enabled: remind, ...win },
     });
     router.replace('/');
   };
@@ -51,6 +47,23 @@ export default function Onboarding() {
         <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ</Text>
         <Text style={[s.body, { textAlign: 'center' }]}>あなたに合わせて準備します。{'\n'}あとから設定でいつでも変えられます。</Text>
       </View>
+
+      <Card style={{ gap: 8 }}>
+        <Text style={s.h2}>迷ったら、おすすめ設定で</Text>
+        <Text style={s.note}>デスクワークの人向け：首・肩・腰まわり／週5回／こっそりモード／平日9:00〜18:00に2時間おきでお知らせ</Text>
+        <Button
+          kind={recommended ? 'secondary' : 'primary'}
+          title={recommended ? '✓ おすすめ設定にしました' : 'おすすめ設定にする'}
+          onPress={() => {
+            setAreas(['neck', 'shoulder', 'waist']);
+            setGoal(5);
+            setQuiet(true);
+            setRemind(true);
+            setWin({ weekdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 18 });
+            setRecommended(true);
+          }}
+        />
+      </Card>
 
       <Card>
         <Label>気になるところ（いくつでも）</Label>
@@ -73,14 +86,8 @@ export default function Onboarding() {
 
       <Card>
         <Row title="こっそりモード" sub="職場向け。座ったまま、目立たない動きだけにします" value={quiet} onChange={setQuiet} />
-        <Row title="仕事中にお知らせ" sub="平日の指定時間に2時間おき。ほぐした直後は鳴りません" value={remind} onChange={setRemind} />
-        {remind ? (
-          <View style={s.chips}>
-            {HOURS.map(([a, b]) => (
-              <Chip key={a} label={`${a}時〜${b}時`} selected={hours[0] === a} onPress={() => setHours([a, b])} />
-            ))}
-          </View>
-        ) : null}
+        <Row title="仕事中にお知らせ" sub="選んだ曜日・時間帯に2時間おき。ほぐした直後は鳴りません" value={remind} onChange={setRemind} />
+        {remind ? <ReminderWindow value={win} onChange={(p) => setWin((w) => ({ ...w, ...p }))} /> : null}
       </Card>
 
       <Card>

@@ -65,7 +65,8 @@
       ],
       "expo-asset",
       "expo-iap",
-      "./plugins/app-intents"
+      "./plugins/app-intents",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

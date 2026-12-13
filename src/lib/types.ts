@@ -36,6 +36,7 @@ export type Settings = {
     enabled: boolean;
     /** 0=日曜 … 6=土曜 */
     weekdays: number[];
+    /** 開始・終了の時刻（時。9.5 = 9時30分のように分も小数で持つ） */
     startHour: number;
     endHour: number;
     intervalMin: number;
@@ -124,3 +125,14 @@ export const DEFAULT_SETTINGS: Settings = {
   reminders: { enabled: true, weekdays: [1, 2, 3, 4, 5], startHour: 10, endHour: 18, intervalMin: 120 },
   hiddenMoves: [],
 };
+
+/** お知らせの時間帯を、0時からの分で返す */
+export function windowMinutes(r: { startHour: number; endHour: number }): [number, number] {
+  return [Math.round(r.startHour * 60), Math.round(r.endHour * 60)];
+}
+
+/** 9.5 → "9:30" */
+export function fmtHour(h: number): string {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}

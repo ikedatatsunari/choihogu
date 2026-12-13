@@ -367,3 +367,10 @@ test('くり返す動きの合図：動き出す拍は高い音、戻す拍は�
     assert.ok(cues.some((c) => c === 'up'), m.id);
   }
 });
+
+test('お知らせの時間帯は分単位で指定できる', () => {
+  const now = new Date(2026, 11, 14, 7, 0); // 月曜
+  const s2 = { ...S, reminders: { ...S.reminders, enabled: true, weekdays: [1], startHour: 9 + 25 / 60, endHour: 12 + 40 / 60, intervalMin: 60 } };
+  const list = buildReminders(s2, [], now, 1);
+  assert.deepEqual(list.map((x) => `${x.at.getHours()}:${x.at.getMinutes()}`), ['10:25', '11:25', '12:25']);
+});

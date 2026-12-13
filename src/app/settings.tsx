@@ -9,6 +9,7 @@ import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
 import { isTestFlight } from '../../modules/app-env';
+import { ReminderWindow } from '@/components/ReminderWindow';
 import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -16,7 +17,7 @@ import { chime, setSfxEnabled, setSfxTheme, setSfxVolume } from '@/lib/sfx';
 import type { SfxTheme } from '@/lib/types';
 
 import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
-import { AREA_LABEL, DEFAULT_NUDGES, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
+import { AREA_LABEL, DEFAULT_NUDGES, fmtHour, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
 import { NUDGE_LABEL } from '@/lib/nudges';
 
 const SFX_THEMES: [SfxTheme, string][] = [
@@ -212,28 +213,7 @@ export default function SettingsScreen() {
         />
         {r.enabled ? (
           <>
-            <Label>曜日</Label>
-            <View style={s.chips}>
-              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                <Chip
-                  key={d}
-                  label={WEEKDAY_JP[d]}
-                  selected={r.weekdays.includes(d)}
-                  onPress={() => setR({ weekdays: r.weekdays.includes(d) ? r.weekdays.filter((x) => x !== d) : [...r.weekdays, d] })}
-                />
-              ))}
-            </View>
-            <Label>時間帯</Label>
-            <View style={s.chips}>
-              {[
-                [9, 18],
-                [10, 19],
-                [13, 22],
-                [8, 17],
-              ].map(([a, b]) => (
-                <Chip key={a} label={`${a}時〜${b}時`} selected={r.startHour === a && r.endHour === b} onPress={() => setR({ startHour: a, endHour: b })} />
-              ))}
-            </View>
+            <ReminderWindow value={r} onChange={setR} />
             <Label>間隔</Label>
             <View style={s.chips}>
               {[60, 90, 120, 180].map((m) => (
@@ -280,7 +260,7 @@ export default function SettingsScreen() {
         ) : null}
         <Row
           title={data.plus ? '終業ルーティンのお知らせ' : `終業ルーティンのお知らせ${PLUS_TAG}`}
-          sub={`${r.endHour}時に、3分のしめくくりガイドを知らせます`}
+          sub={`${fmtHour(r.endHour)}に、3分のしめくくりガイドを知らせます`}
           value={!!data.plus && nz.shutdown}
           onChange={async (v) => {
             if (!data.plus) return router.push('/plus');
