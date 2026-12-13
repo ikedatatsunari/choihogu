@@ -10,6 +10,7 @@ import { Button, s as ui } from '@/components/ui';
 import { formatError, installGlobalErrorHandler, saveError, SUPPORT_URL } from '@/lib/errors';
 
 import { PlusSync } from '@/lib/iap';
+import { markIntroDone } from '@/lib/intro-state';
 import { PLUS_OPEN } from '@/lib/plus';
 import { StoreProvider, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -43,7 +44,7 @@ function useNotificationRouting() {
   useEffect(() => {
     const d = last?.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
-    if (d?.route === 'focus') router.push('/focus');
+    if (d?.route === 'posture') router.push('/posture');
     if (d?.route === 'guide' && d.kind) router.push({ pathname: '/guide', params: { kind: d.kind } });
   }, [last]);
 }
@@ -57,6 +58,9 @@ function Root() {
   const bare = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=splash');
   const noIntro = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=off');
   const showIntro = intro && ready && !noIntro;
+  useEffect(() => {
+    if (ready && !showIntro) markIntroDone();
+  }, [ready, showIntro]);
   // 起動画像は、同じ絵の起動演出が描かれてから外す（間に別の画面が一瞬見えないように）
   const hideSplash = () => requestAnimationFrame(() => SplashScreen.hideAsync().catch(() => {}));
   useEffect(() => {
@@ -85,7 +89,6 @@ function Root() {
         <Stack.Screen name="play" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="guide" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="focus" options={{ title: '集中タイマー' }} />
         <Stack.Screen name="history" options={{ title: '記録' }} />
         <Stack.Screen name="moves" options={{ title: '動きの一覧' }} />
         <Stack.Screen name="settings" options={{ title: '設定' }} />
@@ -95,7 +98,7 @@ function Root() {
         <Stack.Screen name="courses" options={{ title: '目的別コース' }} />
         <Stack.Screen name="shortcut" options={{ headerShown: false, animation: 'none' }} />
         <Stack.Screen name="shortcut-help" options={{ title: 'ショートカット・Siri' }} />
-        <Stack.Screen name="posture" options={{ title: 'AirPodsで姿勢チェック' }} />
+        <Stack.Screen name="posture" options={{ title: '姿勢キープモード' }} />
         <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
       </Stack>

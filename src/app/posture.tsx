@@ -2,15 +2,19 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 
 import { headphoneMotionAuthorization, headphoneMotionAvailable, startHeadphoneMotion } from '../../modules/headphone-motion';
+import { IntervalField } from '@/components/ReminderWindow';
 import { Button, Card, Chip, Label, s } from '@/components/ui';
+import { AMBIENTS, setAmbientVolume, setBackgroundAudio, startAmbient, stopAmbient, type AmbientId } from '@/lib/ambient';
+import { ensurePermission, notifyNow } from '@/lib/notifications';
 import { createPostureWatch, DEFAULT_POSTURE, type PostureState } from '@/lib/posture';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { say } from '@/lib/voice';
+import { POSTURE_LINES } from '@/lib/voice-lines';
 
 const KEEP = 'posture';
 
@@ -21,23 +25,32 @@ const LABEL: Record<PostureState, string> = {
   alert: '顔を上げましょう',
 };
 
+const VOLUMES = [0.15, 0.25, 0.4, 0.6, 0.8];
+
 export default function PostureScreen() {
-  const { data } = useStore();
+  const { data, updateSettings } = useStore();
   const st = data.settings;
+  const holdMin = Math.max(1, Math.min(30, st.postureHoldMin ?? 3));
+  const sound = st.postureSound ?? 'rain';
+  const volume = st.postureVolume ?? 0.4;
   const [running, setRunning] = useState(false);
   const [state, setState] = useState<PostureState | null>(null);
   const [count, setCount] = useState(0);
-  const [hold, setHold] = useState(60);
   const [error, setError] = useState('');
   const lastSample = useRef(0);
   const [stale, setStale] = useState(false);
+  const staleNotified = useRef(false);
   const stopRef = useRef<(() => void) | null>(null);
+  const settingsRef = useRef(st);
+  settingsRef.current = st;
 
   const stop = () => {
     stopRef.current?.();
     stopRef.current = null;
     setRunning(false);
     setState(null);
+    stopAmbient();
+    setBackgroundAudio(false);
     deactivateKeepAwake(KEEP);
   };
 
@@ -45,34 +58,56 @@ export default function PostureScreen() {
     const sfxId = preloadSfx();
     return () => {
       stopRef.current?.();
+      stopAmbient();
+      setBackgroundAudio(false);
       deactivateKeepAwake(KEEP);
       releaseSfx(sfxId);
     };
   }, []);
 
-  // 値が届いているか（AirPods を外した・接続が切れた）
+  // 値が届いているか（AirPods を外した・接続が切れた）。アプリの外では2分続いたら一度だけ知らせる
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setStale(Date.now() - lastSample.current > 4000), 1000);
+    const t = setInterval(() => {
+      const gap = Date.now() - lastSample.current;
+      setStale(gap > 4000);
+      if (gap > 120000 && !staleNotified.current && AppState.currentState !== 'active') {
+        staleNotified.current = true;
+        notifyNow('AirPods の動きが届いていません', '姿勢キープを続けるには、AirPods を着けてください。タップで開きます', { route: 'posture' });
+      }
+      if (gap < 4000) staleNotified.current = false;
+    }, 1000);
     return () => clearInterval(t);
   }, [running]);
 
-  const begin = () => {
+  const alert = (n: number) => {
+    const cur = settingsRef.current;
+    chime('up');
+    if (cur.voice) say(POSTURE_LINES[n % POSTURE_LINES.length], cur.voiceRate);
+    if (AppState.currentState === 'active') {
+      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    } else {
+      notifyNow('姿勢をチェック', `うつむきが${cur.postureHoldMin ?? 3}分続いています。顔を上げて、肩の力を抜きましょう`, { route: 'posture' });
+    }
+  };
+
+  const begin = async () => {
     setError('');
     if (Platform.OS !== 'ios') return setError('iPhone のアプリで使えます。');
     if (!headphoneMotionAvailable()) return setError('この iPhone では使えません（iOS 14 以降と、対応する AirPods が必要です）。');
     if (headphoneMotionAuthorization() === 2) return setError('「モーションとフィットネス」へのアクセスがオフになっています。設定アプリから許可してください。');
-    const w = createPostureWatch({ ...DEFAULT_POSTURE, holdSec: hold });
+    if (sound !== 'off') await ensurePermission().catch(() => false);
+    const holdSec = holdMin * 60;
+    const w = createPostureWatch({ ...DEFAULT_POSTURE, holdSec, cooldownSec: holdSec });
     lastSample.current = Date.now();
+    let n = 0;
     const off = startHeadphoneMotion(({ pitch, t }) => {
       lastSample.current = Date.now();
       const next = w.feed(pitch, t);
       setState(next);
       if (next === 'alert') {
         setCount((c) => c + 1);
-        chime('up');
-        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-        if (st.voice) say('顔を上げて、肩の力を、抜きましょう。', st.voiceRate);
+        alert(n++);
       }
     });
     if (!off) return setError('AirPods の動きを読み取れませんでした。AirPods を耳に着けて、iPhone につながっているか確かめてください。');
@@ -80,15 +115,25 @@ export default function PostureScreen() {
     setRunning(true);
     setCount(0);
     setState('calibrating');
-    activateKeepAwakeAsync(KEEP).catch(() => {});
+    if (sound !== 'off') {
+      await setBackgroundAudio(true);
+      startAmbient(sound as AmbientId, volume);
+    } else {
+      activateKeepAwakeAsync(KEEP).catch(() => {});
+    }
+    if (st.voice) say('姿勢キープをはじめます。いつもの姿勢を、覚えますね。', st.voiceRate);
   };
 
   if (!data.plus) {
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
-        <Card>
-          <Text style={s.body}>AirPods で姿勢チェックは Plus の機能です。</Text>
-          <Button title="Plus を見る" onPress={() => router.replace('/plus')} />
+        <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
+          <Text style={{ fontSize: 44 }}>🎧</Text>
+          <Text style={[s.h2, { textAlign: 'center' }]}>姿勢キープモード（Plus）</Text>
+          <Text style={[s.body, { textAlign: 'center' }]}>
+            AirPods を着けて仕事をするだけ。うつむき姿勢が続いたら、声と通知でそっとお知らせします。ほかのアプリを使っていても、環境音を流しながら見守ります。
+          </Text>
+          <Button big title="Plus で使う" onPress={() => router.replace('/plus')} />
         </Card>
       </ScrollView>
     );
@@ -103,8 +148,16 @@ export default function PostureScreen() {
         {running ? (
           <>
             <Text style={{ fontSize: 22, fontWeight: '900', color }}>{stale ? 'AirPods の動きを待っています' : state ? LABEL[state] : ''}</Text>
-            <Text style={s.note}>お知らせした回数：{count}回</Text>
-            <Button kind="secondary" title="いまの姿勢を基準にし直す" onPress={() => { stop(); setTimeout(begin, 50); }} />
+            <Text style={s.note}>{`お知らせした回数：${count}回・${holdMin}分続いたらお知らせ`}</Text>
+            {sound !== 'off' ? <Text style={[s.note, { textAlign: 'center' }]}>ほかのアプリに切りかえても、見守りを続けます</Text> : null}
+            <Button
+              kind="secondary"
+              title="いまの姿勢を基準にし直す"
+              onPress={() => {
+                stop();
+                setTimeout(begin, 50);
+              }}
+            />
             <Button kind="ghost" title="やめる" onPress={stop} />
           </>
         ) : (
@@ -112,7 +165,7 @@ export default function PostureScreen() {
             <Text style={[s.body, { textAlign: 'center' }]}>
               AirPods を着けて、背すじを伸ばし、正面を向いてからはじめてください。最初の3秒の姿勢を「いつもの姿勢」として覚えます。
             </Text>
-            <Button big title="姿勢チェックをはじめる" onPress={begin} />
+            <Button big title="姿勢キープをはじめる" onPress={begin} />
           </>
         )}
         {error ? <Text style={[s.body, { color: T.danger, textAlign: 'center' }]}>{error}</Text> : null}
@@ -120,14 +173,62 @@ export default function PostureScreen() {
       </Card>
 
       <Card>
-        <Label>うつむきが何秒続いたら知らせるか</Label>
+        <Label>うつむきが何分続いたら知らせるか</Label>
+        <IntervalField
+          value={holdMin}
+          min={1}
+          max={30}
+          presets={[1, 3, 5, 10, 15, 30]}
+          suffix=""
+          onChange={(m) => !running && updateSettings({ postureHoldMin: m })}
+        />
+        {running ? <Text style={s.note}>変えるときは、いったん「やめる」を押してください</Text> : null}
+      </Card>
+
+      <Card>
+        <Label>見守り中に流す環境音</Label>
         <View style={s.chips}>
-          {[30, 60, 120].map((n) => (
-            <Chip key={n} label={n < 60 ? `${n}秒` : `${n / 60}分`} selected={hold === n} onPress={() => !running && setHold(n)} />
+          {AMBIENTS.map((a) => (
+            <Chip
+              key={a.id}
+              label={a.label}
+              selected={sound === a.id}
+              onPress={() => {
+                updateSettings({ postureSound: a.id });
+                if (running) startAmbient(a.id, volume);
+              }}
+            />
           ))}
+          <Chip label="流さない" selected={sound === 'off'} onPress={() => !running && updateSettings({ postureSound: 'off' })} />
         </View>
+        {sound !== 'off' ? (
+          <>
+            <Label>環境音の音量</Label>
+            <View style={s.chips}>
+              {VOLUMES.map((v, i) => (
+                <Chip
+                  key={v}
+                  label={String(i + 1)}
+                  selected={Math.abs(volume - v) < 0.01}
+                  onPress={() => {
+                    updateSettings({ postureVolume: v });
+                    setAmbientVolume(v);
+                  }}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
         <Text style={s.note}>
-          ・知らせたあと10分は、続けて鳴らしません{'\n'}・この画面を開いている間だけチェックします（画面は消えません）{'\n'}・頭の向きはその場の合図に使うだけで、記録や送信はしません{'\n'}・対応：AirPods Pro / AirPods（第3世代以降）/ AirPods Max など
+          {sound === 'off'
+            ? '「流さない」のときは、この画面を開いている間だけ見守ります（画面は消えません）。'
+            : '環境音を流している間は、ほかのアプリを使っていても、画面を消しても見守りを続け、通知でお知らせします。音楽とも重ねて流せます。'}
+        </Text>
+      </Card>
+
+      <Card>
+        <Text style={s.note}>
+          ・知らせたあとは、また同じ時間うつむきが続いたときにお知らせします{'\n'}・頭の向きはその場の合図に使うだけで、記録や送信はしません{'\n'}・対応：AirPods Pro / AirPods（第3世代以降）/ AirPods Max など
         </Text>
       </Card>
     </ScrollView>

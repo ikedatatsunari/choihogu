@@ -63,7 +63,7 @@ function hash(s: string): number {
 
 /** その日のメニュー。同じコースの同じ日は、いつ開いても同じ動き */
 export function courseSegments(c: Course, day: number, s: Settings): Segment[] {
-  return buildRoutine({ ...s, areas: c.areas }, courseMinutes(c, day), hash(`${c.id}:${day}`));
+  return buildRoutine({ ...s, areas: c.areas }, courseMinutes(c, day), hash(`${c.id}:${day}`), 'other', true, 2);
 }
 
 function ymd(d: Date): string {

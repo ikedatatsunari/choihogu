@@ -34,8 +34,8 @@ export default function ShortcutEntry() {
     case 'eyes':
     case 'breath':
       return <Redirect href={{ pathname: '/guide', params: { kind: to } }} />;
-    case 'focus':
-      return <Redirect href="/focus" />;
+    case 'posture':
+      return <Redirect href="/posture" />;
     case 'course': {
       const c = getCourse(data.course?.id);
       const n = c && data.course ? nextDay(c, data.course) : null;

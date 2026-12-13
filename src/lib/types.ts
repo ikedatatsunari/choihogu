@@ -9,6 +9,9 @@ export const AREA_LABEL: Record<Area, string> = {
   eyes: '目・手',
 };
 
+/** 声。himari は無料、ほかは Plus。device は端末の読み上げ */
+export type VoicePackId = 'himari' | 'zundamon' | 'ryusei' | 'tobari' | 'kenzaki' | 'device';
+
 export type SfxTheme = 'soft' | 'bell' | 'wood' | 'pop';
 
 export type Settings = {
@@ -21,7 +24,14 @@ export type Settings = {
   quietMode: boolean;
   voice: boolean;
   /** 声：himari=録音したひまりの声（標準） device=端末の読み上げ */
-  voicePack: 'himari' | 'device';
+  voicePack: VoicePackId;
+  /** 姿勢キープ：うつむきが何分続いたら知らせるか（1〜30） */
+  /** 初回チュートリアル（実際に1つ動く）を終えたか */
+  tutorialDone?: boolean;
+  postureHoldMin: number;
+  /** 姿勢キープで流す環境音（'off' はこの画面を開いている間だけ見守る） */
+  postureSound: string;
+  postureVolume: number;
   /** 読み上げ速度（1.0 が標準） */
   voiceRate: number;
   /** 読み上げの声（未設定なら端末でいちばん自然な声を自動で使う） */
@@ -120,6 +130,9 @@ export const DEFAULT_SETTINGS: Settings = {
   quietMode: false,
   voice: true,
   voicePack: 'himari',
+  postureHoldMin: 3,
+  postureSound: 'rain',
+  postureVolume: 0.4,
   voiceRate: 1.0,
   sfx: true,
   sfxTheme: 'soft',

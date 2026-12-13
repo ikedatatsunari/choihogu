@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Card, s } from '@/components/ui';
-import { focusOnDay } from '@/lib/focus';
 import { getMove } from '@/lib/moves';
 import { monthReport } from '@/lib/stats';
 import { useStore } from '@/lib/store';
@@ -37,8 +36,6 @@ export default function Report() {
   const r = monthReport(data.sessions, y, m);
   const prev = monthReport(data.sessions, m === 0 ? y - 1 : y, (m + 11) % 12);
   const days = new Date(y, m + 1, 0).getDate();
-  let focusMin = 0;
-  for (let d = 1; d <= days; d++) focusMin += focusOnDay(data.focus, new Date(y, m, d), now.getTime()).minutes;
   const slotLabels = ['朝', '昼', '夕方', '夜'];
   const topSlot = r.count ? slotLabels[r.bySlot.indexOf(Math.max(...r.bySlot))] : null;
   const rated = r.feel.good + r.feel.ok + r.feel.meh;
@@ -61,7 +58,6 @@ export default function Report() {
           [`${r.count}`, '回'],
           [`${r.minutes}`, '分ほぐした'],
           [`${r.days}`, '日'],
-          [`${focusMin}`, '分集中'],
         ].map(([v, l]) => (
           <View key={l} style={{ flex: 1, alignItems: 'center' }}>
             <Text style={{ fontSize: 24, fontWeight: '900', color: T.text }}>{v}</Text>

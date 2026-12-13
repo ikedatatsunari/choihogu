@@ -9,6 +9,7 @@ import { normalizeCustom } from './plus';
 import { setSfxEnabled, setSfxTheme, setSfxVolume } from './sfx';
 import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type FocusBlock, type Session, type Settings } from './types';
 import { setPreferredVoice, setVoicePack } from './voice';
+import { effectivePack } from './voice-packs';
 import { syncWidget } from './widget-sync';
 
 const KEY = 'choihogu/data/v1';
@@ -40,7 +41,7 @@ const Ctx = createContext<Store | null>(null);
 
 function sideEffects(data: AppData) {
   setPreferredVoice(data.settings.voiceId);
-  setVoicePack(data.settings.voicePack ?? 'himari');
+  setVoicePack(effectivePack(data.settings.voicePack, !!data.plus));
   setSfxEnabled(data.settings.sfx);
   setSfxTheme(data.settings.sfxTheme);
   setSfxVolume(data.settings.sfxVolume);

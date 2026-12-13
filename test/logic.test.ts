@@ -131,7 +131,11 @@ test('1年分・設定の組み合わせ全部で、おすすめが空になら�
 test('すべての動きが、いずれかのおすすめに登場する', () => {
   const seen = new Set<string>();
   for (let n = 0; n < 500; n++) for (const seg of buildRoutine(S, 5, n)) seen.add(seg.moveId);
-  for (const m of MOVES) assert.ok(seen.has(m.id), `${m.id} が一度も出ない`);
+  for (const m of MOVES.filter((x) => !x.plus)) assert.ok(seen.has(m.id), `${m.id} が一度も出ない`);
+  for (const m of MOVES.filter((x) => x.plus)) assert.ok(!seen.has(m.id), `${m.id} が無料版に出る`);
+  const plusSeen = new Set<string>();
+  for (let n = 0; n < 500; n++) for (const seg of buildRoutine(S, 5, n, 'other', true)) plusSeen.add(seg.moveId);
+  for (const m of MOVES) assert.ok(plusSeen.has(m.id), `${m.id} が Plus で一度も出ない`);
 });
 
 test('準備時間は長い説明でも12秒まで、読み上げ文に記号の置き忘れがない', () => {

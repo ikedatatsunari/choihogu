@@ -28,6 +28,7 @@ const READINGS: [string, string][] = [
   ['右腕', 'みぎうで'],
   ['左腕', 'ひだりうで'],
   ['軽め', 'かるめ'],
+  ['手を組', 'てを組'],
   ['1分', 'いっぷん'],
 ];
 
@@ -58,11 +59,13 @@ export const EXTRA_LINES: string[] = [
   '3',
   'おつかれさまでした。',
   '再開します。',
-  '顔を上げて、肩の力を、抜きましょう。',
-  '集中おつかれさまでした。1分ほぐしませんか。',
+  '姿勢キープをはじめます。いつもの姿勢を、覚えますね。',
   'この声でガイドします。',
   '肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。',
 ];
+
+/** 姿勢キープのお知らせ（順に使う） */
+export const POSTURE_LINES = ['顔を上げて、肩の力を、抜きましょう。', '背すじを、すっと伸ばしましょう。', '画面から、少し顔を離しましょう。'];
 
 /** 今週○回目（1〜60回） */
 export const MAX_WEEK_COUNT = 60;
@@ -73,6 +76,7 @@ export function allLines(): string[] {
     if (t) for (const l of splitLines(t)) out.add(l);
   };
   EXTRA_LINES.forEach(add);
+  POSTURE_LINES.forEach(add);
   for (let n = 1; n <= MAX_WEEK_COUNT; n++) add(`今週${n}回目です。`);
   for (const m of MOVES) {
     add(`${m.name}。`);

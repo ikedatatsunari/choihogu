@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Coach, CoachBanner } from '@/components/Coach';
 import { Figure } from '@/components/Figure';
 import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
-import { focusPhase } from '@/lib/focus';
 import { getMove } from '@/lib/moves';
 import { courseSegments, getCourse } from '@/lib/courses';
 import { customSegments } from '@/lib/plus';
@@ -28,13 +28,16 @@ const tap = () => {
 export default function Play() {
   useKeepAwake();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string }>();
+  const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string; tutorial?: string }>();
+  const tutorial = params.tutorial === '1';
+  const nextRef = useRef<ComponentRef<typeof View>>(null);
   const { data, addSession, rateSession, hideMove, updateSettings, startFocus, finishCourseDay } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
   const [segs, setSegs] = useState<Segment[]>(() => {
-    if (params.moveId) return singleMoveRoutine(params.moveId);
+    if (tutorial) return singleMoveRoutine('shrug');
+    if (params.moveId && (!getMove(params.moveId)?.plus || data.plus)) return singleMoveRoutine(params.moveId);
     const custom = params.custom ? (data.customs ?? []).find((c) => c.id === params.custom) : undefined;
     if (custom && data.plus) return customSegments(custom);
     const course = getCourse(params.course);
@@ -42,7 +45,7 @@ export default function Play() {
     const asked = Math.max(1, Math.min(10, Number(params.minutes) || 1));
     // 10分メニューは Plus のみ
     const min = asked > 5 && !data.plus ? 5 : asked;
-    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())), slotOf(new Date()));
+    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())), slotOf(new Date()), !!data.plus);
   });
   const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
   const stepsRef = useRef<Step[]>(steps);
@@ -280,7 +283,7 @@ export default function Play() {
   // （画面を置きかえると、閉じる側の後片付けが新しい読み上げと効果音を止めてしまうため）
   const again = () => {
     const now = new Date();
-    const next = buildRoutine(settings, 1, daySeed(now, 1, todayCount(data.sessions, now) + run + 1), slotOf(now));
+    const next = buildRoutine(settings, 1, daySeed(now, 1, todayCount(data.sessions, now) + run + 1), slotOf(now), !!data.plus);
     if (next.length === 0) return;
     setSegs(next);
     idxRef.current = 0;
@@ -322,9 +325,29 @@ export default function Play() {
     );
   }
 
+  if (finished && tutorial) {
+    const goNext = () => {
+      hush();
+      updateSettings({ tutorialDone: true });
+      router.replace('/onboarding');
+    };
+    return (
+      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 48, alignItems: 'center', gap: 18 }]}>
+        <Text style={[s.h1, { fontSize: 28 }]}>できました！</Text>
+        <Figure moveId="shrug" size={180} />
+        <Text style={[s.body, { textAlign: 'center' }]}>
+          これが「ちょいほぐ」です。{'\n'}声に合わせて動くだけなので、画面を見なくても大丈夫。{'\n'}次は、できることを手短に紹介します。
+        </Text>
+        <View ref={nextRef} collapsable={false} style={{ alignSelf: 'stretch' }}>
+          <Button big title="次へ：できることを見る" onPress={goNext} />
+        </View>
+        <Coach target={nextRef} visible title="ここをタップ" body="使い方を見たあと、あなたに合わせた設定をします。" onPress={goNext} />
+      </View>
+    );
+  }
+
   if (finished) {
     const now = new Date();
-    const fp = focusPhase(data.focus, now.getTime());
     const week = sessionsInWeek(data.sessions, now).length;
     return (
       <ScrollView style={s.screen} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 16 }}>
@@ -344,16 +367,7 @@ export default function Play() {
           }}
         />
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
-          {fp.phase === 'break' ? (
-            <Button
-              title={`次の${fp.block.workMin}分集中をはじめる`}
-              onPress={() => {
-                startFocus(fp.block.workMin, fp.block.breakMin);
-                close();
-              }}
-            />
-          ) : null}
-          <Button kind={fp.phase === 'break' ? 'secondary' : 'primary'} title="とじる" onPress={close} />
+          <Button title="とじる" onPress={close} />
           <Button kind="ghost" title="もう1分ほぐす" onPress={again} />
         </View>
       </ScrollView>
@@ -365,9 +379,11 @@ export default function Play() {
   return (
     <View style={[s.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
-        <Pressable onPress={close} hitSlop={12} accessibilityLabel="閉じる">
-          <Text style={{ fontSize: 16, color: T.sub, fontWeight: '700' }}>✕ 終了</Text>
-        </Pressable>
+        {tutorial ? <View style={{ width: 8 }} /> : (
+          <Pressable onPress={close} hitSlop={12} accessibilityLabel="閉じる">
+            <Text style={{ fontSize: 16, color: T.sub, fontWeight: '700' }}>✕ 終了</Text>
+          </Pressable>
+        )}
         <View
           accessibilityLabel={`${(step?.seg ?? 0) + 1}つ目の動き、全${totalWork}つ`}
           style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: T.accentSoft, overflow: 'hidden' }}>
@@ -394,6 +410,11 @@ export default function Play() {
         <Text style={[s.note, { textAlign: 'center', fontSize: 14 }]}>{move?.tip}</Text>
       </View>
 
+      {tutorial ? (
+        <View style={{ paddingHorizontal: 16 }}>
+          <CoachBanner>{isPrep ? '声の説明を聞いて、「どうぞ」の合図で動きます。' : '高い音で肩を上げて、低い音でストン。声とリズムに合わせて動いてみましょう。'}</CoachBanner>
+        </View>
+      ) : (
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind="secondary" style={{ flex: 1 }} title={paused ? '再開' : '一時停止'} onPress={togglePause} />
@@ -404,6 +425,7 @@ export default function Play() {
           <Button kind="ghost" title="今後出さない" onPress={hideCurrent} />
         </View>
       </View>
+      )}
     </View>
   );
 }

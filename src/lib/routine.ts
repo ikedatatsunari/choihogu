@@ -22,8 +22,9 @@ export function daySeed(d: Date, minutes: number, nth: number): number {
   return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) * 100 + minutes * 10 + nth;
 }
 
-export function eligibleMoves(s: Settings): Move[] {
+export function eligibleMoves(s: Settings, plus = false): Move[] {
   return MOVES.filter((m) => {
+    if (m.plus && !plus) return false;
     if (s.hiddenMoves.includes(m.id)) return false;
     if (s.quietMode && !m.quiet) return false;
     if (m.posture === 'stand' && (!s.allowStanding || s.quietMode)) return false;
@@ -65,15 +66,17 @@ export function slotOf(d: Date): Slot {
 }
 
 /** 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数）。時間帯を渡すとその時間に合う動きを出やすくする */
-export function buildRoutine(s: Settings, minutes: number, seed: number, slot: Slot = 'other'): Segment[] {
+/** plus: Plus 専用の動きも使う。plusBoost: Plus 専用の動きを出やすくする倍率（コース用） */
+export function buildRoutine(s: Settings, minutes: number, seed: number, slot: Slot = 'other', plus = false, plusBoost = 1): Segment[] {
   const rand = rng(seed);
-  const pool = eligibleMoves(s);
+  const pool = eligibleMoves(s, plus);
   if (pool.length === 0) return [];
   const target = minutes * 60 - 8;
   const info = SLOT_INFO[slot];
   const weight = (m: Move) =>
     (1 + 3 * m.areas.filter((a) => s.areas.includes(a)).length + 2 * m.areas.filter((a) => info.areas.includes(a)).length) *
-    (m.posture === 'stand' ? info.stand : 1);
+    (m.posture === 'stand' ? info.stand : 1) *
+    (m.plus ? plusBoost : 1);
   const picked: Move[] = [];
   let total = 0;
   const left = pool.filter((m) => m.id !== 'breath');

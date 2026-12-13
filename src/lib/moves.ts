@@ -25,6 +25,8 @@ export type Move = {
   frames: PoseDelta[];
   /** くり返す動きのかけ声（up=動き出す拍、down=戻す拍。回す動きは up のみ） */
   beats?: { up: string; down?: string };
+  /** Plus 専用の動き */
+  plus?: boolean;
 };
 
 export const MOVES: Move[] = [
@@ -170,9 +172,156 @@ export const MOVES: Move[] = [
     gentle: 'heel-raise', tip: '後ろ足のつま先はまっすぐ前へ',
     frames: [{}, { knL: [40, 80], ftL: [36, 102], knR: [58, 76], ftR: [58, 99], elL: [36, 42], haL: [40, 52], elR: [64, 42], haR: [60, 52] }],
   },
+  // ---- ここから Plus 専用の動き ----
+  {
+    id: 'p-neck-diag', plus: true, name: '首をななめに倒す', areas: ['neck'], sided: true, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
+    cue: '{side}のひざを、のぞき込むように、ゆっくり頭を、ななめ前へ倒します。',
+    mid: '首の後ろが、伸びるのを感じましょう。', gentle: 'neck-tilt', tip: '肩が上がらないように、ストンと下げたまま',
+    frames: [{}, { head: [45, 22], neck: [49, 28] }],
+  },
+  {
+    id: 'p-neck-roll', plus: true, name: '首をゆっくり回す', areas: ['neck'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '回して' },
+    cue: '肩の力を抜いて、頭で、ゆっくり円を描きます。',
+    mid: '途中で、反対回りにしても大丈夫です。', gentle: 'neck-turn', tip: '大きく回すより、ゆっくり回すのがコツ',
+    frames: [{ head: [46, 17] }, { head: [50, 21] }, { head: [54, 17] }, { head: [50, 13] }],
+  },
+  {
+    id: 'p-neck-front', plus: true, name: '首の前を伸ばす', areas: ['neck'], sided: false, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
+    cue: '両手を、鎖骨の下に重ねます。あごを、ゆっくり天井に向けて、首の前を伸ばします。',
+    mid: '口は、軽く閉じたままで。', gentle: 'neck-nod', tip: 'うつむき続けたあとに',
+    frames: [{ elL: [38, 42], haL: [47, 34], elR: [62, 42], haR: [53, 34] }, { head: [50, 12], neck: [50, 25], elL: [38, 42], haL: [47, 34], elR: [62, 42], haR: [53, 34] }],
+  },
+  {
+    id: 'p-arm-cross', plus: true, name: '腕を胸の前で伸ばす', areas: ['shoulder'], sided: true, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
+    cue: '{side}腕を、胸の前に、まっすぐ伸ばします。反対の腕で、ひじを抱えて、胸に引き寄せます。',
+    mid: '肩をすくめずに、呼吸を続けて。', gentle: 'shrug', tip: '伸ばしている側の肩を下げたまま',
+    frames: [{}, { elL: [52, 36], haL: [68, 34], elR: [62, 42], haR: [52, 37] }],
+  },
+  {
+    id: 'p-triceps', plus: true, name: '二の腕を伸ばす', areas: ['shoulder'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
+    cue: '{side}手を上げて、ひじを曲げ、手のひらを、背中に下ろします。反対の手で、ひじを、やさしく押さえます。',
+    mid: '胸を、軽く張ったままで。', gentle: 'reach-up', tip: '頭を前に押し出さない',
+    frames: [{}, { elL: [42, 8], haL: [49, 22], elR: [52, 12], haR: [44, 8] }],
+  },
+  {
+    id: 'p-arm-raise', plus: true, name: '腕を上げ下げ', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: false, motion: 'loop', beats: { up: '上げて', down: '下げて' },
+    cue: 'ひじを直角に曲げて、肩の高さに上げます。そのまま、腕を、ゆっくり上下させます。',
+    mid: '背中を、背もたれから離して。', gentle: 'shrug', tip: '肩甲骨の動きを感じながら',
+    frames: [
+      { elL: [28, 31], haL: [28, 18], elR: [72, 31], haR: [72, 18] },
+      { elL: [32, 16], haL: [38, 3], elR: [68, 16], haR: [62, 3] },
+    ],
+  },
+  {
+    id: 'p-blade', plus: true, name: '肩甲骨を寄せる', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '寄せて', down: 'ゆるめて' },
+    cue: 'ひじを曲げて、脇をしめます。胸を張りながら、ひじを後ろに引いて、肩甲骨を寄せます。',
+    gentle: 'shrug', tip: '腰を反らさず、胸を開く',
+    frames: [
+      { elL: [36, 45], haL: [37, 35], elR: [64, 45], haR: [63, 35] },
+      { elL: [33, 46], haL: [30, 36], elR: [67, 46], haR: [70, 36], head: [50, 15] },
+    ],
+  },
+  {
+    id: 'p-desk-back', plus: true, name: '机で背中を伸ばす', areas: ['back'], sided: false, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
+    cue: '両手を、机のふちに置きます。腕を伸ばしたまま、上体を前に倒して、背中を、まっすぐ伸ばします。',
+    mid: '頭は、腕のあいだに。', gentle: 'cat', tip: 'お尻を少し後ろに引くと伸びやすい',
+    frames: [{}, { head: [50, 28], neck: [50, 33], shL: [40, 36], shR: [60, 36], elL: [38, 30], haL: [40, 22], elR: [62, 30], haR: [60, 22] }],
+  },
+  {
+    id: 'p-back-arch', plus: true, name: '胸を天井に向ける', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '吸って', down: '吐いて' },
+    cue: '両手を、腰に当てます。息を吸いながら、胸を天井に向けて、軽く反らします。吐きながら、戻します。',
+    gentle: 'breath', tip: '首だけで反らない',
+    frames: [
+      { elL: [32, 48], haL: [42, 58], elR: [68, 48], haR: [58, 58] },
+      { elL: [32, 48], haL: [42, 58], elR: [68, 48], haR: [58, 58], head: [50, 11], neck: [50, 23] },
+    ],
+  },
+  {
+    id: 'p-hands-back', plus: true, name: '後ろで手を組む', areas: ['back', 'shoulder'], sided: false, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
+    cue: '両手を、背中の後ろで組みます。胸を張って、組んだ手を、ゆっくり下に伸ばします。',
+    mid: 'あごは、軽く引いたままで。', gentle: 'chest-open', tip: '背もたれから離れて座る',
+    frames: [{}, { elL: [37, 48], haL: [47, 60], elR: [63, 48], haR: [53, 60], head: [50, 14] }],
+  },
+  {
+    id: 'p-pelvis', plus: true, name: '骨盤を前後に動かす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '立てて', down: '丸めて' },
+    cue: '浅く座って、両手を、膝に置きます。骨盤を、前に立てたり、後ろに倒したり、ゆっくり動かします。',
+    gentle: 'cat', tip: '腰の下のほうから動かすイメージ',
+    frames: [
+      { elL: [37, 48], haL: [42, 66], elR: [63, 48], haR: [58, 66] },
+      { elL: [37, 48], haL: [42, 66], elR: [63, 48], haR: [58, 66], head: [50, 20], neck: [50, 30] },
+    ],
+  },
+  {
+    id: 'p-hip-sway', plus: true, name: '座って腰をゆらす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '右へ', down: '左へ' },
+    cue: '座ったまま、お尻の、右と左に、交互に体重をのせます。腰を、やさしく揺らすように。',
+    gentle: 'twist', tip: '上半身はリラックスしたまま',
+    frames: [
+      { head: [47, 16], neck: [48, 27], shL: [37, 32], shR: [59, 30], hip: [48, 60] },
+      { head: [53, 16], neck: [52, 27], shL: [41, 30], shR: [63, 32], hip: [52, 60] },
+    ],
+  },
+  {
+    id: 'p-knee-hug', plus: true, name: '膝を抱える', areas: ['waist', 'legs'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
+    cue: '{side}膝を、両手で抱えて、胸に引き寄せます。背中は、丸めすぎずに。',
+    mid: 'お尻の、伸びを感じましょう。', gentle: 'knee-lift', tip: '椅子が動かないように注意',
+    frames: [{}, { knL: [44, 50], ftL: [42, 70], elL: [34, 44], haL: [43, 52], elR: [58, 44], haR: [50, 52] }],
+  },
+  {
+    id: 'p-leg-extend', plus: true, name: '膝を伸ばす', areas: ['legs'], sided: true, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
+    cue: '{side}足を、前に伸ばして、つま先を、手前に向けます。太ももの裏が、伸びるのを感じましょう。',
+    gentle: 'heel-raise', tip: '背すじを伸ばすと、伸びを感じやすい',
+    frames: [{}, { knL: [41, 72], ftL: [40, 82] }],
+  },
+  {
+    id: 'p-toe-raise', plus: true, name: 'つま先の上げ下げ', areas: ['legs'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '上げて', down: '下ろして' },
+    cue: 'かかとを、床につけたまま、つま先を、上げ下げします。すねの前を、意識して。',
+    tip: '机の下でこっそりできる',
+    frames: [{}, { ftL: [41, 95], ftR: [59, 95] }],
+  },
+  {
+    id: 'p-quad', plus: true, name: '太ももの前を伸ばす', areas: ['legs'], sided: true, seconds: 20, posture: 'stand', quiet: false, motion: 'hold',
+    cue: '机に手をついて、{side}足首を、後ろでつかみます。膝を下に向けたまま、かかとを、お尻に近づけます。',
+    gentle: 'calf-stretch', tip: 'ふらつく場合は壁や机に手を添えて',
+    frames: [{}, { knL: [44, 80], ftL: [46, 66], elL: [38, 52], haL: [45, 64] }],
+  },
+  {
+    id: 'p-eye-move', plus: true, name: '目を上下左右に動かす', areas: ['eyes'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '上', down: '下' },
+    cue: '顔は動かさずに、目だけで、上、下、右、左を、ゆっくり見ます。',
+    mid: 'ときどき、まばたきを。', gentle: 'eye-rest', tip: 'コンタクトの日は、ゆっくり小さめに',
+    frames: [{ head: [50, 15] }, { head: [50, 17] }],
+  },
+  {
+    id: 'p-near-far', plus: true, name: '近くと遠くを見る', areas: ['eyes'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '近く', down: '遠く' },
+    cue: '親指を立てて、目の前に出します。指先と、遠くの景色を、交互に見ます。',
+    gentle: 'eye-rest', tip: '窓の外など、なるべく遠くを',
+    frames: [
+      { elL: [40, 40], haL: [48, 26] },
+      { elL: [38, 44], haL: [44, 34] },
+    ],
+  },
+  {
+    id: 'p-palm-press', plus: true, name: '手のひらを合わせる', areas: ['eyes'], sided: false, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
+    cue: '胸の前で、手のひらを合わせます。指を上に向けたまま、手首を、ゆっくり下げます。',
+    mid: '手首の内側が、伸びるのを感じましょう。', gentle: 'wrist', tip: 'マウスを握り続けたあとに',
+    frames: [{ elL: [36, 42], haL: [49, 34], elR: [64, 42], haR: [51, 34] }, { elL: [34, 46], haL: [49, 42], elR: [66, 46], haR: [51, 42] }],
+  },
+  {
+    id: 'p-finger', plus: true, name: '指をグーパー', areas: ['eyes'], sided: false, seconds: 20, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '開いて', down: 'にぎって' },
+    cue: '両手を前に出して、指を、ぐっと大きく開きます。次に、ぎゅっと握ります。',
+    gentle: 'wrist', tip: 'タイピングの合間に',
+    frames: [
+      { elL: [38, 40], haL: [41, 31], elR: [62, 40], haR: [59, 31] },
+      { elL: [38, 40], haL: [37, 29], elR: [62, 40], haR: [63, 29] },
+    ],
+  },
 ];
 
 export const MOVE_MAP = new Map(MOVES.map((m) => [m.id, m]));
+
+/** 使える動き（Plus でなければ Plus 専用の動きを除く） */
+export function availableMoves(plus: boolean): Move[] {
+  return plus ? MOVES : MOVES.filter((m) => !m.plus);
+}
 
 export function getMove(id: string): Move | undefined {
   return MOVE_MAP.get(id);

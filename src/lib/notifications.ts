@@ -88,3 +88,13 @@ export async function cancelFocus() {
   if (Platform.OS === 'web') return;
   for (const id of FOCUS_IDS) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
 }
+
+/** いますぐ届ける通知（姿勢キープでアプリの外にいるとき） */
+export async function notifyNow(title: string, body: string, data: Record<string, unknown> = {}) {
+  if (Platform.OS === 'web') return;
+  try {
+    await Notifications.scheduleNotificationAsync({ content: { title, body, data, sound: true }, trigger: null });
+  } catch {
+    // 通知がオフ
+  }
+}

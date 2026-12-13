@@ -33,15 +33,12 @@ const PAGES: Page[] = [
     ),
   },
   {
-    title: '集中のあとに、ほぐす',
-    body: '集中タイマーで25分がんばったら、休憩の通知からそのまま1分ほぐし。仕事中のお知らせも、ほぐした直後は鳴りません。',
+    title: '仕事中に、そっとお知らせ',
+    body: '決めた曜日と時間帯に、一定の間隔でお知らせ。タップしてそのまま1分ほぐし。ほぐした直後は鳴りません。',
     visual: () => (
       <View style={{ alignItems: 'center', gap: 12 }}>
-        <Ring value={25} max={25} size={150} label="集中タイマー">
-          <Text style={{ fontSize: 30, fontWeight: '900', color: T.text }}>25:00</Text>
-          <Text style={{ fontSize: 12, color: T.sub }}>集中</Text>
-        </Ring>
-        <Bubble>🔔 休憩です。1分ほぐしませんか</Bubble>
+        <Text style={{ fontSize: 64 }}>🔔</Text>
+        <Bubble>そろそろ1分ほぐしませんか</Bubble>
       </View>
     ),
   },

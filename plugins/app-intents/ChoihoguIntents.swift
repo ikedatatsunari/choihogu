@@ -91,15 +91,15 @@ struct HoguBreathIntent: AppIntent {
 }
 
 @available(iOS 16.0, *)
-struct HoguFocusIntent: AppIntent {
-  static let title: LocalizedStringResource = "集中タイマーをはじめる"
-  static let description = IntentDescription("ちょいほぐの集中タイマーをはじめます")
+struct HoguPostureIntent: AppIntent {
+  static let title: LocalizedStringResource = "姿勢キープをはじめる"
+  static let description = IntentDescription("ちょいほぐの姿勢キープモードを開きます")
 
   static let openAppWhenRun: Bool = true
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    HoguIntentRouter.open("focus")
+    HoguIntentRouter.open("posture")
     return .result()
   }
 }
@@ -138,10 +138,10 @@ struct ChoihoguShortcuts: AppShortcutsProvider {
       systemImageName: "wind"
     )
     AppShortcut(
-      intent: HoguFocusIntent(),
-      phrases: ["\(.applicationName)で集中する", "\(.applicationName)の集中タイマー"],
-      shortTitle: "集中タイマー",
-      systemImageName: "timer"
+      intent: HoguPostureIntent(),
+      phrases: ["\(.applicationName)で姿勢キープ", "\(.applicationName)の姿勢チェック"],
+      shortTitle: "姿勢キープ",
+      systemImageName: "airpods"
     )
   }
 }

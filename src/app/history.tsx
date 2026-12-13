@@ -5,7 +5,6 @@ import { Button } from '@/components/ui';
 
 import { Card, FEEL_LABEL, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
-import { focusOnDay } from '@/lib/focus';
 import { GUIDE_INFO } from '@/lib/guides';
 import { bestGoalStreak, dayKey, feelByMove, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
 import { PLUS_TAG } from '@/lib/plus';
@@ -42,7 +41,6 @@ export default function History() {
   const canPrev = new Date(earliest) < view;
   const streak = goalStreak(sessions, now, settings.weeklyGoal);
   const best = Math.max(streak.weeks, bestGoalStreak(sessions, settings.weeklyGoal));
-  const focusToday = focusOnDay(data.focus, now, now.getTime());
   const liked = feelByMove(sessions).filter((x) => x.good > 0).slice(0, 3);
   const rated = sessions.filter((x) => x.feel).length;
 
@@ -65,7 +63,6 @@ export default function History() {
       <Card style={{ flexDirection: 'row' }}>
         <Stat value={`${t.count}`} label="ほぐした回数" />
         <Stat value={`${t.minutes}`} label="合計（分）" />
-        <Stat value={`${focusToday.count}`} label="今日の集中（回）" />
       </Card>
 
       <Card style={{ gap: 6 }}>

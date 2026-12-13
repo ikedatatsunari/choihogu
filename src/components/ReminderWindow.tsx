@@ -70,15 +70,15 @@ function StepButton({ label, onPress, disabled }: { label: string; onPress: () =
 }
 
 /** 通知の間隔を分単位で（1分・5分ずつ増減） */
-export function IntervalField({ value, onChange, min = MIN_INTERVAL, max = MAX_INTERVAL, presets = [30, 45, 60, 90, 120] }: { value: number; onChange: (m: number) => void; min?: number; max?: number; presets?: number[] }) {
+export function IntervalField({ value, onChange, min = MIN_INTERVAL, max = MAX_INTERVAL, presets = [30, 45, 60, 90, 120], suffix = 'おき' }: { value: number; onChange: (m: number) => void; min?: number; max?: number; presets?: number[]; suffix?: string }) {
   const set = (m: number) => onChange(Math.max(min, Math.min(max, m)));
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <StepButton label="−5" onPress={() => set(value - 5)} disabled={value <= min} />
         <StepButton label="−1" onPress={() => set(value - 1)} disabled={value <= min} />
-        <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '900', color: T.text }} accessibilityLabel={`${fmtInterval(value)}おき`}>
-          {fmtInterval(value)}おき
+        <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '900', color: T.text }} accessibilityLabel={`${fmtInterval(value)}${suffix}`}>
+          {fmtInterval(value)}{suffix}
         </Text>
         <StepButton label="+1" onPress={() => set(value + 1)} disabled={value >= max} />
         <StepButton label="+5" onPress={() => set(value + 5)} disabled={value >= max} />

@@ -3,7 +3,8 @@ import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
 import { forSpeech, splitLines } from './voice-lines';
-import { HIMARI } from './voice-pack-himari';
+import type { VoicePackId } from './types';
+import { VOICE_PACKS } from './voice-packs';
 import { displayName, pickBestVoice, voiceScore, type VoiceLike } from './voice-pick';
 
 export { forSpeech };
@@ -75,11 +76,10 @@ export function idleMs(): number {
   return speaking ? 0 : Date.now() - idleSince;
 }
 
-export type VoicePack = 'himari' | 'device';
-let pack: VoicePack = 'himari';
+let pack: VoicePackId = 'himari';
 
 /** 設定の「声」：録音したひまりの声か、端末の読み上げか */
-export function setVoicePack(p: VoicePack) {
+export function setVoicePack(p: VoicePackId) {
   pack = p;
 }
 
@@ -87,9 +87,11 @@ type Clip = { s: number; ms: number };
 
 /** 文をすべて録音でまかなえるときだけ、その録音を返す（一部だけ録音だと声が混ざるので使わない） */
 function clipsFor(text: string): Clip[] | null {
+  const clips = VOICE_PACKS.find((p) => p.id === pack)?.clips;
+  if (!clips) return null;
   const out: Clip[] = [];
   for (const l of splitLines(text)) {
-    const c = HIMARI[l];
+    const c = clips[l];
     if (!c) return null;
     out.push(c);
   }
@@ -158,7 +160,7 @@ export function say(text: string, rate = 1, voice?: string) {
     speaking = false;
     idleSince = Date.now();
   };
-  const clips = !voice && pack === 'himari' ? clipsFor(text) : null;
+  const clips = !voice && pack !== 'device' ? clipsFor(text) : null;
   (clips ? prepareAudio() : prepare()).finally(() => {
     if (my !== token) return;
     stopClip();

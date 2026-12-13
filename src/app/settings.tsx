@@ -17,6 +17,7 @@ import { chime, setSfxEnabled, setSfxTheme, setSfxVolume } from '@/lib/sfx';
 import type { SfxTheme } from '@/lib/types';
 
 import { japaneseVoices, say, setPreferredVoice, setVoicePack, type VoiceOption } from '@/lib/voice';
+import { effectivePack, VOICE_CREDITS, VOICE_PACKS } from '@/lib/voice-packs';
 import { AREA_LABEL, DEFAULT_NUDGES, fmtHour, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
 import { NUDGE_LABEL } from '@/lib/nudges';
 
@@ -38,6 +39,7 @@ export default function SettingsScreen() {
   const { data, updateSettings, unhideMove, setPlus } = useStore();
   const testFlight = isTestFlight();
   const st = data.settings;
+  const pack = effectivePack(st.voicePack, !!data.plus);
   const r = st.reminders;
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
   const nz = { ...DEFAULT_NUDGES, ...st.nudges };
@@ -154,26 +156,33 @@ export default function SettingsScreen() {
         </View>
         <Label>声</Label>
         <View style={s.chips}>
-          {(
-            [
-              ['himari', 'ひまり（標準）'],
-              ['device', '端末の声'],
-            ] as const
-          ).map(([v, l]) => (
+          {VOICE_PACKS.map((p) => (
             <Chip
-              key={v}
-              label={l}
-              selected={(st.voicePack ?? 'himari') === v}
+              key={p.id}
+              label={p.plus && !data.plus ? `🔒 ${p.name}` : p.id === 'himari' ? 'ひまり（標準）' : p.name}
+              selected={pack === p.id}
               onPress={() => {
-                updateSettings({ voicePack: v });
-                setVoicePack(v);
+                if (p.plus && !data.plus) return router.push('/plus');
+                updateSettings({ voicePack: p.id });
+                setVoicePack(p.id);
                 say('この声でガイドします。', st.voiceRate);
               }}
             />
           ))}
+          <Chip
+            label="端末の声"
+            selected={pack === 'device'}
+            onPress={() => {
+              updateSettings({ voicePack: 'device' });
+              setVoicePack('device');
+              say('この声でガイドします。', st.voiceRate);
+            }}
+          />
         </View>
-        {(st.voicePack ?? 'himari') === 'himari' ? (
-          <Text style={s.note}>読み上げキャラクター「冥鳴ひまり」の録音した声で案内します。通信なしで使えます。音声：VOICEVOX:冥鳴ひまり</Text>
+        {pack !== 'device' ? (
+          <Text style={s.note}>
+            {`${VOICE_PACKS.find((p) => p.id === pack)?.desc ?? ''}。読み上げキャラクターの録音した声で案内します（通信なし）。${data.plus ? '' : 'ずんだもん・青山龍星・夜語トバリ・剣崎雌雄は Plus で選べます。'}`}
+          </Text>
         ) : (
           <>
             <Label>端末の声の種類</Label>
@@ -205,7 +214,7 @@ export default function SettingsScreen() {
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind="secondary" style={{ flex: 1 }} title="試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
-          {st.voicePack === 'device' ? <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} /> : null}
+          {pack === 'device' ? <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} /> : null}
         </View>
       </Card>
 
@@ -271,7 +280,7 @@ export default function SettingsScreen() {
             <Text style={s.note}>{nz.kinds.map((k) => `${NUDGE_LABEL[k].title}：${NUDGE_LABEL[k].sub}`).join('\n') || '1つ以上選んでください'}</Text>
             <Label>間隔</Label>
             <IntervalField value={nz.intervalMin} min={15} max={120} presets={[20, 30, 45, 60]} onChange={(m) => setN({ intervalMin: m })} />
-            <Text style={s.note}>「仕事中にお知らせ」の曜日・時間帯の中で鳴ります。集中タイマー中は鳴りません。目の休憩の通知をタップすると、目の休憩ガイドが始まります。</Text>
+            <Text style={s.note}>「仕事中にお知らせ」の曜日・時間帯の中で鳴ります。目の休憩の通知をタップすると、目の休憩ガイドが始まります。</Text>
           </>
         ) : null}
         <Row
@@ -305,7 +314,7 @@ export default function SettingsScreen() {
         <Button kind="secondary" title="使い方を見る" onPress={() => router.push('/tour')} />
         <Button kind="secondary" title="サポート・お問い合わせ" onPress={() => Linking.openURL(SUPPORT_URL)} />
         <Button kind="ghost" title="プライバシーポリシー" onPress={() => Linking.openURL(PRIVACY_URL)} />
-        <Text style={s.note}>音声：VOICEVOX:冥鳴ひまり</Text>
+        <Text style={s.note}>{`音声：${VOICE_CREDITS}`}</Text>
       </Card>
 
       {lastError ? (

@@ -1,10 +1,10 @@
-import { Redirect, router, Stack } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Redirect, router, Stack, usePathname } from 'expo-router';
+import { useMemo, useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Coach } from '@/components/Coach';
 import { Figure } from '@/components/Figure';
 import { Button, Card, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
-import { fmtClock, focusOnDay, focusPhase } from '@/lib/focus';
 import { courseMinutes, doneToday, getCourse, nextDay } from '@/lib/courses';
 import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
@@ -28,13 +28,13 @@ function HeaderButton({ title, href, label }: { title: string; href: '/history' 
 }
 
 export default function Home() {
-  const { ready, data } = useStore();
+  const { ready, data, updateSettings } = useStore();
   const now = new Date();
   const { settings, sessions } = data;
   const week = sessionsInWeek(sessions, now).length;
   const nth = todayCount(sessions, now);
   const slot = slotOf(now);
-  const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth), slot), [settings, nth, slot]);
+  const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth), slot, !!data.plus), [settings, nth, slot, data.plus]);
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
   const courseLine = (() => {
@@ -44,16 +44,11 @@ export default function Home() {
     if (n === null) return `${c.title}　完走しました 🎉`;
     return doneToday(data.course, now) ? `${c.title}　今日の分はおわり（明日は${n}日目）` : `${c.title}　今日は${n}日目（${courseMinutes(c, n)}分）`;
   })();
-  const [tick, setTick] = useState(Date.now());
-  const fp = focusPhase(data.focus, tick);
-  useEffect(() => {
-    if (fp.phase === 'idle') return;
-    const t = setInterval(() => setTick(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [fp.phase]);
-  const focusToday = focusOnDay(data.focus, now, tick);
 
-  if (ready && !settings.onboarded) return <Redirect href="/onboarding" />;
+  const pathname = usePathname();
+  const startRef = useRef<ComponentRef<typeof View>>(null);
+  const tutorial = ready && !settings.onboarded && !settings.tutorialDone;
+  if (ready && !settings.onboarded && settings.tutorialDone) return <Redirect href="/onboarding" />;
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -88,7 +83,9 @@ export default function Home() {
           ))}
         </View>
         <Text style={[s.body, { textAlign: 'center' }]}>{previewMoves.map((id) => getMove(id)?.name).join('・')}</Text>
-        <Button big title="1分ほぐす" sub="声のガイドだけで進めます" onPress={() => router.push({ pathname: '/play', params: { minutes: '1' } })} />
+        <View ref={startRef} collapsable={false}>
+          <Button big title="1分ほぐす" sub="声のガイドだけで進めます" onPress={() => router.push({ pathname: '/play', params: { minutes: '1' } })} />
+        </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind="secondary" style={{ flex: 1 }} title="3分" onPress={() => router.push({ pathname: '/play', params: { minutes: '3' } })} />
           <Button kind="secondary" style={{ flex: 1 }} title="5分" onPress={() => router.push({ pathname: '/play', params: { minutes: '5' } })} />
@@ -125,21 +122,14 @@ export default function Home() {
         </Card>
       </Pressable>
 
-      <Pressable onPress={() => router.push('/focus')} accessibilityRole="button">
+      <Pressable onPress={() => router.push('/posture')} accessibilityRole="button">
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ fontSize: 30 }}>🎧</Text>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>集中タイマー</Text>
-            <Text style={s.note}>
-              {fp.phase === 'work'
-                ? `集中中・のこり ${fmtClock(fp.left)}`
-                : fp.phase === 'break'
-                  ? `休憩中・のこり ${fmtClock(fp.left)}。1分ほぐしませんか`
-                  : focusToday.count > 0
-                    ? `今日は${focusToday.count}回・${focusToday.minutes}分集中しました`
-                    : '25分集中したら、休憩でほぐす。通知でお知らせ'}
-            </Text>
+            <Text style={s.h2}>{data.plus ? '姿勢キープモード' : `姿勢キープモード${PLUS_TAG}`}</Text>
+            <Text style={s.note}>AirPods を着けて仕事をするだけ。うつむきが続いたら、ほかのアプリを使っていても声と通知でお知らせ</Text>
           </View>
-          <Text style={{ color: fp.phase === 'idle' ? T.accent : T.warm, fontSize: 15, fontWeight: '800' }}>{fp.phase === 'idle' ? 'はじめる ›' : '開く ›'}</Text>
+          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 15, fontWeight: '800' }}>{data.plus ? 'はじめる ›' : '見る ›'}</Text>
         </Card>
       </Pressable>
 
@@ -175,6 +165,14 @@ export default function Home() {
       </Pressable>
 
       <Text style={s.note}>{SAFETY_NOTE}</Text>
+      <Coach
+        target={startRef}
+        visible={tutorial && pathname === '/'}
+        title="まずは1分、いっしょにやってみましょう"
+        body="光っているボタンをタップしてください。声のガイドに合わせて、肩を動かすだけです。"
+        onPress={() => router.push({ pathname: '/play', params: { tutorial: '1' } })}
+        onSkip={() => updateSettings({ tutorialDone: true })}
+      />
     </ScrollView>
   );
 }
