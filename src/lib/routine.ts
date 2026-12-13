@@ -126,7 +126,12 @@ export type Step = {
   seconds: number;
   /** このステップの開始時に読み上げる文 */
   say: string;
+  /** 読み上げ前の無音の間（秒）。前の動きの余韻 */
+  lead?: number;
 };
+
+/** 動きと動きのあいだの間（秒） */
+export const GAP_SECONDS = 2;
 
 /** 日本語の読み上げ時間のめやす（約7文字/秒。高音質の声はややゆっくりなので控えめに見積もる） */
 export function speechSeconds(text: string, rate = 1): number {
@@ -153,7 +158,8 @@ export function buildSteps(segs: Segment[], rate = 1): Step[] {
       say = `${head}${m.name}。${side}${cueText(m, seg.side)}`;
     }
     const prep = Math.min(12, Math.max(secondSide ? 3 : 4, Math.ceil(speechSeconds(say, rate)) + 1));
-    steps.push({ kind: 'prep', seg: i, seconds: prep, say });
+    const lead = i > 0 ? GAP_SECONDS : 0;
+    steps.push({ kind: 'prep', seg: i, seconds: prep + lead, say, lead });
     steps.push({ kind: 'work', seg: i, seconds: seg.seconds, say: 'どうぞ。' });
   });
   return steps;
