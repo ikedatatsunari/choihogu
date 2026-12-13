@@ -25,11 +25,11 @@ const SFX_THEMES: [SfxTheme, string][] = [
   ['pop', 'ぽこっ'],
 ];
 const SFX_VOLUMES: [number, string][] = [
-  [0.2, '小'],
-  [0.4, 'やや小'],
-  [0.6, 'ふつう'],
-  [0.8, 'やや大'],
-  [1, '大'],
+  [0.2, '1'],
+  [0.4, '2'],
+  [0.6, '3'],
+  [0.8, '4'],
+  [1, '5'],
 ];
 
 export default function SettingsScreen() {
@@ -113,7 +113,7 @@ export default function SettingsScreen() {
                 />
               ))}
             </View>
-            <Label>効果音の音量</Label>
+            <Label>効果音の音量（1 小さい 〜 5 大きい）</Label>
             <View style={s.chips}>
               {SFX_VOLUMES.map(([v, l]) => (
                 <Chip
