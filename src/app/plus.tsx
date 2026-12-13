@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { isTestFlight } from '../../modules/app-env';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Figure } from '@/components/Figure';
@@ -45,7 +46,7 @@ function PlusComingSoon() {
 }
 
 function PlusShopScreen() {
-  const { data } = useStore();
+  const { data, setPlus } = useStore();
   const shop = usePlusShop();
   const owned = !!data.plus;
 
@@ -85,6 +86,7 @@ function PlusShopScreen() {
             onPress={shop.buy}
           />
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
+          {isTestFlight() ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true)} /> : null}
         </View>
       )}
       {shop.message ? <Text style={[s.body, { textAlign: 'center' }]}>{shop.message}</Text> : null}

@@ -8,6 +8,7 @@ import { clearError, formatError, loadError, PRIVACY_URL, SUPPORT_URL, type Erro
 import { getMove } from '@/lib/moves';
 import { ensurePermission } from '@/lib/notifications';
 import { WEEKDAY_JP } from '@/lib/stats';
+import { isTestFlight } from '../../modules/app-env';
 import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -33,7 +34,8 @@ const SFX_VOLUMES: [number, string][] = [
 ];
 
 export default function SettingsScreen() {
-  const { data, updateSettings, unhideMove } = useStore();
+  const { data, updateSettings, unhideMove, setPlus } = useStore();
+  const testFlight = isTestFlight();
   const st = data.settings;
   const r = st.reminders;
   const setR = (patch: Partial<typeof r>) => updateSettings({ reminders: { ...r, ...patch } });
@@ -179,6 +181,17 @@ export default function SettingsScreen() {
           <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} />
         </View>
       </Card>
+
+      {testFlight ? (
+        <Card>
+          <Row
+            title="テスト用：Plus を試す"
+            sub="TestFlight 版だけに表示されます。購入せずに Plus の機能を試せます（App Store 版には出ません）"
+            value={!!data.plus}
+            onChange={setPlus}
+          />
+        </Card>
+      ) : null}
 
       <Card>
         <Text style={s.h2}>ショートカット・Siri{data.plus ? '' : PLUS_TAG}</Text>
