@@ -104,7 +104,8 @@ export default function Play() {
       spoken.current = new Set();
       setIdx(i);
       setRemain(list[i].seconds);
-      speak(list[i].say);
+      // 前の動きのあとは少し間をおいてから案内する（間は下のタイマーで読み上げる）
+      if (!list[i].lead) speak(list[i].say);
       tap();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,6 +133,10 @@ export default function Play() {
       const ms = elapsedMs();
       const left = Math.max(0, Math.ceil(step.seconds - ms / 1000));
       setRemain(left);
+      if (step.lead && !spoken.current.has('say') && ms >= step.lead * 1000) {
+        spoken.current.add('say');
+        speak(step.say);
+      }
       if (step.kind === 'work') {
         const m = getMove(segs[step.seg]?.moveId ?? '');
         // くり返す動きは、上げる（動き出す）・下げる（戻す）の拍ごとに音で合図
