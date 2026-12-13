@@ -5,7 +5,7 @@ import type { CustomRoutine } from './types.ts';
 /** App Store Connect に登録する買い切り（非消耗型）の製品ID */
 export const PLUS_PRODUCT_ID = 'jp.choihogu.app.plus';
 /** false の間は Plus を「制作中」として見せるだけ（購入不可）。次のバージョンで true にする */
-export const PLUS_OPEN = false;
+export const PLUS_OPEN = true;
 /** Plus 限定の項目に付ける目印 */
 export const PLUS_TAG = PLUS_OPEN ? '（Plus）' : '（Plus・制作中）';
 export const MAX_CUSTOMS = 5;
