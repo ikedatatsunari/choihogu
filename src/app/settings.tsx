@@ -16,7 +16,7 @@ import { T } from '@/lib/theme';
 import { chime, setSfxEnabled, setSfxTheme, setSfxVolume } from '@/lib/sfx';
 import type { SfxTheme } from '@/lib/types';
 
-import { japaneseVoices, say, setPreferredVoice, type VoiceOption } from '@/lib/voice';
+import { japaneseVoices, say, setPreferredVoice, setVoicePack, type VoiceOption } from '@/lib/voice';
 import { AREA_LABEL, DEFAULT_NUDGES, fmtHour, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
 import { NUDGE_LABEL } from '@/lib/nudges';
 
@@ -154,32 +154,58 @@ export default function SettingsScreen() {
         </View>
         <Label>声</Label>
         <View style={s.chips}>
-          <Chip
-            label={`自動${autoName ? `：${autoName}` : ''}`}
-            selected={!selectedVoice}
-            onPress={() => {
-              updateSettings({ voiceId: undefined });
-              setPreferredVoice(undefined);
-              say('この声でガイドします。', st.voiceRate);
-            }}
-          />
-          {voices.map((v) => (
+          {(
+            [
+              ['himari', 'ひまり（標準）'],
+              ['device', '端末の声'],
+            ] as const
+          ).map(([v, l]) => (
             <Chip
-              key={v.id}
-              label={v.name}
-              selected={selectedVoice === v.id}
+              key={v}
+              label={l}
+              selected={(st.voicePack ?? 'himari') === v}
               onPress={() => {
-                updateSettings({ voiceId: v.id });
-                setPreferredVoice(v.id);
-                say('この声でガイドします。', st.voiceRate, v.id);
+                updateSettings({ voicePack: v });
+                setVoicePack(v);
+                say('この声でガイドします。', st.voiceRate);
               }}
             />
           ))}
         </View>
-        <Text style={s.note}>「自動」は、端末に入っている中でいちばん自然な声を使います。</Text>
+        {(st.voicePack ?? 'himari') === 'himari' ? (
+          <Text style={s.note}>読み上げキャラクター「冥鳴ひまり」の録音した声で案内します。通信なしで使えます。音声：VOICEVOX:冥鳴ひまり</Text>
+        ) : (
+          <>
+            <Label>端末の声の種類</Label>
+          <View style={s.chips}>
+            <Chip
+              label={`自動${autoName ? `：${autoName}` : ''}`}
+              selected={!selectedVoice}
+              onPress={() => {
+                updateSettings({ voiceId: undefined });
+                setPreferredVoice(undefined);
+                say('この声でガイドします。', st.voiceRate);
+              }}
+            />
+            {voices.map((v) => (
+              <Chip
+                key={v.id}
+                label={v.name}
+                selected={selectedVoice === v.id}
+                onPress={() => {
+                  updateSettings({ voiceId: v.id });
+                  setPreferredVoice(v.id);
+                  say('この声でガイドします。', st.voiceRate, v.id);
+                }}
+              />
+            ))}
+          </View>
+          <Text style={s.note}>「自動」は、端末に入っている中でいちばん自然な声を使います。</Text>
+          </>
+        )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button kind="secondary" style={{ flex: 1 }} title="試しに聞く" onPress={() => say('肩の力を抜いて、ゆっくり首を倒します。呼吸は止めずに。', st.voiceRate)} />
-          <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} />
+          {st.voicePack === 'device' ? <Button kind="secondary" style={{ flex: 1 }} title="声の追加方法" onPress={() => router.push('/voice-help')} /> : null}
         </View>
       </Card>
 
@@ -279,6 +305,7 @@ export default function SettingsScreen() {
         <Button kind="secondary" title="使い方を見る" onPress={() => router.push('/tour')} />
         <Button kind="secondary" title="サポート・お問い合わせ" onPress={() => Linking.openURL(SUPPORT_URL)} />
         <Button kind="ghost" title="プライバシーポリシー" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <Text style={s.note}>音声：VOICEVOX:冥鳴ひまり</Text>
       </Card>
 
       {lastError ? (

@@ -19,6 +19,7 @@ import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
 import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
+import { MAX_WEEK_COUNT } from '@/lib/voice-lines';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -92,7 +93,7 @@ export default function Play() {
   const finish = useCallback(() => {
     setFinished(true);
     const n = sessionsInWeek(data.sessions, new Date()).length + 1;
-    speak(`おつかれさまでした。今週${n}回目です。`);
+    speak(n <= MAX_WEEK_COUNT ? `おつかれさまでした。今週${n}回目です。` : 'おつかれさまでした。');
     record(true);
     if (params.course && params.day && data.plus && run === 0) finishCourseDay(Number(params.day));
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});

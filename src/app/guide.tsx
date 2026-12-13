@@ -14,6 +14,7 @@ import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
 import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
+import { MAX_WEEK_COUNT } from '@/lib/voice-lines';
 
 const MIN_R = 0.45;
 
@@ -110,7 +111,7 @@ export default function Guide() {
         record(true, total);
         chime('end');
         const n = sessionsInWeek(data.sessions, new Date()).length + 1;
-        speak(`おつかれさまでした。今週${n}回目です。`);
+        speak(n <= MAX_WEEK_COUNT ? `おつかれさまでした。今週${n}回目です。` : 'おつかれさまでした。');
         if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       }
     }, 100);

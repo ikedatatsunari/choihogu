@@ -20,6 +20,8 @@ export type Settings = {
   /** 職場向け：目立たない動きだけにする */
   quietMode: boolean;
   voice: boolean;
+  /** 声：himari=録音したひまりの声（標準） device=端末の読み上げ */
+  voicePack: 'himari' | 'device';
   /** 読み上げ速度（1.0 が標準） */
   voiceRate: number;
   /** 読み上げの声（未設定なら端末でいちばん自然な声を自動で使う） */
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   allowStanding: true,
   quietMode: false,
   voice: true,
+  voicePack: 'himari',
   voiceRate: 1.0,
   sfx: true,
   sfxTheme: 'soft',
