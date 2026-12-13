@@ -42,11 +42,11 @@ export default function PostureScreen() {
   };
 
   useEffect(() => {
-    preloadSfx();
+    const sfxId = preloadSfx();
     return () => {
       stopRef.current?.();
       deactivateKeepAwake(KEEP);
-      releaseSfx();
+      releaseSfx(sfxId);
     };
   }, []);
 

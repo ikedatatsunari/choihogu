@@ -75,9 +75,12 @@ function player(name: Sfx): AudioPlayer | undefined {
   }
 }
 
-/** 先に読み込んでおき、最初の合図が遅れないようにする */
-export function preloadSfx() {
+let owner = 0;
+
+/** 先に読み込んでおき、最初の合図が遅れないようにする。返す番号は releaseSfx に渡す */
+export function preloadSfx(): number {
   NAMES.forEach(player);
+  return ++owner;
 }
 
 /** 柔らかい合図の音を鳴らす（読み上げとは重ねて鳴る） */
@@ -93,8 +96,13 @@ export function chime(name: Sfx) {
   }
 }
 
-/** 画面を閉じたら解放（他のアプリの音量を元に戻す） */
-export function releaseSfx() {
+/**
+ * 画面を閉じたら解放（他のアプリの音量を元に戻す）。
+ * 番号を渡したときは、そのあとに別の画面が使い始めていれば何もしない
+ * （画面の切り替えで、閉じる側の後片付けが新しい画面の音を止めないように）
+ */
+export function releaseSfx(id?: number) {
+  if (id !== undefined && id !== owner) return;
   for (const p of Object.values(players)) {
     try {
       p?.remove();

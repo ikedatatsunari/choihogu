@@ -120,7 +120,16 @@ export function say(text: string, rate = 1, voice?: string) {
   setTimeout(end, 4000 + (text.length / (5 * rate)) * 1000);
 }
 
-export function hush() {
+let voiceOwner = 0;
+
+/** 画面が読み上げを使い始めるときに呼ぶ。返す番号は hush に渡す */
+export function claimVoice(): number {
+  return ++voiceOwner;
+}
+
+/** 読み上げを止める。番号を渡したときは、そのあとに別の画面が使い始めていれば何もしない */
+export function hush(id?: number) {
+  if (id !== undefined && id !== voiceOwner) return;
   token++;
   speaking = false;
   idleSince = Date.now();

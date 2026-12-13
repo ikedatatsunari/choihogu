@@ -18,7 +18,7 @@ import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
-import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
+import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -126,12 +126,13 @@ export default function Play() {
 
   // 最初のステップを読み上げる
   useEffect(() => {
-    preloadSfx();
+    const sfxId = preloadSfx();
+    const voiceId = claimVoice();
     if (steps.length === 0) return;
     speak(steps[0].say);
     return () => {
-      hush();
-      releaseSfx();
+      hush(voiceId);
+      releaseSfx(sfxId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
