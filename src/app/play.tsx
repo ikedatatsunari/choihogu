@@ -16,7 +16,7 @@ import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
-import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
+import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -54,6 +54,8 @@ export default function Play() {
   const recorded = useRef(false);
   const lastBeat = useRef(0);
   const sessionId = useRef<string | null>(null);
+  /** 「もう1分ほぐす」で同じ画面のままやり直した回数（コースの記録は最初の1回だけ） */
+  const [run, setRun] = useState(0);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
   const voiceRef = useRef(voice);
   const beatVoiceRef = useRef(settings.beatVoice);
@@ -115,12 +117,13 @@ export default function Play() {
 
   // 最初のステップを読み上げる
   useEffect(() => {
-    preloadSfx();
+    const sfxId = preloadSfx();
+    const voiceId = claimVoice();
     if (steps.length === 0) return;
     speak(steps[0].say);
     return () => {
-      hush();
-      releaseSfx();
+      hush(voiceId);
+      releaseSfx(sfxId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -263,6 +266,40 @@ export default function Play() {
     if (!v) hush();
   };
 
+  // 「もう1分ほぐす」：画面を作り直さず、その場で新しい1分を始める
+  // （画面を置きかえると、閉じる側の後片付けが新しい読み上げと効果音を止めてしまうため）
+  const again = () => {
+    const now = new Date();
+    const next = buildRoutine(settings, 1, daySeed(now, 1, todayCount(data.sessions, now) + run + 1), slotOf(now));
+    if (next.length === 0) return;
+    setSegs(next);
+    idxRef.current = 0;
+    acc.current = 0;
+    startedAt.current = Date.now();
+    pausedRef.current = false;
+    spoken.current = new Set();
+    workMs.current = 0;
+    recorded.current = false;
+    sessionId.current = null;
+    lastBeat.current = 0;
+    setIdx(0);
+    setPaused(false);
+    setFeel(undefined);
+    setFinished(false);
+    setRun((n) => n + 1);
+  };
+
+  // やり直したら、新しいメニューの最初の案内を読む
+  useEffect(() => {
+    if (run === 0) return;
+    const first = stepsRef.current[0];
+    if (!first) return;
+    startedAt.current = Date.now();
+    setRemain(first.seconds);
+    speak(first.say);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run]);
+
   const clock = useCallback(() => (pausedRef.current ? null : elapsedMs() / 1000), []);
 
   if (segs.length === 0) {
@@ -307,7 +344,7 @@ export default function Play() {
             />
           ) : null}
           <Button kind={fp.phase === 'break' ? 'secondary' : 'primary'} title="とじる" onPress={close} />
-          <Button kind="ghost" title="もう1分ほぐす" onPress={() => router.replace({ pathname: '/play', params: { minutes: '1' } })} />
+          <Button kind="ghost" title="もう1分ほぐす" onPress={again} />
         </View>
       </ScrollView>
     );

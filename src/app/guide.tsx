@@ -13,7 +13,7 @@ import { maybeAskReview } from '@/lib/review';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
-import { hush, idleMs, isSpeaking, say } from '@/lib/voice';
+import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
 
 const MIN_R = 0.45;
 
@@ -133,10 +133,11 @@ export default function Guide() {
   }, [idx, finished, speak, steps]);
 
   useEffect(() => {
-    preloadSfx();
+    const sfxId = preloadSfx();
+    const voiceId = claimVoice();
     return () => {
-      hush();
-      releaseSfx();
+      hush(voiceId);
+      releaseSfx(sfxId);
     };
   }, []);
 
