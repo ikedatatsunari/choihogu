@@ -54,10 +54,19 @@ function Root() {
   // 起動演出（Web のスクリーンショット撮影時は ?intro=still で止めた絵を出す）
   const [intro, setIntro] = useState(true);
   const still = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=still');
+  const bare = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=splash');
   const noIntro = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=off');
+  const showIntro = intro && ready && !noIntro;
+  // 起動画像は、同じ絵の起動演出が描かれてから外す（間に別の画面が一瞬見えないように）
+  const hideSplash = () => requestAnimationFrame(() => SplashScreen.hideAsync().catch(() => {}));
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+    if (ready && noIntro) SplashScreen.hideAsync().catch(() => {});
+    if (ready && !intro) SplashScreen.hideAsync().catch(() => {});
+    // 念のため：演出の描画通知が来なくても起動画像は外す
+    if (!ready) return;
+    const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [ready, noIntro, intro]);
 
   return (
     <>
@@ -86,7 +95,7 @@ function Root() {
         <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
       </Stack>
-      {intro && ready && !noIntro ? <IntroOverlay still={still} onEnd={() => setIntro(false)} /> : null}
+      {showIntro ? <IntroOverlay still={still || bare} bare={bare} onShown={hideSplash} onEnd={() => setIntro(false)} /> : null}
     </>
   );
 }
