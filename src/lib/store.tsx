@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { MAX_FOCUS_LOG } from './focus';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
 import { normalizeCustom } from './plus';
-import { setSfxEnabled } from './sfx';
+import { setSfxEnabled, setSfxTheme, setSfxVolume } from './sfx';
 import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type FocusBlock, type Session, type Settings } from './types';
 import { setPreferredVoice } from './voice';
 import { syncWidget } from './widget-sync';
@@ -37,6 +37,8 @@ const Ctx = createContext<Store | null>(null);
 function sideEffects(data: AppData) {
   setPreferredVoice(data.settings.voiceId);
   setSfxEnabled(data.settings.sfx);
+  setSfxTheme(data.settings.sfxTheme);
+  setSfxVolume(data.settings.sfxVolume);
   rescheduleReminders(data).catch(() => {});
   try {
     syncWidget(data);

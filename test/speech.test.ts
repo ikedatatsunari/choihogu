@@ -24,3 +24,10 @@ test('2つ目以降の動きの前には、余韻の間がある', () => {
   assert.equal(preps[0].lead, 0);
   assert.ok(preps.slice(1).every((p) => p.lead === GAP_SECONDS && p.seconds >= GAP_SECONDS + 3));
 });
+
+test('くり返す動きには、短いかけ声がある', () => {
+  for (const m of MOVES.filter((x) => x.motion === 'loop')) {
+    assert.ok(m.beats?.up, m.id);
+    for (const w of [m.beats.up, m.beats.down].filter(Boolean) as string[]) assert.ok(w.length <= 6, w);
+  }
+});

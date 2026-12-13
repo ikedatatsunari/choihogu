@@ -9,6 +9,8 @@ export const AREA_LABEL: Record<Area, string> = {
   eyes: '目・手',
 };
 
+export type SfxTheme = 'soft' | 'bell' | 'wood' | 'pop';
+
 export type Settings = {
   onboarded: boolean;
   areas: Area[];
@@ -24,6 +26,12 @@ export type Settings = {
   voiceId?: string;
   /** 動きの始め・上げ下げ・終わりに柔らかい効果音を鳴らす */
   sfx: boolean;
+  /** 効果音の種類 */
+  sfxTheme: SfxTheme;
+  /** 効果音の音量（0〜1） */
+  sfxVolume: number;
+  /** くり返す動きで「上げて」「吸って」などのかけ声を読み上げる */
+  beatVoice: boolean;
   reminders: {
     enabled: boolean;
     /** 0=日曜 … 6=土曜 */
@@ -99,6 +107,9 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: true,
   voiceRate: 1.0,
   sfx: true,
+  sfxTheme: 'soft',
+  sfxVolume: 0.6,
+  beatVoice: true,
   reminders: { enabled: true, weekdays: [1, 2, 3, 4, 5], startHour: 10, endHour: 18, intervalMin: 120 },
   hiddenMoves: [],
 };
