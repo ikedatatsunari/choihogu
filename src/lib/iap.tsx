@@ -1,34 +1,48 @@
 import { useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
-import { PLUS_PRODUCT_ID } from './plus';
+import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
 import { useStore } from './store';
 
-const owns = (list: Purchase[]) => list.some((p) => p.productId === PLUS_PRODUCT_ID);
+const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId));
 
-/** 起動時に購入履歴を確認して Plus を有効にする（オフライン時に無効化はしない） */
+/**
+ * 起動時に購入履歴（買い切り・有効な購読）を確認する。
+ * 見つかれば Plus を有効に、確認できたうえで何もなければ（購読が切れた）無効に戻す。
+ * 通信できないなど確認に失敗したときは変えない。
+ */
 export function PlusSync() {
-  const { setPlus } = useStore();
+  const { setPlus, revokePlus } = useStore();
   const { connected, availablePurchases, getAvailablePurchases } = useIAP();
   const asked = useRef(false);
+  const latest = useRef(availablePurchases);
+  latest.current = availablePurchases;
   useEffect(() => {
-    if (connected && !asked.current) {
-      asked.current = true;
-      getAvailablePurchases().catch(() => {});
-    }
-  }, [connected, getAvailablePurchases]);
+    if (!connected || asked.current) return;
+    asked.current = true;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })
+      .then(() => {
+        // 結果が state に入るのを少し待ってから判定する
+        t = setTimeout(() => (owns(latest.current) ? setPlus(true) : revokePlus()), 1500);
+      })
+      .catch(() => {});
+    return () => clearTimeout(t);
+  }, [connected, getAvailablePurchases, setPlus, revokePlus]);
   useEffect(() => {
     if (owns(availablePurchases)) setPlus(true);
   }, [availablePurchases, setPlus]);
   return null;
 }
 
+export type PlanInfo = { price: string | null; trial: boolean };
+
 export type PlusShop = {
   available: boolean;
-  price: string | null;
+  plans: Record<PlusPlan, PlanInfo>;
   busy: boolean;
   message: string | null;
-  buy: () => void;
+  buy: (plan: PlusPlan) => void;
   restore: () => void;
 };
 
@@ -38,7 +52,7 @@ export function usePlusShop(): PlusShop {
   const [message, setMessage] = useState<string | null>(null);
   const iap = useIAP({
     onPurchaseSuccess: async (purchase) => {
-      if (purchase.productId !== PLUS_PRODUCT_ID) return;
+      if (!PLUS_ALL_IDS.includes(purchase.productId)) return;
       setPlus(true);
       setMessage('Plus が使えるようになりました。ありがとうございます！');
       setBusy(false);
@@ -52,7 +66,9 @@ export function usePlusShop(): PlusShop {
   });
 
   useEffect(() => {
-    if (iap.connected) iap.fetchProducts({ skus: [PLUS_PRODUCT_ID], type: 'in-app' }).catch(() => {});
+    if (!iap.connected) return;
+    iap.fetchProducts({ skus: [PLUS_PRODUCT_ID], type: 'in-app' }).catch(() => {});
+    iap.fetchProducts({ skus: PLUS_SUB_IDS, type: 'subs' }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iap.connected]);
 
@@ -60,27 +76,40 @@ export function usePlusShop(): PlusShop {
     if (owns(iap.availablePurchases)) setPlus(true);
   }, [iap.availablePurchases, setPlus]);
 
-  const product = iap.products.find((p) => p.id === PLUS_PRODUCT_ID);
+  const all = [...iap.products, ...iap.subscriptions] as { id: string; displayPrice: string; introductoryPricePaymentModeIOS?: string }[];
+  const info = (plan: PlusPlan): PlanInfo => {
+    const p = all.find((x) => x.id === PLAN_ID[plan]);
+    // 無料体験が使えるか（一度使った人には Apple が出さない）
+    const trial = plan === 'yearly' && !!p && p.introductoryPricePaymentModeIOS === 'free-trial';
+    return { price: p?.displayPrice ?? null, trial };
+  };
+  const plans = { yearly: info('yearly'), monthly: info('monthly'), lifetime: info('lifetime') };
 
   return {
-    available: iap.connected && !!product,
-    price: product?.displayPrice ?? null,
+    available: iap.connected && Object.values(plans).some((p) => !!p.price),
+    plans,
     busy,
     message,
-    buy: () => {
+    buy: (plan) => {
+      const sku = PLAN_ID[plan];
       setBusy(true);
       setMessage(null);
-      iap.requestPurchase({ request: { apple: { sku: PLUS_PRODUCT_ID } }, type: 'in-app' }).catch(() => setBusy(false));
+      const req =
+        plan === 'lifetime'
+          ? iap.requestPurchase({ request: { apple: { sku } }, type: 'in-app' })
+          : iap.requestPurchase({ request: { apple: { sku } }, type: 'subs' });
+      req.catch(() => setBusy(false));
     },
     restore: () => {
       setBusy(true);
       setMessage(null);
       iap
         .restorePurchases()
-        .then(() => iap.getAvailablePurchases())
+        .then(() => iap.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }))
         .then(() => setMessage('購入履歴を確認しました。'))
         .catch(() => setMessage('購入履歴を確認できませんでした。'))
         .finally(() => setBusy(false));
     },
   };
 }
+

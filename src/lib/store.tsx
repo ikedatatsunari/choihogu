@@ -29,7 +29,9 @@ type Store = {
   rateSession: (id: string, feel: Feel) => void;
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
-  setPlus: (v: boolean) => void;
+  setPlus: (v: boolean, test?: boolean) => void;
+  /** ストアで有効な購入・購読が見つからなかった（テスト用の Plus はそのまま） */
+  revokePlus: () => void;
   startCourse: (id: string) => void;
   stopCourse: () => void;
   finishCourseDay: (day: number) => void;
@@ -138,8 +140,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, settings: { ...d.settings, hiddenMoves: d.settings.hiddenMoves.filter((x) => x !== id) } }));
   }, []);
 
-  const setPlus = useCallback((v: boolean) => {
-    setData((d) => (d.plus === v ? d : { ...d, plus: v }));
+  const setPlus = useCallback((v: boolean, test?: boolean) => {
+    setData((d) => (d.plus === v && !test ? d : { ...d, plus: v, plusTest: test ? true : d.plusTest }));
+  }, []);
+
+  const revokePlus = useCallback(() => {
+    setData((d) => (!d.plus || d.plusTest ? d : { ...d, plus: false }));
   }, []);
 
   const saveCustom = useCallback((c: CustomRoutine) => {
@@ -192,8 +198,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
-    [ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
+    () => ({ ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
+    [ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

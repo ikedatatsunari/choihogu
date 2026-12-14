@@ -7,5 +7,12 @@ export function PlusSync() {
 }
 
 export function usePlusShop(): PlusShop {
-  return { available: false, price: null, busy: false, message: 'Plus は iPhone アプリから購入できます。', buy: () => {}, restore: () => {} };
+  return {
+    available: false,
+    plans: { yearly: { price: '¥1,800', trial: true }, monthly: { price: '¥300', trial: false }, lifetime: { price: '¥3,900', trial: false } },
+    busy: false,
+    message: null,
+    buy: () => {},
+    restore: () => {},
+  };
 }

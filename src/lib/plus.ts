@@ -3,7 +3,17 @@ import { segmentsOf, type Segment } from './routine.ts';
 import type { CustomRoutine } from './types.ts';
 
 /** App Store Connect に登録する買い切り（非消耗型）の製品ID */
+/** 買い切り（非消耗型） */
 export const PLUS_PRODUCT_ID = 'jp.choihogu.app.plus';
+/** 自動更新の購読（同じグループ。年額は7日間の無料体験つき） */
+export const PLUS_YEARLY_ID = 'jp.choihogu.app.plus.yearly';
+export const PLUS_MONTHLY_ID = 'jp.choihogu.app.plus.monthly';
+export const PLUS_SUB_IDS = [PLUS_YEARLY_ID, PLUS_MONTHLY_ID];
+export const PLUS_ALL_IDS = [PLUS_PRODUCT_ID, ...PLUS_SUB_IDS];
+export type PlusPlan = 'yearly' | 'monthly' | 'lifetime';
+export const PLAN_ID: Record<PlusPlan, string> = { yearly: PLUS_YEARLY_ID, monthly: PLUS_MONTHLY_ID, lifetime: PLUS_PRODUCT_ID };
+export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+export const PRIVACY_URL = 'https://choihogu.netlify.app/privacy';
 /** false の間は Plus を「制作中」として見せるだけ（購入不可）。次のバージョンで true にする */
 export const PLUS_OPEN = true;
 /** Plus 限定の項目に付ける目印 */

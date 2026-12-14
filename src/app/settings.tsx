@@ -223,7 +223,7 @@ export default function SettingsScreen() {
             title="テスト用：Plus を試す"
             sub="TestFlight 版だけに表示されます。購入せずに Plus の機能を試せます（App Store 版には出ません）"
             value={!!data.plus}
-            onChange={setPlus}
+            onChange={(v) => setPlus(v, v)}
           />
         </Card>
       ) : null}
