@@ -23,12 +23,16 @@ export type Settings = {
   /** 職場向け：目立たない動きだけにする */
   quietMode: boolean;
   voice: boolean;
-  /** 声：himari=録音したひまりの声（標準） device=端末の読み上げ */
+  /** 声：device=端末の読み上げ（標準、O-ren を優先） himari など=録音した声 */
   voicePack: VoicePackId;
-  /** 姿勢キープ：うつむきが何分続いたら知らせるか（1〜30） */
+  /** 標準の声を O-ren（端末の声）に変えたあとの設定か */
+  voiceDefaultV2?: boolean;
   /** 初回チュートリアル（実際に1つ動く）を終えたか */
   tutorialDone?: boolean;
-  postureHoldMin: number;
+  /** 姿勢キープ：うつむきが何分続いたら知らせるか（旧設定） */
+  postureHoldMin?: number;
+  /** 姿勢キープ：うつむきが何秒続いたら知らせるか（30秒〜30分） */
+  postureHoldSec?: number;
   /** 姿勢キープで流す環境音（'off' はこの画面を開いている間だけ見守る） */
   postureSound: string;
   postureVolume: number;
@@ -131,8 +135,9 @@ export const DEFAULT_SETTINGS: Settings = {
   allowStanding: true,
   quietMode: false,
   voice: true,
-  voicePack: 'himari',
-  postureHoldMin: 3,
+  voicePack: 'device',
+  voiceDefaultV2: true,
+  postureHoldSec: 60,
   postureSound: 'rain',
   postureVolume: 0.4,
   voiceRate: 1.0,

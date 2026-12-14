@@ -77,7 +77,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...EMPTY,
           ...saved,
           focus: Array.isArray(saved.focus) ? saved.focus : [],
-          settings: { ...DEFAULT_SETTINGS, ...saved.settings, reminders: { ...DEFAULT_SETTINGS.reminders, ...saved.settings?.reminders } },
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...saved.settings,
+            reminders: { ...DEFAULT_SETTINGS.reminders, ...saved.settings?.reminders },
+            // 標準の声を O-ren に変えた版へ一度だけ移す（それ以降に選んだ声はそのまま）
+            ...(saved.settings && !saved.settings.voiceDefaultV2 ? { voicePack: 'device' as const, voiceDefaultV2: true } : {}),
+          },
         });
       })
       .catch(() => {})

@@ -18,8 +18,7 @@ import type { SfxTheme } from '@/lib/types';
 
 import { japaneseVoices, say, setPreferredVoice, setVoicePack, type VoiceOption } from '@/lib/voice';
 import { effectivePack, VOICE_CREDITS, VOICE_PACKS } from '@/lib/voice-packs';
-import { AREA_LABEL, DEFAULT_NUDGES, fmtHour, type Area, type NudgeKind, type NudgeSettings } from '@/lib/types';
-import { NUDGE_LABEL } from '@/lib/nudges';
+import { AREA_LABEL, DEFAULT_NUDGES, fmtHour, type Area, type NudgeSettings } from '@/lib/types';
 
 const SFX_THEMES: [SfxTheme, string][] = [
   ['soft', 'やわらか'],
@@ -156,10 +155,19 @@ export default function SettingsScreen() {
         </View>
         <Label>声</Label>
         <View style={s.chips}>
+          <Chip
+            label="O-ren（標準）"
+            selected={pack === 'device'}
+            onPress={() => {
+              updateSettings({ voicePack: 'device' });
+              setVoicePack('device');
+              say('この声でガイドします。', st.voiceRate);
+            }}
+          />
           {VOICE_PACKS.map((p) => (
             <Chip
               key={p.id}
-              label={p.plus && !data.plus ? `🔒 ${p.name}` : p.id === 'himari' ? 'ひまり（標準）' : p.name}
+              label={p.plus && !data.plus ? `🔒 ${p.name}` : p.name}
               selected={pack === p.id}
               onPress={() => {
                 if (p.plus && !data.plus) return router.push('/plus');
@@ -169,15 +177,6 @@ export default function SettingsScreen() {
               }}
             />
           ))}
-          <Chip
-            label="端末の声"
-            selected={pack === 'device'}
-            onPress={() => {
-              updateSettings({ voicePack: 'device' });
-              setVoicePack('device');
-              say('この声でガイドします。', st.voiceRate);
-            }}
-          />
         </View>
         {pack !== 'device' ? (
           <Text style={s.note}>
@@ -209,7 +208,7 @@ export default function SettingsScreen() {
               />
             ))}
           </View>
-          <Text style={s.note}>「自動」は、端末に入っている中でいちばん自然な声を使います。</Text>
+          <Text style={s.note}>「自動」は O-ren を使います（入っていなければ、いちばん自然な声）。O-ren（拡張）を入れると、さらになめらかになります。</Text>
           </>
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -254,35 +253,6 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <Row
-          title={data.plus ? '気づきリマインダー' : `気づきリマインダー${PLUS_TAG}`}
-          sub="仕事中、目・食いしばり・姿勢をそっと知らせます"
-          value={!!data.plus && nz.enabled}
-          onChange={async (v) => {
-            if (!data.plus) return router.push('/plus');
-            if (v) await ensurePermission().catch(() => false);
-            setN({ enabled: v });
-          }}
-        />
-        {data.plus && nz.enabled ? (
-          <>
-            <Label>知らせる内容</Label>
-            <View style={s.chips}>
-              {(Object.keys(NUDGE_LABEL) as NudgeKind[]).map((k) => (
-                <Chip
-                  key={k}
-                  label={NUDGE_LABEL[k].title}
-                  selected={nz.kinds.includes(k)}
-                  onPress={() => setN({ kinds: nz.kinds.includes(k) ? nz.kinds.filter((x) => x !== k) : [...nz.kinds, k] })}
-                />
-              ))}
-            </View>
-            <Text style={s.note}>{nz.kinds.map((k) => `${NUDGE_LABEL[k].title}：${NUDGE_LABEL[k].sub}`).join('\n') || '1つ以上選んでください'}</Text>
-            <Label>間隔</Label>
-            <IntervalField value={nz.intervalMin} min={15} max={120} presets={[20, 30, 45, 60]} onChange={(m) => setN({ intervalMin: m })} />
-            <Text style={s.note}>「仕事中にお知らせ」の曜日・時間帯の中で鳴ります。目の休憩の通知をタップすると、目の休憩ガイドが始まります。</Text>
-          </>
-        ) : null}
         <Row
           title={data.plus ? '終業ルーティンのお知らせ' : `終業ルーティンのお知らせ${PLUS_TAG}`}
           sub={`${fmtHour(r.endHour)}に、3分のしめくくりガイドを知らせます`}

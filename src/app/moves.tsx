@@ -34,7 +34,7 @@ export default function Moves() {
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ fontSize: 16, fontWeight: '700', color: T.text }}>
                       {m.name}
-                      {m.plus ? <Text style={{ fontSize: 12, color: T.accent }}>{data.plus ? '  Plus' : '  🔒 Plus'}</Text> : null}
+                      {m.plus && !data.plus ? <Text style={{ fontSize: 12, color: T.sub }}>  🔒</Text> : null}
                     </Text>
                     <Text style={s.note}>
                       {m.sided ? `左右${m.seconds}秒ずつ` : `${m.seconds}秒`}

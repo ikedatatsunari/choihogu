@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { breakEnd, busyRange, workEnd } from './focus';
 import { buildNudges } from './nudges';
 import { buildReminders, MAX_PENDING } from './reminders';
-import type { AppData, FocusBlock } from './types';
+import { DEFAULT_NUDGES, type AppData, type FocusBlock } from './types';
 
 const FOCUS_IDS = ['focus-work-end', 'focus-break-end'];
 
@@ -43,7 +43,8 @@ export async function rescheduleReminders(data: AppData) {
     }
     const busy = busyRange(data.focus, Date.now());
     // Plus の気づきリマインダー・終業ルーティンを先に確保し、残りの枠をいつものリマインドに使う（iOS の予約上限 64 件）
-    const nudges = data.plus ? buildNudges(data.settings, new Date(), busy) : [];
+    // 気づきリマインダーは廃止（終業ルーティンのお知らせだけ残す）
+    const nudges = data.plus ? buildNudges({ ...data.settings, nudges: { ...DEFAULT_NUDGES, ...data.settings.nudges, enabled: false } }, new Date(), busy) : [];
     for (const n of nudges) {
       await Notifications.scheduleNotificationAsync({
         content: { title: n.title, body: n.body, data: n.route === 'guide-eyes' ? { route: 'guide', kind: 'eyes' } : n.route === 'guide-shutdown' ? { route: 'guide', kind: 'shutdown' } : {} },

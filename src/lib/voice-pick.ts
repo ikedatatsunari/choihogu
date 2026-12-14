@@ -10,10 +10,16 @@ export function voiceScore(v: VoiceLike): number {
   return 1;
 }
 
+/** 標準の声 O-ren か */
+export function isOren(v: VoiceLike): boolean {
+  return /o-?ren/i.test(v.name) || /o-?ren/i.test(v.identifier);
+}
+
+/** 自動で使う声。O-ren があれば最優先（その中で高品質順）、なければいちばん自然な声 */
 export function pickBestVoice(list: VoiceLike[]): VoiceLike | undefined {
   return list
     .filter((v) => voiceScore(v) > 0)
-    .sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name))[0];
+    .sort((a, b) => Number(isOren(b)) - Number(isOren(a)) || voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name))[0];
 }
 
 export function qualityLabel(v: VoiceLike | undefined): string {

@@ -1,3 +1,4 @@
+import { SilverBadge } from '@/components/HomeTiles';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -5,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, ScrollView, Text, View } from 'react-native';
 
 import { headphoneMotionAuthorization, headphoneMotionAvailable, startHeadphoneMotion } from '../../modules/headphone-motion';
-import { IntervalField } from '@/components/ReminderWindow';
+import { Picker } from '@react-native-picker/picker';
 import { Button, Card, Chip, Label, s } from '@/components/ui';
 import { AMBIENTS, setAmbientVolume, setBackgroundAudio, startAmbient, stopAmbient, type AmbientId } from '@/lib/ambient';
 import { ensurePermission, notifyNow } from '@/lib/notifications';
@@ -27,10 +28,18 @@ const LABEL: Record<PostureState, string> = {
 
 const VOLUMES = [0.15, 0.25, 0.4, 0.6, 0.8];
 
+/** 30秒・1分〜30分 */
+const HOLD_OPTIONS = [30, ...Array.from({ length: 30 }, (_, i) => (i + 1) * 60)];
+
+function fmtHold(sec: number): string {
+  return sec < 60 ? `${sec}秒` : `${Math.round(sec / 60)}分`;
+}
+
 export default function PostureScreen() {
   const { data, updateSettings } = useStore();
   const st = data.settings;
-  const holdMin = Math.max(1, Math.min(30, st.postureHoldMin ?? 3));
+  const holdSec = Math.max(30, Math.min(1800, st.postureHoldSec ?? (st.postureHoldMin ? st.postureHoldMin * 60 : 60)));
+  const holdLabel = fmtHold(holdSec);
   const sound = st.postureSound ?? 'rain';
   const volume = st.postureVolume ?? 0.4;
   const [running, setRunning] = useState(false);
@@ -87,7 +96,7 @@ export default function PostureScreen() {
     if (AppState.currentState === 'active') {
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
     } else {
-      notifyNow('姿勢をチェック', `うつむきが${cur.postureHoldMin ?? 3}分続いています。顔を上げて、肩の力を抜きましょう`, { route: 'posture' });
+      notifyNow('姿勢をチェック', `うつむきが${fmtHold(cur.postureHoldSec ?? 60)}続いています。顔を上げて、肩の力を抜きましょう`, { route: 'posture' });
     }
   };
 
@@ -97,7 +106,6 @@ export default function PostureScreen() {
     if (!headphoneMotionAvailable()) return setError('この iPhone では使えません（iOS 14 以降と、対応する AirPods が必要です）。');
     if (headphoneMotionAuthorization() === 2) return setError('「モーションとフィットネス」へのアクセスがオフになっています。設定アプリから許可してください。');
     if (sound !== 'off') await ensurePermission().catch(() => false);
-    const holdSec = holdMin * 60;
     const w = createPostureWatch({ ...DEFAULT_POSTURE, holdSec, cooldownSec: holdSec });
     lastSample.current = Date.now();
     let n = 0;
@@ -128,7 +136,7 @@ export default function PostureScreen() {
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
         <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
-          <Text style={{ fontSize: 44 }}>🎧</Text>
+          <SilverBadge name="posture" size={64} />
           <Text style={[s.h2, { textAlign: 'center' }]}>姿勢キープモード（Plus）</Text>
           <Text style={[s.body, { textAlign: 'center' }]}>
             AirPods を着けて仕事をするだけ。うつむき姿勢が続いたら、声と通知でそっとお知らせします。ほかのアプリを使っていても、環境音を流しながら見守ります。
@@ -144,11 +152,11 @@ export default function PostureScreen() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
-        <Text style={{ fontSize: 44 }}>🎧</Text>
+        <SilverBadge name="posture" size={64} />
         {running ? (
           <>
             <Text style={{ fontSize: 22, fontWeight: '900', color }}>{stale ? 'AirPods の動きを待っています' : state ? LABEL[state] : ''}</Text>
-            <Text style={s.note}>{`お知らせした回数：${count}回・${holdMin}分続いたらお知らせ`}</Text>
+            <Text style={s.note}>{`お知らせした回数：${count}回・${holdLabel}続いたらお知らせ`}</Text>
             {sound !== 'off' ? <Text style={[s.note, { textAlign: 'center' }]}>ほかのアプリに切りかえても、見守りを続けます</Text> : null}
             <Button
               kind="secondary"
@@ -173,15 +181,17 @@ export default function PostureScreen() {
       </Card>
 
       <Card>
-        <Label>うつむきが何分続いたら知らせるか</Label>
-        <IntervalField
-          value={holdMin}
-          min={1}
-          max={30}
-          presets={[1, 3, 5, 10, 15, 30]}
-          suffix=""
-          onChange={(m) => !running && updateSettings({ postureHoldMin: m })}
-        />
+        <Label>うつむきが続いたら知らせるまでの時間</Label>
+        <Picker
+          selectedValue={holdSec}
+          enabled={!running}
+          onValueChange={(v) => updateSettings({ postureHoldSec: Number(v) })}
+          itemStyle={{ fontSize: 20, color: T.text }}
+          style={{ height: Platform.OS === 'ios' ? 160 : undefined }}>
+          {HOLD_OPTIONS.map((sec) => (
+            <Picker.Item key={sec} label={fmtHold(sec)} value={sec} />
+          ))}
+        </Picker>
         {running ? <Text style={s.note}>変えるときは、いったん「やめる」を押してください</Text> : null}
       </Card>
 

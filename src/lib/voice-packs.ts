@@ -15,10 +15,10 @@ export const VOICE_CREDITS = VOICE_PACKS.map((p) => p.credit).join('、');
 
 /** 実際に使う声。Plus の声は Plus でなければひまりに戻す */
 export function effectivePack(id: VoicePackId | undefined, plus: boolean): VoicePackId {
-  const v = id ?? 'himari';
+  const v = id ?? 'device';
   if (v === 'device') return v;
   const p = VOICE_PACKS.find((x) => x.id === v);
-  if (!p || (p.plus && !plus)) return 'himari';
+  if (!p || (p.plus && !plus)) return 'device';
   return v;
 }
 

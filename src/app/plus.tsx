@@ -38,7 +38,7 @@ function PlusComingSoon() {
 
       <Card style={{ gap: 6 }}>
         <Text style={s.note}>これまでどおり無料で使えるもの</Text>
-        <Text style={s.body}>1分・3分・5分のおすすめ、ひまりの声の音声ガイド、効果音の合図、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
+        <Text style={s.body}>1分・3分・5分のおすすめ、O-ren・ひまりの声の音声ガイド、効果音の合図、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
       </Card>
       <Button kind="secondary" title="とじる" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
     </ScrollView>
@@ -69,7 +69,7 @@ function PlusShopScreen() {
 
       <Card style={{ gap: 6 }}>
         <Text style={s.note}>これまでどおり無料で使えるもの</Text>
-        <Text style={s.body}>1分・3分・5分のおすすめ、ひまりの声の音声ガイド、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
+        <Text style={s.body}>1分・3分・5分のおすすめ、O-ren・ひまりの声の音声ガイド、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
       </Card>
 
       {owned ? (

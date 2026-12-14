@@ -76,7 +76,7 @@ export function idleMs(): number {
   return speaking ? 0 : Date.now() - idleSince;
 }
 
-let pack: VoicePackId = 'himari';
+let pack: VoicePackId = 'device';
 
 /** 設定の「声」：録音したひまりの声か、端末の読み上げか */
 export function setVoicePack(p: VoicePackId) {

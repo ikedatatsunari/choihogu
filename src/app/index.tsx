@@ -10,7 +10,8 @@ import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
 import { buildRoutine, daySeed, SLOT_INFO, slotOf } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/lib/stats';
-import { PLUS_OPEN, PLUS_TAG } from '@/lib/plus';
+import { PLUS_TAG } from '@/lib/plus';
+import { DeepTile, SilverTile } from '@/components/HomeTiles';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -98,61 +99,46 @@ export default function Home() {
         {settings.quietMode ? <Text style={[s.note, { textAlign: 'center' }]}>こっそりモード：座ったまま目立たない動きだけ</Text> : null}
       </Card>
 
-      <Pressable onPress={() => router.push(data.plus ? '/courses' : '/plus')} accessibilityRole="button">
-        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>{data.plus ? '目的別コース' : `目的別コース${PLUS_TAG}`}</Text>
-            <Text style={s.note}>{courseLine}</Text>
-          </View>
-          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
-        </Card>
-      </Pressable>
+      <SilverTile
+        icon="course"
+        title={data.plus ? '目的別コース' : `目的別コース${PLUS_TAG}`}
+        note={courseLine}
+        onPress={() => router.push(data.plus ? '/courses' : '/plus')}
+      />
 
-      <Pressable onPress={() => router.push(data.plus ? '/custom' : '/plus')}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>{data.plus ? 'マイメニュー' : 'ちょいほぐ Plus'}</Text>
-            <Text style={s.note}>
-              {data.plus
-                ? `${(data.customs ?? []).length}件のメニュー・好きな動きを好きな順に`
-                : PLUS_OPEN ? 'マイメニュー・10分メニュー・気づきリマインダーなど。買い切りでずっと使えます' : 'ただいま制作中。マイメニュー・10分メニュー・気づきリマインダーなどを準備しています'}
-            </Text>
-          </View>
-          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
-        </Card>
-      </Pressable>
+      <SilverTile
+        icon="menu"
+        title={data.plus ? 'マイメニュー' : `マイメニュー${PLUS_TAG}`}
+        note={data.plus ? `${(data.customs ?? []).length}件のメニュー・好きな動きを好きな順に` : '好きな動きを好きな順に並べて、自分だけのメニューに'}
+        onPress={() => router.push(data.plus ? '/custom' : '/plus')}
+      />
 
-      <Pressable onPress={() => router.push('/posture')} accessibilityRole="button">
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ fontSize: 30 }}>🎧</Text>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>{data.plus ? '姿勢キープモード' : `姿勢キープモード${PLUS_TAG}`}</Text>
-            <Text style={s.note}>AirPods を着けて仕事をするだけ。うつむきが続いたら、ほかのアプリを使っていても声と通知でお知らせ</Text>
-          </View>
-          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 15, fontWeight: '800' }}>{data.plus ? 'はじめる ›' : '見る ›'}</Text>
-        </Card>
-      </Pressable>
+      <SilverTile
+        icon="posture"
+        title={data.plus ? '姿勢キープモード' : `姿勢キープモード${PLUS_TAG}`}
+        note="AirPods を着けて仕事をするだけ。うつむきが続いたら、ほかのアプリを使っていても声と通知でお知らせ"
+        right={data.plus ? 'はじめる ›' : '見る ›'}
+        onPress={() => router.push('/posture')}
+      />
 
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {(['breath', 'eyes'] as const).map((k) => (
-          <Pressable key={k} style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push({ pathname: '/guide', params: { kind: k } })}>
-            <Card style={{ gap: 4, minHeight: 112 }}>
-              <Text style={s.h2}>{GUIDE_INFO[k].title}</Text>
-              <Text style={s.note}>{k === 'breath' ? '会議の前に。声に合わせて吸う・吐く' : '画面から目を離す1分'}</Text>
-            </Card>
-          </Pressable>
+          <DeepTile
+            key={k}
+            kind={k}
+            title={GUIDE_INFO[k].title}
+            note={k === 'breath' ? '会議の前に。声に合わせて吸う・吐く' : '画面から目を離す1分'}
+            onPress={() => router.push({ pathname: '/guide', params: { kind: k } })}
+          />
         ))}
       </View>
 
-      <Pressable accessibilityRole="button" onPress={() => router.push(data.plus ? { pathname: '/guide', params: { kind: 'shutdown' } } : '/plus')}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.h2}>{data.plus ? '終業ルーティン' : `終業ルーティン${PLUS_TAG}`}</Text>
-            <Text style={s.note}>3分で今日をしめくくる。ふり返り・呼吸・肩ほぐし</Text>
-          </View>
-          <Text style={{ color: data.plus ? T.accent : T.warm, fontSize: 22 }}>›</Text>
-        </Card>
-      </Pressable>
+      <SilverTile
+        icon="shutdown"
+        title={data.plus ? '終業ルーティン' : `終業ルーティン${PLUS_TAG}`}
+        note="3分で今日をしめくくる。ふり返り・呼吸・肩ほぐし"
+        onPress={() => router.push(data.plus ? { pathname: '/guide', params: { kind: 'shutdown' } } : '/plus')}
+      />
 
       <Pressable onPress={() => router.push('/moves')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
