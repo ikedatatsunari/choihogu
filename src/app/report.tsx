@@ -5,18 +5,20 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Card, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
 import { monthReport } from '@/lib/stats';
+import { fmtDuration, postureMonth, rateDiff } from '@/lib/posture-stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
-function Bars({ values, labels, highlight }: { values: number[]; labels: string[]; highlight?: boolean }) {
-  const max = Math.max(1, ...values);
+function Bars({ values: raw, labels, highlight, max: fixedMax }: { values: (number | null)[]; labels: string[]; highlight?: boolean; max?: number }) {
+  const values = raw.map((v) => v ?? 0);
+  const max = fixedMax ?? Math.max(1, ...values);
   const top = values.indexOf(Math.max(...values));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 110, gap: 8 }}>
       {values.map((v, i) => (
         <View key={labels[i]} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-          <Text style={{ fontSize: 12, color: T.sub, fontWeight: '700' }}>{v}</Text>
-          <View style={{ width: '100%', height: Math.max(4, (v / max) * 72), borderRadius: 6, backgroundColor: highlight && i === top && v > 0 ? T.warm : '#9FD3C3' }} />
+          <Text style={{ fontSize: 12, color: T.sub, fontWeight: '700' }}>{raw[i] === null ? '–' : v}</Text>
+          <View style={{ width: '100%', opacity: raw[i] === null ? 0.35 : 1, height: Math.max(4, (v / max) * 72), borderRadius: 6, backgroundColor: highlight && i === top && v > 0 ? T.warm : '#9FD3C3' }} />
           <Text style={{ fontSize: 11, color: T.sub }}>{labels[i]}</Text>
         </View>
       ))}
@@ -40,6 +42,11 @@ export default function Report() {
   const topSlot = r.count ? slotLabels[r.bySlot.indexOf(Math.max(...r.bySlot))] : null;
   const rated = r.feel.good + r.feel.ok + r.feel.meh;
   const diff = r.count - prev.count;
+  const pm = postureMonth(data.posture ?? [], y, m);
+  const pmPrev = postureMonth(data.posture ?? [], m === 0 ? y - 1 : y, (m + 11) % 12);
+  const pDiff = rateDiff(pm, pmPrev);
+  const firstWeek = pm.weeks.find((w) => w.rate !== null);
+  const lastWeek = [...pm.weeks].reverse().find((w) => w.rate !== null);
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -73,6 +80,46 @@ export default function Report() {
             ? 'この月の記録はまだありません。1分からどうぞ。'
             : `${r.count}回ほぐしました（${diff > 0 ? `先月より${diff}回多め` : diff < 0 ? `先月より${-diff}回少なめ` : '先月と同じ'}）。${topSlot ? `よくほぐすのは${topSlot}の時間帯です。` : ''}${rated ? `終わった後「すっきり」が${Math.round((r.feel.good / rated) * 100)}%でした。` : ''}`}
         </Text>
+      </Card>
+
+      <Card style={{ gap: 10 }}>
+        <Text style={s.label}>姿勢キープ</Text>
+        {pm.count === 0 ? (
+          <Text style={s.note}>この月の記録はまだありません。姿勢キープモードを使うと、いい姿勢だった時間の割合がここにたまります。</Text>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+              <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }}>{`${pm.rate}%`}</Text>
+              <View style={{ paddingBottom: 8, gap: 2 }}>
+                <Text style={s.note}>キープ率（いい姿勢だった時間の割合）</Text>
+                {pDiff !== null ? (
+                  <Text style={{ fontSize: 14, fontWeight: '800', color: pDiff > 0 ? T.accent : pDiff < 0 ? T.warm : T.sub }}>
+                    {pDiff > 0 ? `先月より +${pDiff}ポイント` : pDiff < 0 ? `先月より ${pDiff}ポイント` : '先月と同じ'}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              {[
+                [fmtDuration(pm.sec), '見守った時間'],
+                [`${pm.days}日`, '使った日'],
+                [pm.alertsPerHour === null ? '–' : `${pm.alertsPerHour}回`, '1時間あたりのお知らせ'],
+              ].map(([v, l]) => (
+                <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: T.text }}>{v}</Text>
+                  <Text style={[s.note, { textAlign: 'center' }]}>{l}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={s.note}>週ごとのキープ率（%）</Text>
+            <Bars max={100} values={pm.weeks.map((w) => w.rate)} labels={pm.weeks.map((_, i) => `${i * 7 + 1}日〜`)} />
+            {firstWeek && lastWeek && firstWeek !== lastWeek ? (
+              <Text style={s.body}>
+                {`月のはじめの週は${firstWeek.rate}%、最近の週は${lastWeek.rate}%${(lastWeek.rate ?? 0) > (firstWeek.rate ?? 0) ? '。いい流れです。' : '。'}`}
+              </Text>
+            ) : null}
+          </>
+        )}
       </Card>
 
       <Card>

@@ -16,6 +16,7 @@ import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { say } from '@/lib/voice';
 import { POSTURE_LINES } from '@/lib/voice-lines';
+import { fmtDuration, MIN_POSTURE_SEC, postureRecent } from '@/lib/posture-stats';
 
 const KEEP = 'posture';
 
@@ -36,7 +37,7 @@ function fmtHold(sec: number): string {
 }
 
 export default function PostureScreen() {
-  const { data, updateSettings } = useStore();
+  const { data, updateSettings, addPostureLog } = useStore();
   const st = data.settings;
   const holdSec = Math.max(30, Math.min(1800, st.postureHoldSec ?? (st.postureHoldMin ? st.postureHoldMin * 60 : 60)));
   const holdLabel = fmtHold(holdSec);
@@ -52,8 +53,22 @@ export default function PostureScreen() {
   const stopRef = useRef<(() => void) | null>(null);
   const settingsRef = useRef(st);
   settingsRef.current = st;
+  // 今回の見守りの記録（姿勢ごとの秒数・お知らせ回数）
+  const acc = useRef<{ at: string; sec: number; okSec: number; alerts: number; last: number } | null>(null);
+  const addLogRef = useRef(addPostureLog);
+  addLogRef.current = addPostureLog;
+  const [result, setResult] = useState<{ sec: number; rate: number } | null>(null);
+  const flush = () => {
+    const a = acc.current;
+    acc.current = null;
+    if (!a) return;
+    addLogRef.current({ at: a.at, sec: Math.round(a.sec), okSec: Math.round(a.okSec), alerts: a.alerts });
+    if (a.sec >= MIN_POSTURE_SEC) setResult({ sec: a.sec, rate: Math.round((a.okSec / a.sec) * 100) });
+  };
+  const recent = postureRecent(data.posture ?? [], new Date());
 
   const stop = () => {
+    flush();
     stopRef.current?.();
     stopRef.current = null;
     setRunning(false);
@@ -66,6 +81,7 @@ export default function PostureScreen() {
   useEffect(() => {
     const sfxId = preloadSfx();
     return () => {
+      flush();
       stopRef.current?.();
       stopAmbient();
       setBackgroundAudio(false);
@@ -113,6 +129,18 @@ export default function PostureScreen() {
       lastSample.current = Date.now();
       const next = w.feed(pitch, t);
       setState(next);
+      const a = acc.current;
+      if (a) {
+        const now = Date.now();
+        // 値が途切れた間は数えない（最大2秒ぶん）
+        const dt = Math.min(2, Math.max(0, (now - a.last) / 1000));
+        a.last = now;
+        if (next !== 'calibrating') {
+          a.sec += dt;
+          if (next === 'ok') a.okSec += dt;
+        }
+        if (next === 'alert') a.alerts += 1;
+      }
       if (next === 'alert') {
         setCount((c) => c + 1);
         alert(n++);
@@ -120,6 +148,8 @@ export default function PostureScreen() {
     });
     if (!off) return setError('AirPods の動きを読み取れませんでした。AirPods を耳に着けて、iPhone につながっているか確かめてください。');
     stopRef.current = off;
+    acc.current = { at: new Date().toISOString(), sec: 0, okSec: 0, alerts: 0, last: Date.now() };
+    setResult(null);
     setRunning(true);
     setCount(0);
     setState('calibrating');
@@ -176,9 +206,33 @@ export default function PostureScreen() {
             <Button big title="姿勢キープをはじめる" onPress={begin} />
           </>
         )}
+        {!running && result ? (
+          <Text style={[s.note, { textAlign: 'center' }]}>{`前回：${fmtDuration(result.sec)}・キープ率 ${result.rate}%`}</Text>
+        ) : null}
         {error ? <Text style={[s.body, { color: T.danger, textAlign: 'center' }]}>{error}</Text> : null}
         {error.includes('設定アプリ') ? <Button kind="secondary" title="設定アプリを開く" onPress={() => Linking.openSettings()} /> : null}
       </Card>
+
+      {recent.week.count > 0 ? (
+        <Card style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row' }}>
+            {[
+              ['今日', recent.today],
+              ['この7日', recent.week],
+            ].map(([l, x]) => {
+              const v = x as typeof recent.today;
+              return (
+                <View key={l as string} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                  <Text style={s.note}>{`${l}のキープ率`}</Text>
+                  <Text style={{ fontSize: 28, fontWeight: '900', color: T.text }}>{v.rate === null ? '–' : `${v.rate}%`}</Text>
+                  <Text style={s.note}>{v.sec ? `${fmtDuration(v.sec)}・お知らせ${v.alerts}回` : 'まだ記録なし'}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <Button kind="ghost" title="月間レポートで見る" onPress={() => router.push('/report')} />
+        </Card>
+      ) : null}
 
       <Card>
         <Label>うつむきが続いたら知らせるまでの時間</Label>
@@ -238,7 +292,7 @@ export default function PostureScreen() {
 
       <Card>
         <Text style={s.note}>
-          ・知らせたあとは、また同じ時間うつむきが続いたときにお知らせします{'\n'}・頭の向きはその場の合図に使うだけで、記録や送信はしません{'\n'}・対応：AirPods Pro / AirPods（第3世代以降）/ AirPods Max など
+          ・知らせたあとは、また同じ時間うつむきが続いたときにお知らせします{'\n'}・頭の向きのデータは保存も送信もしません。いい姿勢だった時間とお知らせの回数だけを、この iPhone の中に記録します{'\n'}・対応：AirPods Pro / AirPods（第3世代以降）/ AirPods Max など
         </Text>
       </Card>
     </ScrollView>

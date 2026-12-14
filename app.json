@@ -37,6 +37,19 @@
           "groupIdentifier": "group.jp.choihogu.app",
           "widgets": [
             {
+              "name": "PostureWidget",
+              "displayName": "姿勢キープ",
+              "description": "今日の姿勢キープ率（いい姿勢だった時間の割合）を表示。タップで姿勢キープモードを開きます",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ]
+              }
+            },
+            {
               "name": "HoguWidget",
               "displayName": "今週のほぐし",
               "description": "今週ほぐした回数と目標を、ホーム画面やロック画面に表示。タップで1分ほぐしを始めます",

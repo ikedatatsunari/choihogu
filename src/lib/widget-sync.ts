@@ -1,4 +1,6 @@
 import HoguWidget, { type HoguWidgetProps } from '../widgets/HoguWidget';
+import PostureWidget, { type PostureWidgetProps } from '../widgets/PostureWidget';
+import { postureRecent } from './posture-stats';
 import { encouragement, sessionsInWeek, weekDots } from './stats';
 import type { AppData } from './types';
 
@@ -16,4 +18,15 @@ export function syncWidget(data: AppData) {
     return { date: i === 0 ? now : day, props: widgetPropsFor(data, day) };
   });
   HoguWidget.updateTimeline(entries);
+  // 姿勢キープ：今と、明日0時（「今日」が空になる）の2つ
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  PostureWidget.updateTimeline([
+    { date: now, props: postureWidgetProps(data, now) },
+    { date: tomorrow, props: postureWidgetProps(data, tomorrow) },
+  ]);
+}
+
+export function postureWidgetProps(data: AppData, on: Date): PostureWidgetProps {
+  const r = postureRecent(data.posture ?? [], on);
+  return { plus: !!data.plus, todayRate: r.today.rate ?? -1, todayMin: Math.round(r.today.sec / 60), weekRate: r.week.rate ?? -1 };
 }

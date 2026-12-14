@@ -1,3 +1,4 @@
+import type { PostureLog } from './posture-stats';
 export type Area = 'neck' | 'shoulder' | 'back' | 'waist' | 'legs' | 'eyes';
 
 export const AREA_LABEL: Record<Area, string> = {
@@ -126,6 +127,8 @@ export type AppData = {
   course?: CourseProgress;
   /** 集中タイマーの履歴（新しいものが末尾） */
   focus: FocusBlock[];
+  /** 姿勢キープモードの記録（新しいものが末尾） */
+  posture?: PostureLog[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {

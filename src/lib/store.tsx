@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 
 import { MAX_FOCUS_LOG } from './focus';
+import { MAX_POSTURE_LOG, MIN_POSTURE_SEC, type PostureLog } from './posture-stats';
 import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
 import { completeDay, getCourse } from './courses';
 import { normalizeCustom } from './plus';
@@ -24,6 +25,7 @@ type Store = {
   data: AppData;
   updateSettings: (patch: Partial<Settings>) => void;
   addSession: (s: Omit<Session, 'id'>) => string;
+  addPostureLog: (l: PostureLog) => void;
   rateSession: (id: string, feel: Feel) => void;
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
@@ -117,6 +119,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return id;
   }, []);
 
+  const addPostureLog = useCallback((l: PostureLog) => {
+    if (l.sec < MIN_POSTURE_SEC) return;
+    setData((d) => ({ ...d, posture: [...(d.posture ?? []), l].slice(-MAX_POSTURE_LOG) }));
+  }, []);
+
   const rateSession = useCallback((id: string, feel: Feel) => {
     setData((d) => ({ ...d, sessions: d.sessions.map((x) => (x.id === id ? { ...x, feel } : x)) }));
   }, []);
@@ -185,8 +192,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
-    [ready, data, updateSettings, addSession, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
+    () => ({ ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
+    [ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
