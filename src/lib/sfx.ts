@@ -88,6 +88,15 @@ export function chime(name: Sfx) {
   if (!enabled) return;
   const p = player(name);
   if (!p) return;
+  // 合図どうしは重ねない（鳴っている別の合図は止めてから鳴らす）
+  for (const [k, other] of Object.entries(players)) {
+    if (k === name || !other) continue;
+    try {
+      if (other.playing) other.pause();
+    } catch {
+      // noop
+    }
+  }
   try {
     p.seekTo(0).catch(() => {});
     p.play();

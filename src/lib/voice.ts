@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { forSpeech, splitLines } from './voice-lines';
 import type { VoicePackId } from './types';
-import { VOICE_PACKS } from './voice-packs';
+import { clipsOf } from './voice-packs';
 import { displayName, pickBestVoice, voiceScore, type VoiceLike } from './voice-pick';
 
 export { forSpeech };
@@ -87,7 +87,7 @@ type Clip = { s: number; ms: number };
 
 /** 文をすべて録音でまかなえるときだけ、その録音を返す（一部だけ録音だと声が混ざるので使わない） */
 function clipsFor(text: string): Clip[] | null {
-  const clips = VOICE_PACKS.find((p) => p.id === pack)?.clips;
+  const clips = clipsOf(pack);
   if (!clips) return null;
   const out: Clip[] = [];
   for (const l of splitLines(text)) {

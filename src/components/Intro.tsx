@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 
@@ -98,8 +98,6 @@ export function IntroOverlay({ onEnd, onShown, still, bare }: { onEnd: () => voi
   const appear = useRef(new Animated.Value(still && !bare ? 1 : 0)).current;
   const pop = useRef(new Animated.Value(0)).current;
   const ended = useRef(false);
-  const goAt = useRef<number | null>(null);
-  const clock = useCallback(() => (goAt.current === null ? 0 : (Date.now() - goAt.current) / 1000), []);
   const [run, setRun] = useState(false);
 
   const finish = () => {
@@ -113,7 +111,6 @@ export function IntroOverlay({ onEnd, onShown, still, bare }: { onEnd: () => voi
     let end: ReturnType<typeof setTimeout> | undefined;
     const task = setTimeout(() => {
       // 下の画面の描画が終わってから動き出す
-      goAt.current = Date.now();
       setRun(true);
       Animated.timing(appear, { toValue: 1, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
       Animated.sequence([
@@ -142,7 +139,7 @@ export function IntroOverlay({ onEnd, onShown, still, bare }: { onEnd: () => voi
             <OfficeScene noSteam />
             <Steam run={run} />
             <View style={{ position: 'absolute', left: 64, top: 52 }}>
-              <Figure moveId="reach-up" size={150} clock={clock} />
+              <Figure moveId="reach-up" size={150} paused={!run} />
             </View>
           </View>
           <Animated.View style={{ alignItems: 'center', opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>

@@ -147,7 +147,7 @@ export const s = StyleSheet.create({
   note: { fontSize: 12, color: T.sub, lineHeight: 18 },
 });
 
-const FEELS = [
+export const FEELS = [
   { v: 3, icon: '😌', label: 'すっきり' },
   { v: 2, icon: '🙂', label: 'ふつう' },
   { v: 1, icon: '😐', label: 'いまいち' },

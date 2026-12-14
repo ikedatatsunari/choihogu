@@ -32,6 +32,8 @@ export type Settings = {
   /** 姿勢キープで流す環境音（'off' はこの画面を開いている間だけ見守る） */
   postureSound: string;
   postureVolume: number;
+  /** 呼吸・目の休憩などで流す音（Plus のみ変更できる。'off' は流さない） */
+  guideSound?: Partial<Record<'breath' | 'eyes' | 'shutdown', string>>;
   /** 読み上げ速度（1.0 が標準） */
   voiceRate: number;
   /** 読み上げの声（未設定なら端末でいちばん自然な声を自動で使う） */

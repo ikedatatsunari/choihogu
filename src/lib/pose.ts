@@ -46,6 +46,7 @@ export function mirror(p: Pose): Pose {
 }
 
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
+  'worklet';
   const out = {} as Record<Joint, Pt>;
   for (const k of Object.keys(a) as Joint[]) {
     out[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t];
@@ -53,13 +54,17 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   return out;
 }
 
-const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
+function ease(t: number): number {
+  'worklet';
+  return 0.5 - Math.cos(Math.PI * t) / 2;
+}
 
 /**
  * 経過秒から現在のポーズを求める（純粋関数）。
  * loop: フレームを順に行き来する / hold: 最後のフレームへ移ってとどまり、呼吸ぶんだけ小さく揺れる
  */
 export function poseAt(frames: Pose[], motion: 'hold' | 'loop', sec: number, period = 4): Pose {
+  'worklet';
   if (frames.length === 1) return frames[0];
   if (motion === 'hold') {
     const into = Math.min(sec / 2, 1);

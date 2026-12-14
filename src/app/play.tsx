@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
+import Reanimated, { FadeIn } from 'react-native-reanimated';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -121,7 +122,12 @@ export default function Play() {
       setIdx(i);
       setRemain(list[i].seconds);
       // 前の動きのあとは少し間をおいてから案内する（間は下のタイマーで読み上げる）
-      if (!list[i].lead) speak(list[i].say);
+      if (list[i].kind === 'work') {
+        // 「ポーン」の合図と「どうぞ」が重ならないよう、合図のあとに読む
+        setTimeout(() => {
+          if (idxRef.current === i && !pausedRef.current) speak(list[i].say);
+        }, 650);
+      } else if (!list[i].lead) speak(list[i].say);
       tap();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,7 +163,7 @@ export default function Play() {
       if (step.kind === 'work') {
         const m = getMove(segs[step.seg]?.moveId ?? '');
         // くり返す動きは、上げる（動き出す）・下げる（戻す）の拍ごとに音で合図
-        if (m?.motion === 'loop' && m.frames.length > 1 && ms < (step.seconds - 0.6) * 1000) {
+        if (m?.motion === 'loop' && m.frames.length > 1 && ms > 1500 && ms < (step.seconds - 3.6) * 1000) {
           const { beat, cue } = loopCue(m.frames, ms / 1000);
           if (beat > 0 && beat !== lastBeat.current) {
             lastBeat.current = beat;
@@ -313,7 +319,6 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 
-  const clock = useCallback(() => (pausedRef.current ? null : elapsedMs() / 1000), []);
 
   if (segs.length === 0) {
     return (
@@ -332,7 +337,7 @@ export default function Play() {
       router.replace('/onboarding');
     };
     return (
-      <View style={[s.screen, { padding: 24, paddingTop: insets.top + 48, alignItems: 'center', gap: 18 }]}>
+      <Reanimated.View entering={FadeIn.duration(500)} style={[s.screen, { padding: 24, paddingTop: insets.top + 48, alignItems: 'center', gap: 18 }]}>
         <Text style={[s.h1, { fontSize: 28 }]}>できました！</Text>
         <Figure moveId="shrug" size={180} />
         <Text style={[s.body, { textAlign: 'center' }]}>
@@ -342,7 +347,7 @@ export default function Play() {
           <Button big title="次へ：できることを見る" onPress={goNext} />
         </View>
         <Coach target={nextRef} visible title="ここをタップ" body="使い方を見たあと、あなたに合わせた設定をします。" onPress={goNext} />
-      </View>
+      </Reanimated.View>
     );
   }
 
@@ -350,6 +355,7 @@ export default function Play() {
     const now = new Date();
     const week = sessionsInWeek(data.sessions, now).length;
     return (
+      <Reanimated.View entering={FadeIn.duration(500)} style={{ flex: 1 }}>
       <ScrollView style={s.screen} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 16 }}>
         <Text style={[s.h1, { fontSize: 28 }]}>おつかれさまでした</Text>
         <Ring value={week} max={settings.weeklyGoal} size={150}>
@@ -371,6 +377,7 @@ export default function Play() {
           <Button kind="ghost" title="もう1分ほぐす" onPress={again} />
         </View>
       </ScrollView>
+      </Reanimated.View>
     );
   }
 
@@ -399,15 +406,21 @@ export default function Play() {
           {isPrep ? 'じゅんび' : 'ほぐし中'}
           {seg?.side ? `・${SIDE_LABEL[seg.side]}` : ''}
         </Text>
-        <Text style={[s.h1, { textAlign: 'center' }]}>{move?.name}</Text>
-        {move && seg ? <Figure key={`${seg.moveId}-${seg.side}`} moveId={move.id} side={seg.side} size={230} clock={clock} /> : null}
+        {move && seg ? (
+          <Reanimated.View key={`${seg.moveId}-${seg.side}-${step?.seg}`} entering={FadeIn.duration(450)} style={{ alignItems: 'center', gap: 8 }}>
+            <Text style={[s.h1, { textAlign: 'center' }]}>{move.name}</Text>
+            <Figure moveId={move.id} side={seg.side} size={230} paused={paused} resetKey={idx} />
+          </Reanimated.View>
+        ) : null}
         <Text
           accessibilityLabel={`${isPrep ? '準備' : '残り'}${remain}秒`}
           maxFontSizeMultiplier={1.2}
           style={{ fontSize: 64, fontWeight: '900', color: isPrep ? T.warm : T.text, fontVariant: ['tabular-nums'] }}>
           {remain}
         </Text>
-        <Text style={[s.note, { textAlign: 'center', fontSize: 14 }]}>{move?.tip}</Text>
+        <Reanimated.Text key={`tip-${step?.seg}`} entering={FadeIn.duration(450).delay(150)} style={[s.note, { textAlign: 'center', fontSize: 14 }]}>
+          {move?.tip}
+        </Reanimated.Text>
       </View>
 
       {tutorial ? (

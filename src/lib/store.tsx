@@ -45,13 +45,21 @@ function sideEffects(data: AppData) {
   setSfxEnabled(data.settings.sfx);
   setSfxTheme(data.settings.sfxTheme);
   setSfxVolume(data.settings.sfxVolume);
-  rescheduleReminders(data).catch(() => {});
-  try {
-    syncWidget(data);
-  } catch {
-    // ウィジェット未対応環境（Web・Expo Go 等）
-  }
+  // 通知の予約・ウィジェット更新は重いので、起動演出が終わるまで待ち、続けて変わったときはまとめて行う
+  if (heavyTimer) clearTimeout(heavyTimer);
+  heavyTimer = setTimeout(() => {
+    heavyTimer = null;
+    rescheduleReminders(data).catch(() => {});
+    try {
+      syncWidget(data);
+    } catch {
+      // ウィジェット未対応環境（Web・Expo Go 等）
+    }
+  }, Math.max(800, LAUNCHED_AT + 5000 - Date.now()));
 }
+
+const LAUNCHED_AT = Date.now();
+let heavyTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(EMPTY);

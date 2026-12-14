@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 
 /** 姿勢キープモードで流す環境音（アプリの外でも見守りを続けるため、音を流し続ける） */
 export const AMBIENTS = [
+  { id: 'alpha', label: 'アルファ波', src: require('../../assets/ambient/11-alpha.m4a') },
   { id: 'rain', label: '雨', src: require('../../assets/ambient/01-rain.m4a') },
   { id: 'waves', label: '波', src: require('../../assets/ambient/02-waves.m4a') },
   { id: 'brook', label: '小川', src: require('../../assets/ambient/03-brook.m4a') },
@@ -52,7 +53,11 @@ export function startAmbient(id: AmbientId, volume: number) {
   }
 }
 
+let fadeTimer: ReturnType<typeof setInterval> | null = null;
+
 export function setAmbientVolume(v: number) {
+  if (fadeTimer) clearInterval(fadeTimer);
+  fadeTimer = null;
   try {
     if (player) player.volume = v;
   } catch {
@@ -60,7 +65,52 @@ export function setAmbientVolume(v: number) {
   }
 }
 
+/** 音量をなめらかに変える（終わったら done） */
+export function fadeAmbient(to: number, ms: number, done?: () => void) {
+  if (fadeTimer) clearInterval(fadeTimer);
+  const p = player;
+  if (!p) return done?.();
+  let from = 0;
+  try {
+    from = p.volume;
+  } catch {
+    // noop
+  }
+  const t0 = Date.now();
+  fadeTimer = setInterval(() => {
+    const k = Math.min(1, (Date.now() - t0) / ms);
+    try {
+      p.volume = from + (to - from) * k;
+    } catch {
+      // noop
+    }
+    if (k >= 1) {
+      if (fadeTimer) clearInterval(fadeTimer);
+      fadeTimer = null;
+      done?.();
+    }
+  }, 50);
+}
+
+export function pauseAmbient() {
+  try {
+    player?.pause();
+  } catch {
+    // noop
+  }
+}
+
+export function resumeAmbient() {
+  try {
+    player?.play();
+  } catch {
+    // noop
+  }
+}
+
 export function stopAmbient() {
+  if (fadeTimer) clearInterval(fadeTimer);
+  fadeTimer = null;
   const p = player;
   player = null;
   playingId = null;
