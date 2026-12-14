@@ -33,6 +33,7 @@ export default function Onboarding() {
       areas: areas.length ? areas : ['neck', 'shoulder'],
       weeklyGoal: goal,
       quietMode: quiet,
+      ...(quiet ? { allowStanding: false } : {}),
       reminders: { ...data.settings.reminders, enabled: remind, ...win },
     });
     router.replace('/');

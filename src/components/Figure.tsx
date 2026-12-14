@@ -45,6 +45,8 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
     return side === 'left' ? f.map(mirror) : f;
   }, [move, side]);
   const motion = move?.motion ?? 'hold';
+  const segs = useMemo(() => move?.segs ?? [2], [move]);
+  const glide = !!move?.glide;
 
   const sec = useSharedValue(still ? 99 : 0);
   const run = useSharedValue(!still && !paused);
@@ -61,8 +63,8 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
 
   const pose = useDerivedValue(() => {
     if (frames.length === 0) return undefined as unknown as Pose;
-    return poseAt(frames, motion, sec.value);
-  }, [frames, motion]);
+    return poseAt(frames, motion, sec.value, segs, glide);
+  }, [frames, motion, segs, glide]);
 
   if (!move || frames.length === 0) return null;
   const body = color;

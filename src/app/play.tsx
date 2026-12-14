@@ -15,6 +15,7 @@ import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { maybeAskReview } from '@/lib/review';
+import { pausePostureWhile } from '@/lib/posture-session';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { loopCue } from '@/lib/cues';
@@ -27,6 +28,7 @@ const tap = () => {
 };
 
 export default function Play() {
+  useEffect(() => pausePostureWhile(), []);
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string; tutorial?: string }>();
@@ -164,12 +166,14 @@ export default function Play() {
         const m = getMove(segs[step.seg]?.moveId ?? '');
         // くり返す動きは、上げる（動き出す）・下げる（戻す）の拍ごとに音で合図
         if (m?.motion === 'loop' && m.frames.length > 1 && ms > 1500 && ms < (step.seconds - 3.6) * 1000) {
-          const { beat, cue } = loopCue(m.frames, ms / 1000);
+          const { beat, cue: base, target } = loopCue(m.frames, ms / 1000, m.segs);
           if (beat > 0 && beat !== lastBeat.current) {
             lastBeat.current = beat;
+            // コマごとのかけ声がある動き（目を上下左右など）は毎拍合図する
+            const cue = m.words ? 'up' : base;
             if (cue) chime(cue);
             // かけ声：ほかの案内を読んでいないときだけ。終わりのカウントダウンとは重ねない
-            const word = cue && m.beats ? (cue === 'up' ? m.beats.up : m.beats.down) : undefined;
+            const word = m.words ? m.words[target] : cue && m.beats ? (cue === 'up' ? m.beats.up : m.beats.down) : undefined;
             if (word && beatVoiceRef.current && voiceRef.current && !isSpeaking() && idleMs() > 300 && left > 3) speak(word);
           }
         }

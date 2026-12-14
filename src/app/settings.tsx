@@ -84,8 +84,14 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <Row title="こっそりモード" sub="座ったまま、目立たない動きだけにします" value={st.quietMode} onChange={(v) => updateSettings({ quietMode: v })} />
-        <Row title="立つ動きも入れる" sub="背伸び・腰回し・ふくらはぎ" value={st.allowStanding} onChange={(v) => updateSettings({ allowStanding: v })} />
+        <Row title="こっそりモード" sub="座ったまま、目立たない動きだけにします" value={st.quietMode} onChange={(v) => updateSettings(v ? { quietMode: true, allowStanding: false } : { quietMode: false })} />
+        <Row
+          title="立つ動きも入れる"
+          sub={st.quietMode ? 'こっそりモード中はオフになります' : '背伸び・腰回し・ふくらはぎ'}
+          value={st.allowStanding && !st.quietMode}
+          disabled={st.quietMode}
+          onChange={(v) => updateSettings({ allowStanding: v })}
+        />
       </Card>
 
       <Card>

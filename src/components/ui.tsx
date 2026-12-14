@@ -55,14 +55,14 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
   );
 }
 
-export function Row({ title, sub, value, onChange }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+export function Row({ title, sub, value, onChange, disabled }: { title: string; sub?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.45 : 1 }}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: 16, color: T.text, fontWeight: '600' }}>{title}</Text>
         {sub ? <Text style={{ fontSize: 12, color: T.sub }}>{sub}</Text> : null}
       </View>
-      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: T.accent }} />
+      <Switch accessibilityLabel={title} value={value} disabled={disabled} onValueChange={onChange} trackColor={{ true: T.accent }} />
     </View>
   );
 }

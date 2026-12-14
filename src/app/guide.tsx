@@ -14,6 +14,7 @@ import { AMBIENTS, fadeAmbient, pauseAmbient, resumeAmbient, startAmbient, stopA
 import { buildGuide, GUIDE_INFO, guideSeconds, type GuideKind, type GuideStep } from '@/lib/guides';
 import { encouragement, sessionsInWeek } from '@/lib/stats';
 import { maybeAskReview } from '@/lib/review';
+import { pausePostureWhile } from '@/lib/posture-session';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
@@ -46,6 +47,7 @@ function targetOf(step: GuideStep, prev: number): number {
 }
 
 export default function Guide() {
+  useEffect(() => pausePostureWhile(), []);
   useKeepAwake();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ kind?: string }>();

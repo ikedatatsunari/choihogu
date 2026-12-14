@@ -16,6 +16,8 @@ const READINGS: [string, string][] = [
   ['床', 'ゆか'],
   ['上げ下げ', 'あげさげ'],
   ['反対回り', 'はんたいまわり'],
+  ['反対側', 'はんたいがわ'],
+  ['反対', 'はんたい'],
   ['膝', 'ひざ'],
   ['股関節', 'こかんせつ'],
   ['覆います', 'おおいます'],
@@ -51,7 +53,7 @@ export function splitLines(text: string): string[] {
 export const EXTRA_LINES: string[] = [
   'はじめます。',
   'どうぞ。',
-  '反対側、左です。',
+  '続いて、左側です。',
   '右側から。',
   '左側から。',
   '1',
@@ -88,6 +90,7 @@ export function allLines(): string[] {
     add(m.mid);
     add(m.beats?.up);
     add(m.beats?.down);
+    for (const w of m.words ?? []) add(w);
   }
   for (const k of Object.keys(GUIDE_INFO) as GuideKind[]) for (const s of buildGuide(k)) add(s.say);
   return [...out];

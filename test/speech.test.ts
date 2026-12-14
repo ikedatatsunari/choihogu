@@ -27,7 +27,7 @@ test('2つ目以降の動きの前には、余韻の間がある', () => {
 
 test('くり返す動きには、短いかけ声がある', () => {
   for (const m of MOVES.filter((x) => x.motion === 'loop')) {
-    assert.ok(m.beats?.up, m.id);
-    for (const w of [m.beats.up, m.beats.down].filter(Boolean) as string[]) assert.ok(w.length <= 6, w);
+    assert.ok(m.beats?.up || m.words?.length, m.id);
+    for (const w of [m.beats?.up, m.beats?.down, ...(m.words ?? [])].filter(Boolean) as string[]) assert.ok(w.length <= 6, w);
   }
 });

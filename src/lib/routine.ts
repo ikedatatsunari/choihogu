@@ -154,7 +154,7 @@ export function buildSteps(segs: Segment[], rate = 1): Step[] {
     const secondSide = seg.side === 'left' && segs[i - 1]?.moveId === seg.moveId;
     let say: string;
     if (secondSide) {
-      say = '反対側、左です。';
+      say = '続いて、左側です。';
     } else {
       const head = i === 0 ? 'はじめます。' : '次は、';
       const side = seg.side ? `${SIDE_LABEL[seg.side]}側から。` : '';

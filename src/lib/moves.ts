@@ -27,11 +27,17 @@ export type Move = {
   beats?: { up: string; down?: string };
   /** Plus 専用の動き */
   plus?: boolean;
+  /** くり返す動きの1コマの秒数（既定 [2]）。[4, 6] なら4秒で動いて6秒で戻る */
+  segs?: number[];
+  /** 1コマかけてゆっくり動き続ける（呼吸など） */
+  glide?: boolean;
+  /** コマごとのかけ声（着くコマの番号で引く）。あれば毎拍こちらを使う */
+  words?: string[];
 };
 
 export const MOVES: Move[] = [
   {
-    id: 'breath', name: '深呼吸', areas: ['back', 'shoulder'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '吸って', down: '吐いて' },
+    id: 'breath', name: '深呼吸', areas: ['back', 'shoulder'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [4, 6], glide: true, beats: { up: '吸って', down: '吐いて' },
     cue: '背すじを軽く伸ばして、鼻から、ゆっくり吸って。口から、長く吐きましょう。',
     mid: '吐く息は、吸う息より、長めに。', tip: '4秒吸って、6秒かけて吐くくらいのペースで',
     frames: [{}, { shL: [38, 29], shR: [62, 29], elL: [32, 42], elR: [68, 42], head: [50, 15], neck: [50, 26] }],
@@ -49,7 +55,7 @@ export const MOVES: Move[] = [
     frames: [{}, { head: [45, 16] }, {}, { head: [55, 16] }],
   },
   {
-    id: 'neck-nod', name: 'あごを引いてうなずく', areas: ['neck'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '下を向いて', down: '戻して' },
+    id: 'neck-nod', name: 'あごを引いてうなずく', areas: ['neck'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [5], beats: { up: '下を向いて', down: '戻して' },
     cue: '頭を後ろに引くように、あごを引きます。そこから、ゆっくり下を向きます。首の後ろが、伸びるのを感じましょう。',
     gentle: 'neck-turn', tip: '二重あごをつくるイメージ',
     frames: [{}, { head: [50, 22], neck: [50, 28] }],
@@ -72,7 +78,7 @@ export const MOVES: Move[] = [
     ],
   },
   {
-    id: 'chest-open', name: '胸を開く', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: false, motion: 'loop', beats: { up: '開いて', down: '閉じて' },
+    id: 'chest-open', name: '胸を開く', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: false, motion: 'loop', segs: [4], beats: { up: '開いて', down: '閉じて' },
     cue: '両手を、頭の後ろで組みます。息を吸いながら、ひじを大きく横に開いて、胸を張ります。吐きながら、閉じます。',
     gentle: 'shrug', tip: '腰を反らせすぎず、胸だけを開く',
     frames: [
@@ -88,7 +94,7 @@ export const MOVES: Move[] = [
   },
   {
     id: 'side-bend', name: '体の横を伸ばす', areas: ['back', 'waist'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
-    cue: '{side}手を上げて、反対側へ、ゆっくり体を倒します。{side}の脇腹が、伸びるのを感じましょう。',
+    cue: '{side}手を上げて、体を横へ、ゆっくり倒します。{side}の脇腹が、伸びるのを感じましょう。',
     mid: 'お尻は、椅子から浮かせずに。', gentle: 'reach-up', tip: '前かがみにならず、真横に倒す',
     frames: [
       {},
@@ -102,7 +108,7 @@ export const MOVES: Move[] = [
     frames: [{}, { head: [46, 16], shL: [43, 31], shR: [60, 32], elL: [38, 44], haL: [44, 58], elR: [52, 44], haR: [44, 56] }],
   },
   {
-    id: 'cat', name: '背中を丸める', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '丸めて', down: '戻して' },
+    id: 'cat', name: '背中を丸める', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [5], beats: { up: '丸めて', down: '戻して' },
     cue: '両手を前で組んで、腕を伸ばします。おへそを、のぞき込むように、背中を丸めます。戻るときは、胸を張って。',
     tip: '背中に大きなボールを抱えるイメージ',
     frames: [{}, { head: [50, 26], neck: [50, 33], shL: [41, 35], shR: [59, 35], elL: [44, 42], haL: [49, 44], elR: [56, 42], haR: [51, 44] }],
@@ -150,7 +156,7 @@ export const MOVES: Move[] = [
     frames: [{}, { head: [50, 44], neck: [50, 37], shL: [39, 38], shR: [61, 38], elL: [37, 61], haL: [40, 86], elR: [63, 61], haR: [60, 86] }],
   },
   {
-    id: 'stand-reach', name: '立って背伸び', areas: ['back', 'legs'], sided: false, seconds: 20, posture: 'stand', quiet: false, motion: 'loop', beats: { up: '伸びて', down: '下ろして' },
+    id: 'stand-reach', name: '立って背伸び', areas: ['back', 'legs'], sided: false, seconds: 20, posture: 'stand', quiet: false, motion: 'loop', segs: [4], beats: { up: '伸びて', down: '下ろして' },
     cue: '立ち上がって、両手を上に伸ばしながら、かかとを上げて、背伸びします。下ろすときは、ゆっくり。',
     gentle: 'reach-up', tip: 'ふらつく場合は机に手を添えて',
     frames: [{}, { elL: [36, 12], haL: [45, 0], elR: [64, 12], haR: [55, 0], head: [50, 13], neck: [50, 24], shL: [39, 28], shR: [61, 28], hip: [50, 55], hiL: [45, 56], hiR: [55, 56], knL: [44, 75], knR: [56, 75], ftL: [44, 96], ftR: [56, 96] }],
@@ -228,7 +234,7 @@ export const MOVES: Move[] = [
     frames: [{}, { head: [50, 28], neck: [50, 33], shL: [40, 36], shR: [60, 36], elL: [38, 30], haL: [40, 22], elR: [62, 30], haR: [60, 22] }],
   },
   {
-    id: 'p-back-arch', plus: true, name: '胸を天井に向ける', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '吸って', down: '吐いて' },
+    id: 'p-back-arch', plus: true, name: '胸を天井に向ける', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [5], beats: { up: '吸って', down: '吐いて' },
     cue: '両手を、腰に当てます。息を吸いながら、胸を天井に向けて、軽く反らします。吐きながら、戻します。',
     gentle: 'breath', tip: '首だけで反らない',
     frames: [
@@ -243,7 +249,7 @@ export const MOVES: Move[] = [
     frames: [{}, { elL: [37, 48], haL: [47, 60], elR: [63, 48], haR: [53, 60], head: [50, 14] }],
   },
   {
-    id: 'p-pelvis', plus: true, name: '骨盤を前後に動かす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '立てて', down: '丸めて' },
+    id: 'p-pelvis', plus: true, name: '骨盤を前後に動かす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [3], beats: { up: '立てて', down: '丸めて' },
     cue: '浅く座って、両手を、膝に置きます。骨盤を、前に立てたり、後ろに倒したり、ゆっくり動かします。',
     gentle: 'cat', tip: '腰の下のほうから動かすイメージ',
     frames: [
@@ -262,7 +268,7 @@ export const MOVES: Move[] = [
   },
   {
     id: 'p-knee-hug', plus: true, name: '膝を抱える', areas: ['waist', 'legs'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
-    cue: '{side}膝を、両手で抱えて、胸に引き寄せます。背中は、丸めすぎずに。',
+    cue: '{side}膝を、両手で抱えて、胸に引き寄せます。背中は、まっすぐのままで。',
     mid: 'お尻の、伸びを感じましょう。', gentle: 'knee-lift', tip: '椅子が動かないように注意',
     frames: [{}, { knL: [44, 50], ftL: [42, 70], elL: [34, 44], haL: [43, 52], elR: [58, 44], haR: [50, 52] }],
   },
@@ -285,10 +291,10 @@ export const MOVES: Move[] = [
     frames: [{}, { knL: [44, 80], ftL: [46, 66], elL: [38, 52], haL: [45, 64] }],
   },
   {
-    id: 'p-eye-move', plus: true, name: '目を上下左右に動かす', areas: ['eyes'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '上', down: '下' },
+    id: 'p-eye-move', plus: true, name: '目を上下左右に動かす', areas: ['eyes'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [2.5], words: ['うえ', 'した', 'みぎ', 'ひだり'],
     cue: '顔は動かさずに、目だけで、上、下、右、左を、ゆっくり見ます。',
     mid: 'ときどき、まばたきを。', gentle: 'eye-rest', tip: 'コンタクトの日は、ゆっくり小さめに',
-    frames: [{ head: [50, 15] }, { head: [50, 17] }],
+    frames: [{ head: [50, 14.5] }, { head: [50, 17] }, { head: [48.5, 16] }, { head: [51.5, 16] }],
   },
   {
     id: 'p-near-far', plus: true, name: '近くと遠くを見る', areas: ['eyes'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '近く', down: '遠く' },

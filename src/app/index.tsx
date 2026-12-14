@@ -12,6 +12,7 @@ import { buildRoutine, daySeed, SLOT_INFO, slotOf } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, totals, weekDots } from '@/lib/stats';
 import { PLUS_TAG } from '@/lib/plus';
 import { DeepTile, SilverTile } from '@/components/HomeTiles';
+import { usePostureSession } from '@/lib/posture-session';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -47,6 +48,7 @@ export default function Home() {
   })();
 
   const pathname = usePathname();
+  const posture = usePostureSession();
   const startRef = useRef<ComponentRef<typeof View>>(null);
   const tutorial = ready && !settings.onboarded && !settings.tutorialDone;
   if (ready && !settings.onboarded && settings.tutorialDone) return <Redirect href="/onboarding" />;
@@ -117,7 +119,7 @@ export default function Home() {
         icon="posture"
         title={data.plus ? '姿勢キープモード' : `姿勢キープモード${PLUS_TAG}`}
         note="AirPods を着けて仕事をするだけ。うつむきが続いたら、ほかのアプリを使っていても声と通知でお知らせ"
-        right={data.plus ? 'はじめる ›' : '見る ›'}
+        right={!data.plus ? '見る ›' : posture.running ? '見守り中 ›' : 'はじめる ›'}
         onPress={() => router.push('/posture')}
       />
 

@@ -63,7 +63,33 @@ function ease(t: number): number {
  * 経過秒から現在のポーズを求める（純粋関数）。
  * loop: フレームを順に行き来する / hold: 最後のフレームへ移ってとどまり、呼吸ぶんだけ小さく揺れる
  */
-export function poseAt(frames: Pose[], motion: 'hold' | 'loop', sec: number, period = 4): Pose {
+/**
+ * くり返す動きで、いまどのコマからどのコマへ移っているか（純粋関数）。
+ * segs は1コマぶんの秒数（足りなければくり返して使う）。例：[4, 6] = 4秒で吸って6秒で吐く
+ */
+export function loopPos(sec: number, n: number, segs: number[] = [2]): { beat: number; i: number; f: number; d: number } {
+  'worklet';
+  const L = segs.length || 1;
+  const dur = (j: number) => segs[j % L] || 2;
+  let cycle = 0;
+  for (let j = 0; j < n; j++) cycle += dur(j);
+  const c = Math.floor(sec / cycle);
+  let t = sec - c * cycle;
+  let j = 0;
+  while (j < n - 1 && t >= dur(j)) {
+    t -= dur(j);
+    j++;
+  }
+  const d = dur(j);
+  return { beat: c * n + j, i: j, f: Math.min(1, t / d), d };
+}
+
+/**
+ * 経過秒から現在のポーズを求める（純粋関数）。
+ * loop: フレームを順に行き来する / hold: 最後のフレームへ移ってとどまり、呼吸ぶんだけ小さく揺れる
+ * loop で1コマが長いときは、2.5秒で動いて残りはその姿勢でとどまる（glide なら1コマかけてゆっくり動く）
+ */
+export function poseAt(frames: Pose[], motion: 'hold' | 'loop', sec: number, segs: number[] = [2], glide = false): Pose {
   'worklet';
   if (frames.length === 1) return frames[0];
   if (motion === 'hold') {
@@ -75,9 +101,8 @@ export function poseAt(frames: Pose[], motion: 'hold' | 'loop', sec: number, per
     return lerpPose(p, back, breath * 0.08);
   }
   const n = frames.length;
-  const seg = period / 2;
-  // 0→1→…→n-1→0 の循環（2フレームなら往復）
-  const pos = (sec / seg) % n;
-  const i = Math.floor(pos);
-  return lerpPose(frames[i], frames[(i + 1) % n], ease(pos - i));
+  const { i, f, d } = loopPos(sec, n, segs);
+  const moveSec = glide ? d : Math.min(d, 2.5);
+  const k = Math.min(1, (f * d) / moveSec);
+  return lerpPose(frames[i], frames[(i + 1) % n], ease(k));
 }
