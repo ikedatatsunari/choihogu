@@ -1,37 +1,38 @@
-import { useIAP, type Purchase } from 'expo-iap';
+import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
 import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
 import { useStore } from './store';
 
-const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId));
+const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
+
+/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
+async function fetchOwned(): Promise<boolean | null> {
+  try {
+    const list = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
+    return owns(list ?? []);
+  } catch {
+    return null;
+  }
+}
 
 /**
- * 起動時に購入履歴（買い切り・有効な購読）を確認する。
+ * 起動時と、アプリに戻ったときに購入履歴を確認する。
  * 見つかれば Plus を有効に、確認できたうえで何もなければ（購読が切れた）無効に戻す。
  * 通信できないなど確認に失敗したときは変えない。
  */
 export function PlusSync() {
   const { setPlus, revokePlus } = useStore();
-  const { connected, availablePurchases, getAvailablePurchases } = useIAP();
+  const { connected } = useIAP();
   const asked = useRef(false);
-  const latest = useRef(availablePurchases);
-  latest.current = availablePurchases;
   useEffect(() => {
     if (!connected || asked.current) return;
     asked.current = true;
-    let t: ReturnType<typeof setTimeout> | undefined;
-    getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })
-      .then(() => {
-        // 結果が state に入るのを少し待ってから判定する
-        t = setTimeout(() => (owns(latest.current) ? setPlus(true) : revokePlus()), 1500);
-      })
-      .catch(() => {});
-    return () => clearTimeout(t);
-  }, [connected, getAvailablePurchases, setPlus, revokePlus]);
-  useEffect(() => {
-    if (owns(availablePurchases)) setPlus(true);
-  }, [availablePurchases, setPlus]);
+    fetchOwned().then((v) => {
+      if (v === true) setPlus(true);
+      else if (v === false) revokePlus();
+    });
+  }, [connected, setPlus, revokePlus]);
   return null;
 }
 
@@ -46,21 +47,42 @@ export type PlusShop = {
   restore: () => void;
 };
 
+const THANKS = 'Plus が使えるようになりました。ありがとうございます！';
+
 export function usePlusShop(): PlusShop {
   const { setPlus } = useStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
+  const confirm = async (okMessage: string, ngMessage: string | null) => {
+    const v = await fetchOwned();
+    if (v) {
+      setPlus(true);
+      setMessage(okMessage);
+    } else if (ngMessage) setMessage(ngMessage);
+    setBusy(false);
+  };
+
   const iap = useIAP({
     onPurchaseSuccess: async (purchase) => {
       if (!PLUS_ALL_IDS.includes(purchase.productId)) return;
+      if (purchase.purchaseState === 'pending') {
+        setBusy(false);
+        setMessage('購入の承認を待っています。承認されると Plus が使えるようになります。');
+        return;
+      }
       setPlus(true);
-      setMessage('Plus が使えるようになりました。ありがとうございます！');
+      setMessage(THANKS);
       setBusy(false);
       await iap.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
     },
     onPurchaseError: (e) => {
+      const code = String(e.code);
+      if (code === 'user-cancelled') return setBusy(false);
+      // すでに持っている（前の購入が画面に反映されていなかった）ときは、記録から有効にする
+      if (code === 'already-owned') return void confirm(THANKS, '購入済みですが、確認できませんでした。「購入を復元」をお試しください。');
       setBusy(false);
-      if (String(e.code) === 'user-cancelled') return;
       setMessage('購入を完了できませんでした。時間をおいてもう一度お試しください。');
     },
   });
@@ -98,18 +120,20 @@ export function usePlusShop(): PlusShop {
         plan === 'lifetime'
           ? iap.requestPurchase({ request: { apple: { sku } }, type: 'in-app' })
           : iap.requestPurchase({ request: { apple: { sku } }, type: 'subs' });
-      req.catch(() => setBusy(false));
+      req
+        .then(() => {
+          // 通知が届かなかったときの保険：数秒後に Apple の記録を見て反映する
+          setTimeout(() => void confirm(THANKS, null), 4000);
+        })
+        .catch(() => setBusy(false));
     },
     restore: () => {
       setBusy(true);
       setMessage(null);
       iap
         .restorePurchases()
-        .then(() => iap.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }))
-        .then(() => setMessage('購入履歴を確認しました。'))
-        .catch(() => setMessage('購入履歴を確認できませんでした。'))
-        .finally(() => setBusy(false));
+        .catch(() => {})
+        .then(() => confirm('購入履歴を確認しました。Plus が使えます。', '有効な購入や購読が見つかりませんでした。購入した Apple ID でサインインしているか確かめてください。'));
     },
   };
 }
-
