@@ -1,6 +1,7 @@
 import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
+import { isTestFlight } from '../../modules/app-env';
 import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
 import { useStore } from './store';
 
@@ -83,14 +84,18 @@ export function usePlusShop(): PlusShop {
       // すでに持っている（前の購入が画面に反映されていなかった）ときは、記録から有効にする
       if (code === 'already-owned') return void confirm(THANKS, '購入済みですが、確認できませんでした。「購入を復元」をお試しください。');
       setBusy(false);
-      setMessage('購入を完了できませんでした。時間をおいてもう一度お試しください。');
+      // TestFlight 版だけ、原因を調べるためにエラーの内容も出す
+      const detail = isTestFlight() ? `（${code}: ${String(e.message ?? '').slice(0, 120)}）` : '';
+      setMessage(`購入を完了できませんでした。時間をおいてもう一度お試しください。${detail}`);
     },
   });
 
   useEffect(() => {
     if (!iap.connected) return;
     iap.fetchProducts({ skus: [PLUS_PRODUCT_ID], type: 'in-app' }).catch(() => {});
-    iap.fetchProducts({ skus: PLUS_SUB_IDS, type: 'subs' }).catch(() => {});
+    iap.fetchProducts({ skus: PLUS_SUB_IDS, type: 'subs' }).catch((e: unknown) => {
+      if (isTestFlight()) setMessage(`年額・月額の情報を読み込めませんでした（${String((e as Error)?.message ?? e).slice(0, 120)}）`);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iap.connected]);
 
@@ -108,7 +113,8 @@ export function usePlusShop(): PlusShop {
   const plans = { yearly: info('yearly'), monthly: info('monthly'), lifetime: info('lifetime') };
 
   return {
-    available: iap.connected && Object.values(plans).some((p) => !!p.price),
+    available: iap.connected,
+    /** 値段がまだ届いていなくても購入は試せる（届かない理由は購入時のエラーでわかる） */
     plans,
     busy,
     message,
@@ -125,7 +131,10 @@ export function usePlusShop(): PlusShop {
           // 通知が届かなかったときの保険：数秒後に Apple の記録を見て反映する
           setTimeout(() => void confirm(THANKS, null), 4000);
         })
-        .catch(() => setBusy(false));
+        .catch((e: unknown) => {
+          setBusy(false);
+          if (isTestFlight()) setMessage(`購入を始められませんでした（${String((e as { code?: string })?.code ?? '')}: ${String((e as Error)?.message ?? e).slice(0, 120)}）`);
+        });
     },
     restore: () => {
       setBusy(true);

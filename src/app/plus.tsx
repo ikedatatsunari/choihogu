@@ -50,7 +50,8 @@ function PlusShopScreen() {
   const { data, setPlus } = useStore();
   const [plan, setPlan] = useState<PlusPlan>('yearly');
   const shop = usePlusShop();
-  const owned = !!data.plus;
+  const [showPlans, setShowPlans] = useState(false);
+  const owned = !!data.plus && !showPlans;
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -79,6 +80,7 @@ function PlusShopScreen() {
           <Text style={[s.h2, { color: T.accent }]}>Plus をご利用中です</Text>
           <Button title="マイメニューを作る" style={{ alignSelf: 'stretch' }} onPress={() => router.replace('/custom')} />
           <Button kind="ghost" title="購読の管理・解約" onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
+          {isTestFlight() ? <Button kind="secondary" title="テスト用：プランの購入画面を表示" onPress={() => setShowPlans(true)} /> : null}
         </Card>
       ) : (
         <View style={{ gap: 10 }}>
@@ -121,7 +123,7 @@ function PlusShopScreen() {
             big
             title={plan === 'yearly' && shop.plans.yearly.trial ? '7日間無料で試す' : plan === 'lifetime' ? '買い切りで購入' : plan === 'yearly' ? '年額ではじめる' : '月額ではじめる'}
             sub={plan === 'yearly' && shop.plans.yearly.trial && shop.plans.yearly.price ? `無料期間のあとは ${shop.plans.yearly.price}/年` : undefined}
-            disabled={!shop.available || shop.busy || !shop.plans[plan].price}
+            disabled={!shop.available || shop.busy}
             onPress={() => shop.buy(plan)}
           />
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />

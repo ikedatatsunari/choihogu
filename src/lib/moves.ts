@@ -61,7 +61,7 @@ export const MOVES: Move[] = [
     frames: [{}, { head: [50, 22], neck: [50, 28] }],
   },
   {
-    id: 'shrug', name: '肩をすくめてストン', areas: ['shoulder', 'neck'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '上げて', down: 'ストン' },
+    id: 'shrug', name: '肩をすくめて落とす', areas: ['shoulder', 'neck'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '上げて', down: '落として' },
     cue: '息を吸いながら、両肩を耳に近づけて。吐くと同時に、ストンと力を抜きます。',
     mid: '落とすときは、一気に力を抜いて。', tip: '上げるときは思い切り、落とすときは脱力',
     frames: [{}, { shL: [39, 25], shR: [61, 25], elL: [36, 39], elR: [64, 39], haL: [42, 51], haR: [58, 51] }],

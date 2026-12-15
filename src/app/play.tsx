@@ -428,8 +428,16 @@ export default function Play() {
       </View>
 
       {tutorial ? (
-        <View style={{ paddingHorizontal: 16 }}>
-          <CoachBanner>{isPrep ? '声の説明を聞いて、「どうぞ」の合図で動きます。' : '高い音で肩を上げて、低い音でストン。声とリズムに合わせて動いてみましょう。'}</CoachBanner>
+        <View style={{ paddingHorizontal: 16, gap: 10 }}>
+          <CoachBanner>
+            {paused
+              ? '一時停止中です。「再開」を押すと、続きから始まります。'
+              : isPrep
+                ? '声の説明を聞いて、「どうぞ」の合図で動きます。'
+                : '高い音で肩を上げて、低い音で落とします。声とリズムに合わせて動いてみましょう。'}
+          </CoachBanner>
+          {/* ほかのアプリに切りかえると自動で止まるので、チュートリアルでも再開できるように */}
+          <Button kind={paused ? 'primary' : 'secondary'} title={paused ? '再開' : '一時停止'} onPress={togglePause} />
         </View>
       ) : (
       <View style={{ paddingHorizontal: 16, gap: 10 }}>
