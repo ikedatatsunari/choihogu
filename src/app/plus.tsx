@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { isTestFlight } from '../../modules/app-env';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
@@ -52,15 +52,37 @@ function PlusShopScreen() {
   const shop = usePlusShop();
   const [showPlans, setShowPlans] = useState(false);
   const owned = !!data.plus && !showPlans;
+  // 初回設定のあと・ほぐし終わりから来たときは、無料体験を前に出し「あとで」をすぐ押せる位置に置く
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const invited = (from === 'onboarding' || from === 'finish') && !data.plus;
+  const later = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      {invited ? (
+        <Pressable onPress={later} hitSlop={12} accessibilityRole="button" accessibilityLabel="あとで" style={{ alignSelf: 'flex-end' }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: T.sub }}>あとで</Text>
+        </Pressable>
+      ) : null}
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Figure moveId="chest-open" size={120} color={T.warm} />
-        <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ Plus</Text>
-        <Text style={[s.body, { textAlign: 'center' }]}>年額なら7日間無料で試せます。{'\n'}買い切りも選べます。</Text>
+        <Text style={[s.h1, { fontSize: 26 }]}>{invited ? 'Plus を7日間、無料で' : 'ちょいほぐ Plus'}</Text>
+        <Text style={[s.body, { textAlign: 'center' }]}>
+          {invited
+            ? '目的別コースや姿勢キープモードなど、\nすべての機能をお試しいただけます。\n無料期間中に解約すれば料金はかかりません。'
+            : '年額なら7日間無料で試せます。\n買い切りも選べます。'}
+        </Text>
       </View>
 
+      {invited ? (
+        // お誘いのときは、主な機能の名前だけにして、プランと「無料で試す」をすぐ見える位置に
+        <Card style={{ gap: 6 }}>
+          {PLUS_FEATURES.slice(0, 4).map((f) => (
+            <Text key={f.title} style={{ fontSize: 16, fontWeight: '800', color: T.text }}>✓ {f.title}</Text>
+          ))}
+          <Text style={s.note}>ほかに、マイメニュー・10分メニュー・月間レポートなど</Text>
+        </Card>
+      ) : (
       <Card>
         {PLUS_FEATURES.map((f) => (
           <View key={f.title} style={{ gap: 2 }}>
@@ -69,11 +91,14 @@ function PlusShopScreen() {
           </View>
         ))}
       </Card>
+      )}
 
+      {invited ? null : (
       <Card style={{ gap: 6 }}>
         <Text style={s.note}>これまでどおり無料で使えるもの</Text>
         <Text style={s.body}>1分・3分・5分のおすすめ、O-ren・ひまりの声の音声ガイド、呼吸・目の休憩、仕事中のお知らせ、ウィジェット、記録</Text>
       </Card>
+      )}
 
       {owned ? (
         <Card style={{ alignItems: 'center' }}>
@@ -126,6 +151,7 @@ function PlusShopScreen() {
             disabled={!shop.available || shop.busy}
             onPress={() => shop.buy(plan)}
           />
+          {invited ? <Button kind="ghost" title="無料のまま使う" onPress={later} /> : null}
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
           {isTestFlight() ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true, true)} /> : null}
         </View>

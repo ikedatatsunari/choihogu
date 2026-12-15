@@ -30,6 +30,11 @@ export type Settings = {
   voiceDefaultV2?: boolean;
   /** 初回チュートリアル（実際に1つ動く）を終えたか */
   tutorialDone?: boolean;
+  /** 初回設定のあとに Plus の無料体験を案内したか */
+  trialIntroShown?: boolean;
+  /** ほぐし終わりに無料体験カードを最後に出した日時と回数 */
+  trialOfferAt?: string;
+  trialOfferCount?: number;
   /** 姿勢キープ：うつむきが何分続いたら知らせるか（旧設定） */
   postureHoldMin?: number;
   /** 姿勢キープ：うつむきが何秒続いたら知らせるか（30秒〜30分） */

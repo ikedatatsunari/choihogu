@@ -8,6 +8,7 @@ import { ReminderWindow } from '@/components/ReminderWindow';
 import { Tour } from '@/components/Tour';
 import { Button, Card, Chip, Label, Row, s, SAFETY_NOTE } from '@/components/ui';
 import { ensurePermission } from '@/lib/notifications';
+import { PLUS_OPEN } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { AREA_LABEL, type Area } from '@/lib/types';
 
@@ -26,6 +27,8 @@ export default function Onboarding() {
 
   const toggle = (a: Area) => setAreas((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
 
+  const showTrial = PLUS_OPEN && !data.plus && !data.settings.trialIntroShown;
+
   const start = async () => {
     if (remind) await ensurePermission().catch(() => false);
     updateSettings({
@@ -35,8 +38,10 @@ export default function Onboarding() {
       quietMode: quiet,
       ...(quiet ? { allowStanding: false } : {}),
       reminders: { ...data.settings.reminders, enabled: remind, ...win },
+      ...(showTrial ? { trialIntroShown: true } : {}),
     });
-    router.replace('/');
+    // 初めての設定のあとに一度だけ、Plus の7日間無料体験を案内する（「あとで」ですぐ閉じられる）
+    router.replace(showTrial ? '/plus?from=onboarding' : '/');
   };
 
   if (touring) return <Tour onDone={() => setTouring(false)} />;

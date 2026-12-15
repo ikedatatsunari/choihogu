@@ -15,6 +15,8 @@ import { customSegments } from '@/lib/plus';
 import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { maybeAskReview } from '@/lib/review';
+import { PLUS_OPEN } from '@/lib/plus';
+import { shouldOfferTrial } from '@/lib/trial-offer';
 import { pausePostureWhile } from '@/lib/posture-session';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -324,6 +326,18 @@ export default function Play() {
   }, [run]);
 
 
+  // ほぐし終わりに、条件を満たせば Plus の無料体験カードを出す（1回のほぐしにつき1度だけ判定）
+  const [offer, setOffer] = useState(false);
+  useEffect(() => {
+    if (!finished || tutorial || !PLUS_OPEN) { setOffer(false); return; }
+    const done = data.sessions.filter((x) => x.completed).length;
+    const st = data.settings;
+    if (!shouldOfferTrial(done, !!data.plus, st.trialOfferAt, st.trialOfferCount ?? 0, new Date())) return;
+    setOffer(true);
+    updateSettings({ trialOfferAt: new Date().toISOString(), trialOfferCount: (st.trialOfferCount ?? 0) + 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished, run]);
+
   if (segs.length === 0) {
     return (
       <View style={[s.screen, { padding: 24, paddingTop: insets.top + 40, gap: 16 }]}>
@@ -376,6 +390,7 @@ export default function Play() {
             maybeAskReview(data.sessions.filter((x) => x.completed).length, v);
           }}
         />
+        {offer ? <TrialCard onPress={() => { hush(); router.push('/plus?from=finish'); }} /> : null}
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 4 }}>
           <Button title="とじる" onPress={close} />
           <Button kind="ghost" title="もう1分ほぐす" onPress={again} />
@@ -452,5 +467,23 @@ export default function Play() {
       </View>
       )}
     </View>
+  );
+}
+
+/** ほぐし終わりに出す、Plus の無料体験のお誘い（控えめなカード1枚） */
+function TrialCard({ onPress }: { onPress: () => void }) {
+  return (
+    <Reanimated.View entering={FadeIn.duration(500).delay(600)} style={{ alignSelf: 'stretch' }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="ちょいほぐ Plus を7日間無料で試す"
+        style={{ borderRadius: T.radius, padding: 16, backgroundColor: T.accentSoft, gap: 4 }}>
+        <Text style={{ fontSize: 12, fontWeight: '800', color: T.accent }}>ちょいほぐ Plus</Text>
+        <Text style={{ fontSize: 17, fontWeight: '900', color: T.text }}>7日間、すべての機能を無料で</Text>
+        <Text style={s.note}>目的別コース・姿勢キープモード・専用の動き20種など</Text>
+        <Text style={{ fontSize: 14, fontWeight: '800', color: T.accent, marginTop: 4 }}>くわしく見る ›</Text>
+      </Pressable>
+    </Reanimated.View>
   );
 }
