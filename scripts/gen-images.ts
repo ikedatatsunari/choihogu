@@ -20,17 +20,21 @@ const CHEER: Pose = {
   shR: [61, 31], elR: [68.5, 21], haR: [74, 10.5],
 };
 
-/** アプリアイコン（1024x1024、透明なし）。背伸びする人を、頭から足先まで入れて描く */
+/** アイコンだけ、足を少し開いて立たせる（小さく表示しても2本の足に見えるように） */
+const ICON_POSE: Pose = { ...CHEER, knL: [42.5, 78], ftL: [40.5, 99], knR: [57.5, 78], ftR: [59.5, 99] };
+
+/** アプリアイコン（1024x1024、透明なし）。背伸びする人を、頭から足先まで入れて大きく描く。
+ *  小さく表示しても人物とわかるよう、手足と胴を 1.3 倍の太さにし、上下の余白をそろえて画面いっぱいに置く */
 export function iconSvg(): string {
-  const fig = figureSvg(CHEER, { shirt: ACCENT, ground: true });
+  const fig = figureSvg(ICON_POSE, { shirt: ACCENT, ground: true, weight: 1.3 });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F6F1"/><stop offset="1" stop-color="#CDEBE0"/></linearGradient>
   <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE7B8"/><stop offset="1" stop-color="#FFD48A"/></radialGradient>
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
-<circle cx="512" cy="420" r="300" fill="url(#sun)"/>
-<svg x="0" y="0" width="1024" height="1024" viewBox="-12 -6 124 124">${fig}</svg>
+<circle cx="512" cy="430" r="330" fill="url(#sun)"/>
+<svg x="0" y="0" width="1024" height="1024" viewBox="-6 -0.4 112 112">${fig}</svg>
 </svg>`;
 }
 

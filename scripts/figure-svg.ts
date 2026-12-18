@@ -13,23 +13,25 @@ export function chairSvg(): string {
   ].join('');
 }
 
-/** viewBox 0 0 100 110 の中に人物を描く */
-export function figureSvg(p: Pose, opts: { shirt: string; sit?: boolean; ground?: boolean }): string {
+/** viewBox 0 0 100 110 の中に人物を描く。weight を 1 より大きくすると手足と胴を太く描く（小さく表示するアイコン用） */
+export function figureSvg(p: Pose, opts: { shirt: string; sit?: boolean; ground?: boolean; weight?: number }): string {
   const f = figureShape(p);
+  const k = opts.weight ?? 1;
+  const w = (n: number) => +(n * k).toFixed(2);
   const sleeve = shade(opts.shirt, 0.9);
   const round = 'stroke-linecap="round" stroke-linejoin="round"';
   return [
     opts.sit ? chairSvg() : '',
     opts.ground === false ? '' : `<ellipse cx="50" cy="104.5" rx="24" ry="2.6" fill="#22342F" fill-opacity="0.08"/>`,
-    `<path d="${f.legs}" fill="none" stroke="${FIG.ink}" stroke-width="11.5" ${round}/>`,
-    `<path d="${f.legs}" fill="none" stroke="${FIG.pants}" stroke-width="9" ${round}/>`,
-    `<path d="${f.shoes}" fill="none" stroke="${FIG.shoes}" stroke-width="5.5" ${round}/>`,
-    `<path d="${f.torso}" fill="${FIG.ink}" stroke="${FIG.ink}" stroke-width="9.5" ${round}/>`,
-    `<path d="${f.torso}" fill="${opts.shirt}" stroke="${opts.shirt}" stroke-width="7" ${round}/>`,
+    `<path d="${f.legs}" fill="none" stroke="${FIG.ink}" stroke-width="${w(11.5)}" ${round}/>`,
+    `<path d="${f.legs}" fill="none" stroke="${FIG.pants}" stroke-width="${w(9)}" ${round}/>`,
+    `<path d="${f.shoes}" fill="none" stroke="${FIG.shoes}" stroke-width="${w(5.5)}" ${round}/>`,
+    `<path d="${f.torso}" fill="${FIG.ink}" stroke="${FIG.ink}" stroke-width="${w(9.5)}" ${round}/>`,
+    `<path d="${f.torso}" fill="${opts.shirt}" stroke="${opts.shirt}" stroke-width="${w(7)}" ${round}/>`,
     `<path d="${f.neck}" fill="none" stroke="${FIG.skin}" stroke-width="5.5" ${round}/>`,
     `<path d="${f.collar}" fill="${FIG.collar}" stroke="${FIG.collar}" stroke-width="1" ${round}/>`,
-    `<path d="${f.arms}" fill="none" stroke="${FIG.ink}" stroke-width="9.5" ${round}/>`,
-    `<path d="${f.arms}" fill="none" stroke="${sleeve}" stroke-width="7" ${round}/>`,
+    `<path d="${f.arms}" fill="none" stroke="${FIG.ink}" stroke-width="${w(9.5)}" ${round}/>`,
+    `<path d="${f.arms}" fill="none" stroke="${sleeve}" stroke-width="${w(7)}" ${round}/>`,
     `<path d="${f.hands}" fill="${FIG.skin}" stroke="${FIG.ink}" stroke-width="1.2"/>`,
     `<path d="${f.head}" fill="${FIG.skin}" stroke="${FIG.ink}" stroke-width="1.2"/>`,
     `<path d="${f.hair}" fill="${FIG.hair}" stroke="${FIG.ink}" stroke-width="1" ${round}/>`,
