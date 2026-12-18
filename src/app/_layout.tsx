@@ -45,6 +45,7 @@ function useNotificationRouting() {
     const d = last?.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
     if (d?.route === 'posture') router.push('/posture');
+    if (d?.route === 'subscriptions') Linking.openURL('https://apps.apple.com/account/subscriptions').catch(() => {});
     if (d?.route === 'guide' && d.kind) router.push({ pathname: '/guide', params: { kind: d.kind } });
   }, [last]);
 }

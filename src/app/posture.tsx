@@ -1,13 +1,24 @@
 import { Picker } from '@react-native-picker/picker';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 
 import { SilverBadge } from '@/components/HomeTiles';
+import { TiltMeter } from '@/components/TiltMeter';
 import { Button, Card, Chip, Label, s } from '@/components/ui';
 import { AMBIENTS } from '@/lib/ambient';
-import type { PostureState } from '@/lib/posture';
-import { fmtHold, type PostureSound, setPostureSound, setPostureVolume, startPosture, stopPosture, usePostureSession } from '@/lib/posture-session';
+import { DEFAULT_POSTURE, REST_OPTIONS, restLeftMin, type PostureState } from '@/lib/posture';
+import {
+  fmtHold,
+  type PostureSound,
+  restPosture,
+  resumePosture,
+  setPostureSound,
+  setPostureVolume,
+  startPosture,
+  stopPosture,
+  usePostureSession,
+} from '@/lib/posture-session';
 import { fmtDuration, postureRecent } from '@/lib/posture-stats';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -24,8 +35,6 @@ const VOLUMES = [0.15, 0.25, 0.4, 0.6, 0.8];
 /** 30秒・1分〜30分 */
 const HOLD_OPTIONS = [30, ...Array.from({ length: 30 }, (_, i) => (i + 1) * 60)];
 
-
-
 export default function PostureScreen() {
   const { data, updateSettings, addPostureLog } = useStore();
   const st = data.settings;
@@ -33,7 +42,17 @@ export default function PostureScreen() {
   const holdLabel = fmtHold(holdSec);
   const sound = (st.postureSound ?? 'rain') as PostureSound;
   const volume = st.postureVolume ?? 0.4;
-  const { running, state, count, stale, result } = usePostureSession();
+  const { running, state, count, stale, result, dev, restUntil } = usePostureSession();
+  // ひと休みの残り時間を表示するため、休んでいる間だけ時計を進める
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (restUntil === null) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, [restUntil]);
+  const restLeft = restLeftMin(restUntil, now);
+  const resting = running && restUntil !== null;
   const [error, setError] = useState('');
   const settingsRef = useRef(st);
   settingsRef.current = st;
@@ -71,12 +90,29 @@ export default function PostureScreen() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
-        <SilverBadge name="posture" size={64} />
+        {running ? null : <SilverBadge name="posture" size={64} />}
         {running ? (
           <>
-            <Text style={{ fontSize: 22, fontWeight: '900', color }}>{stale ? 'AirPods の動きを待っています' : state ? LABEL[state] : ''}</Text>
-            <Text style={s.note}>{`お知らせした回数：${count}回・${holdLabel}続いたらお知らせ`}</Text>
-            {sound !== 'off' ? <Text style={[s.note, { textAlign: 'center' }]}>ほかのアプリに切りかえても、見守りを続けます</Text> : null}
+            <TiltMeter dev={resting || stale ? null : dev} threshold={DEFAULT_POSTURE.thresholdDeg} dim={resting || stale} />
+            <Text style={{ fontSize: 22, fontWeight: '900', color: resting ? T.sub : color }}>
+              {resting ? 'ひと休み中' : stale ? 'AirPods の動きを待っています' : state ? LABEL[state] : ''}
+            </Text>
+            <Text style={s.note}>
+              {resting ? `あと${restLeft}分で見守りに戻ります（お知らせしません）` : `お知らせした回数：${count}回・${holdLabel}続いたらお知らせ`}
+            </Text>
+            {sound !== 'off' && !resting ? <Text style={[s.note, { textAlign: 'center' }]}>ほかのアプリに切りかえても、見守りを続けます</Text> : null}
+            {resting ? (
+              <Button title="いま見守りに戻る" style={{ alignSelf: 'stretch' }} onPress={resumePosture} />
+            ) : (
+              <View style={{ alignSelf: 'stretch', gap: 6 }}>
+                <Text style={[s.note, { textAlign: 'center' }]}>食事や電話で下を向くときは、ひと休み</Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {REST_OPTIONS.map((m) => (
+                    <Button key={m} kind="secondary" title={`${m}分`} style={{ flex: 1 }} onPress={() => restPosture(m)} />
+                  ))}
+                </View>
+              </View>
+            )}
             <Button
               kind="secondary"
               title="いまの姿勢を基準にし直す"

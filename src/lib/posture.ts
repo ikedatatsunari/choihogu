@@ -25,10 +25,15 @@ export function createPostureWatch(opt: PostureOptions = DEFAULT_POSTURE) {
   let tiltedSince: number | null = null;
   let lastAlert = -Infinity;
   let lastT: number | null = null;
+  let lastDev: number | null = null;
 
   return {
     get baseline() {
       return baseline;
+    },
+    /** 直前の値が、いつもの姿勢から何度ずれていたか（覚えている間は null） */
+    get lastDev() {
+      return lastDev;
     },
     /** 新しい値を入れて、いまの状態を返す。t はミリ秒 */
     feed(pitch: number, t: number): PostureState {
@@ -42,6 +47,7 @@ export function createPostureWatch(opt: PostureOptions = DEFAULT_POSTURE) {
         baseline = calib.reduce((a, x) => a + x, 0) / calib.length;
       }
       const dev = Math.abs(pitch - baseline);
+      lastDev = dev;
       // 戻ったとみなすのは少し手前から（ちらつき防止）
       if (dev < opt.thresholdDeg - 4) {
         tiltedSince = null;
@@ -62,6 +68,16 @@ export function createPostureWatch(opt: PostureOptions = DEFAULT_POSTURE) {
       calib.length = 0;
       baseline = null;
       tiltedSince = null;
+      lastDev = null;
     },
   };
+}
+
+/** 「ひと休み」で見守りを止めておける分数（食事・電話・書きものなど、下を向くとき用） */
+export const REST_OPTIONS = [15, 30, 60] as const;
+
+/** ひと休みの残り（分、切り上げ）。終わっていれば 0 */
+export function restLeftMin(until: number | null, now: number): number {
+  if (until === null || now >= until) return 0;
+  return Math.ceil((until - now) / 60000);
 }

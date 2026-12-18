@@ -2,8 +2,10 @@ import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
 import { isTestFlight } from '../../modules/app-env';
-import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
+import { cancelTrialReminder, scheduleTrialReminder } from './notifications';
+import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, PLUS_YEARLY_ID, type PlusPlan } from './plus';
 import { useStore } from './store';
+import { trialReminderAt } from './trial-offer';
 
 const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
 
@@ -31,7 +33,11 @@ export function PlusSync() {
     asked.current = true;
     fetchOwned().then((v) => {
       if (v === true) setPlus(true);
-      else if (v === false) revokePlus();
+      else if (v === false) {
+        revokePlus();
+        // 購読が切れていれば、無料期間のお知らせも不要
+        cancelTrialReminder();
+      }
     });
   }, [connected, setPlus, revokePlus]);
   return null;
@@ -54,6 +60,8 @@ export function usePlusShop(): PlusShop {
   const { setPlus } = useStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** 年額を買うときに無料体験つきだったか（購入完了の通知を受けた時点で使う） */
+  const trialRef = useRef(false);
 
   /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
   const confirm = async (okMessage: string, ngMessage: string | null) => {
@@ -76,6 +84,10 @@ export function usePlusShop(): PlusShop {
       setPlus(true);
       setMessage(THANKS);
       setBusy(false);
+      if (purchase.productId === PLUS_YEARLY_ID && trialRef.current) {
+        trialRef.current = false;
+        scheduleTrialReminder(trialReminderAt(new Date()));
+      }
       await iap.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
     },
     onPurchaseError: (e) => {
@@ -120,6 +132,7 @@ export function usePlusShop(): PlusShop {
     message,
     buy: (plan) => {
       const sku = PLAN_ID[plan];
+      trialRef.current = plan === 'yearly' && plans.yearly.trial;
       setBusy(true);
       setMessage(null);
       const req =

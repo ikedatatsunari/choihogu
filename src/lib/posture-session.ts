@@ -23,13 +23,17 @@ export type PostureSnapshot = {
   stale: boolean;
   /** 直前の見守りの結果 */
   result: { sec: number; rate: number } | null;
+  /** いつもの姿勢から何度ずれているか（画面のメーター用。覚えている間・ひと休み中は null） */
+  dev: number | null;
+  /** ひと休み（見守りを一時停止）が終わる時刻。休んでいなければ null */
+  restUntil: number | null;
 };
 
 export type PostureVoice = { voice: boolean; voiceRate: number };
 export type PostureSound = AmbientId | 'off';
 
 const KEEP = 'posture';
-let snap: PostureSnapshot = { running: false, state: null, count: 0, stale: false, result: null };
+let snap: PostureSnapshot = { running: false, state: null, count: 0, stale: false, result: null, dev: null, restUntil: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<PostureSnapshot>) => {
   snap = { ...snap, ...patch };
@@ -76,6 +80,19 @@ export function pausePostureWhile(): () => void {
     }
   };
 }
+/** 食事や電話などで下を向く間、見守りを止めておく（時間がたつと自動で再開） */
+export function restPosture(min: number) {
+  if (!snap.running) return;
+  set({ restUntil: Date.now() + min * 60000, state: 'ok', dev: null });
+}
+
+/** ひと休みを切り上げて見守りに戻る */
+export function resumePosture() {
+  if (!snap.running || snap.restUntil === null) return;
+  if (acc) acc.last = Date.now();
+  set({ restUntil: null });
+}
+
 let voiceOf: () => PostureVoice = () => ({ voice: true, voiceRate: 1 });
 
 /** 始める。うまくいかなければ理由を返す */
@@ -98,11 +115,23 @@ export async function startPosture(opt: {
   let lastSample = Date.now();
   let staleNotified = false;
   let n = 0;
+  let devAt = 0;
   const off = startHeadphoneMotion(({ pitch, t }) => {
     const now = Date.now();
     lastSample = now;
     if (paused > 0) return;
+    // ひと休み中は数えない・知らせない（再開すると、途中のうつむきは数え直しになる）
+    if (snap.restUntil !== null && now < snap.restUntil) {
+      if (acc) acc.last = now;
+      return;
+    }
     const next = w.feed(pitch, t);
+    // メーターは 1度以上変わったときだけ、0.25秒に1回まで描き直す
+    const d = w.lastDev === null ? null : Math.round(w.lastDev);
+    if (d !== snap.dev && (d === null || snap.dev === null || (Math.abs(d - snap.dev) >= 1 && now - devAt >= 250))) {
+      devAt = now;
+      set({ dev: d });
+    }
     if (acc) {
       // 値が途切れた間は数えない（最大2秒ぶん）
       const dt = Math.min(2, Math.max(0, (now - acc.last) / 1000));
@@ -122,13 +151,19 @@ export async function startPosture(opt: {
   offMotion = off;
   sfxId = preloadSfx();
   acc = { at: new Date().toISOString(), sec: 0, okSec: 0, alerts: 0, last: Date.now() };
-  set({ running: true, state: 'calibrating', count: 0, stale: false, result: null });
+  set({ running: true, state: 'calibrating', count: 0, stale: false, result: null, dev: null, restUntil: null });
 
   // 値が届いているか（AirPods を外した・接続が切れた）。アプリの外では2分続いたら一度だけ知らせる
   staleTimer = setInterval(() => {
+    // ひと休みが終わったら、合図の音だけ鳴らして見守りに戻る
+    if (snap.restUntil !== null && Date.now() >= snap.restUntil) {
+      if (acc) acc.last = Date.now();
+      set({ restUntil: null });
+      chime('up');
+    }
     const gap = Date.now() - lastSample;
     if ((gap > 4000) !== snap.stale) set({ stale: gap > 4000 });
-    if (gap > 120000 && !staleNotified && AppState.currentState !== 'active') {
+    if (gap > 120000 && !staleNotified && snap.restUntil === null && AppState.currentState !== 'active') {
       staleNotified = true;
       notifyNow('AirPods の動きが届いていません', '姿勢キープを続けるには、AirPods を着けてください。タップで開きます', { route: 'posture' });
     }
@@ -191,5 +226,5 @@ export function stopPosture() {
     onLog?.({ at: a.at, sec: Math.round(a.sec), okSec: Math.round(a.okSec), alerts: a.alerts });
     if (a.sec >= MIN_POSTURE_SEC) result = { sec: a.sec, rate: Math.round((a.okSec / a.sec) * 100) };
   }
-  set({ running: false, state: null, stale: false, result });
+  set({ running: false, state: null, stale: false, result, dev: null, restUntil: null });
 }

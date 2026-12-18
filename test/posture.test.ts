@@ -38,3 +38,24 @@ test('外していた間（値が来ない）は数え直す', () => {
   const after = run(w, 50000, 100000, -20);
   assert.equal(after.filter((x) => x === 'alert').length, 0);
 });
+
+import { restLeftMin } from '../src/lib/posture.ts';
+
+test('傾きの度数をメーター用に返す（覚えている間は null）', () => {
+  const w = createPostureWatch(opt);
+  w.feed(0, 0);
+  assert.equal(w.lastDev, null);
+  run(w, 250, 3500, 0);
+  w.feed(-12, 3750);
+  assert.ok(Math.abs((w.lastDev ?? 0) - 12) < 0.01);
+  w.recalibrate();
+  assert.equal(w.lastDev, null);
+});
+
+test('ひと休みの残りは分の切り上げ、終われば0', () => {
+  assert.equal(restLeftMin(null, 0), 0);
+  assert.equal(restLeftMin(15 * 60000, 0), 15);
+  assert.equal(restLeftMin(15 * 60000, 60001), 14);
+  assert.equal(restLeftMin(15 * 60000, 14 * 60000 + 1), 1);
+  assert.equal(restLeftMin(15 * 60000, 15 * 60000), 0);
+});

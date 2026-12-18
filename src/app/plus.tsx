@@ -151,6 +151,9 @@ function PlusShopScreen() {
             disabled={!shop.available || shop.busy}
             onPress={() => shop.buy(plan)}
           />
+          {plan === 'yearly' && shop.plans.yearly.trial ? (
+            <Text style={[s.note, { textAlign: 'center' }]}>無料期間が終わる2日前に、通知でお知らせします（通知がオンのとき）</Text>
+          ) : null}
           {invited ? <Button kind="ghost" title="無料のまま使う" onPress={later} /> : null}
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
           {isTestFlight() ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true, true)} /> : null}

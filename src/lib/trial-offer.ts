@@ -20,3 +20,19 @@ export function shouldOfferTrial(
   if (lastOfferedAt && now.getTime() - new Date(lastOfferedAt).getTime() < OFFER_INTERVAL_DAYS * 86400000) return false;
   return true;
 }
+
+export const TRIAL_DAYS = 7;
+/** 無料期間が終わる何日前に知らせるか */
+export const TRIAL_REMIND_DAYS_BEFORE = 2;
+
+/**
+ * 無料体験が終わる2日前のお知らせ時刻。
+ * はじめた時刻の5日後。夜遅く・朝早くにならないよう、10時〜21時におさめる。
+ */
+export function trialReminderAt(start: Date, trialDays = TRIAL_DAYS, before = TRIAL_REMIND_DAYS_BEFORE): Date {
+  const at = new Date(start.getTime() + (trialDays - before) * 86400000);
+  const h = at.getHours();
+  if (h < 10) at.setHours(10, 0, 0, 0);
+  else if (h >= 21) at.setHours(20, 0, 0, 0);
+  return at;
+}
