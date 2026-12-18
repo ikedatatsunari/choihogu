@@ -110,6 +110,31 @@ jobs:
           mkdir -p e2e-out
           maestro --device "$SIM_UDID" test .maestro/main.yaml --format junit --output e2e-out/report.xml --test-output-dir e2e-out
 
+      - name: Show what the simulator shows (on failure)
+        if: failure()
+        run: |
+          echo "--- screen elements ---"
+          maestro --device "$SIM_UDID" hierarchy 2>/dev/null | python3 -c '
+          import json, sys
+          def walk(n, out):
+              a = n.get("attributes", {})
+              t = " ".join(x for x in [a.get("text"), a.get("accessibilityText"), a.get("hintText")] if x)
+              if t: out.append(t)
+              for c in n.get("children", []): walk(c, out)
+          out = []
+          try: walk(json.load(sys.stdin), out)
+          except Exception as e: print("hierarchy failed", e)
+          print("\n".join(dict.fromkeys(out)))
+          ' || true
+          echo "--- maestro log (last lines) ---"
+          find e2e-out ~/.maestro/tests -name "maestro.log" 2>/dev/null | head -1 | xargs -I{} tail -60 {} || true
+          echo "--- app log (last lines) ---"
+          xcrun simctl spawn "$SIM_UDID" log show --last 5m --style compact --predicate 'process == "app"' 2>/dev/null | grep -iE "error|exception|fatal|crash|js" | tail -40 || true
+          echo "--- small screenshot (base64 jpeg) ---"
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/now.png" >/dev/null 2>&1 && \
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$RUNNER_TEMP/now.png" --out "$RUNNER_TEMP/now.jpg" >/dev/null && \
+            echo "BEGIN-SHOT" && base64 -i "$RUNNER_TEMP/now.jpg" && echo "END-SHOT" || true
+
       - name: Collect screenshots
         if: always()
         run: |

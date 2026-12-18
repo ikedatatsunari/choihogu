@@ -5,10 +5,15 @@ appId: jp.choihogu.app
     clearState: true
     permissions:
       all: allow
+# 起動演出は4秒ほどで消えるので、出ていればスクショを撮るだけにする
 - extendedWaitUntil:
-    visible: "仕事の合間に、声で1分ほぐす"
-    timeout: 60000
-- takeScreenshot: shots/00-intro
+    visible: "仕事の合間に、声で1分ほぐす|まずは1分、いっしょにやってみましょう"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "仕事の合間に、声で1分ほぐす"
+    commands:
+      - takeScreenshot: shots/00-intro
 - extendedWaitUntil:
     visible: "まずは1分、いっしょにやってみましょう"
     timeout: 30000
