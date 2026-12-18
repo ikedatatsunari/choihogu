@@ -5,11 +5,15 @@ appId: jp.choihogu.app
 - extendedWaitUntil:
     visible: "ちょいほぐ Plus"
     timeout: 15000
-- assertVisible: "年額.*"
+- takeScreenshot: shots/09-plus
+# プランの一覧は機能の説明の下にあるので、下まで動かして確かめる（購入ボタンは押さない）
+- scrollUntilVisible:
+    element: "購入を復元"
+    direction: DOWN
 - assertVisible: "月額.*"
 - assertVisible: "買い切り.*"
-- assertVisible: "購入を復元"
-- takeScreenshot: shots/09-plus
+- assertVisible: "年額ではじめる.*|7日間無料で試す.*"
+- takeScreenshot: shots/09b-plus-plans
 - scrollUntilVisible:
     element: "テスト用：購入せずに Plus を試す.*"
     direction: DOWN
