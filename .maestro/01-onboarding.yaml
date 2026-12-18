@@ -41,6 +41,13 @@ appId: jp.choihogu.app
     element: "はじめる"
     direction: DOWN
 - tapOn: "はじめる"
+# 通知の許可を聞かれたら「許可」（シミュレーターでは起動時の許可設定が効かないことがある）
+- extendedWaitUntil:
+    visible: "許可|Allow|Plus を7日間、無料で"
+    timeout: 15000
+- tapOn:
+    text: "許可|Allow"
+    optional: true
 - extendedWaitUntil:
     visible: "Plus を7日間、無料で"
     timeout: 15000
