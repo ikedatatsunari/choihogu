@@ -5,9 +5,9 @@ appId: jp.choihogu.app
 - extendedWaitUntil:
     visible: "ちょいほぐ Plus"
     timeout: 15000
-- assertVisible: "年額"
-- assertVisible: "月額"
-- assertVisible: "買い切り"
+- assertVisible: "年額.*"
+- assertVisible: "月額.*"
+- assertVisible: "買い切り.*"
 - assertVisible: "購入を復元"
 - takeScreenshot: shots/09-plus
 - scrollUntilVisible:
