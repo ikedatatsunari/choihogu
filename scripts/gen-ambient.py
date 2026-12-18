@@ -160,7 +160,7 @@ def pad(rng):
     return x * (0.7 + 0.3 * lfo(3)) + 0.05 * noise(rng, 1.0, 100, 3000)
 
 
-def alpha(rng):
+def sway(rng):
     """左右で10Hzだけ高さのちがう音を重ねたやわらかい和音（ステレオ）"""
     common = sum(a * tone(k(f), N, rng.uniform(0, 6.28)) for f, a in ((87, 0.6), (131, 0.5), (175, 0.4)))
     common *= 0.75 + 0.25 * lfo(2)
@@ -172,7 +172,7 @@ def alpha(rng):
 
 SOUNDS = [
     ('01-rain', rain), ('02-waves', waves), ('03-brook', brook), ('04-wind', wind), ('05-fire', fire),
-    ('06-forest', forest), ('07-insects', insects), ('08-pink', pink), ('09-brown', brown), ('10-pad', pad), ('11-alpha', alpha),
+    ('06-forest', forest), ('07-insects', insects), ('08-pink', pink), ('09-brown', brown), ('10-pad', pad), ('11-sway', sway),
 ]
 
 

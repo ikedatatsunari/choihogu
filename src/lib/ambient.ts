@@ -1,8 +1,9 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 /** 姿勢キープモードで流す環境音（アプリの外でも見守りを続けるため、音を流し続ける） */
+// id の 'alpha' は保存済みの設定と合わせるために残している（画面には出ない）
 export const AMBIENTS = [
-  { id: 'alpha', label: 'アルファ波', src: require('../../assets/ambient/11-alpha.m4a') },
+  { id: 'alpha', label: 'ゆれる和音', src: require('../../assets/ambient/11-sway.m4a') },
   { id: 'rain', label: '雨', src: require('../../assets/ambient/01-rain.m4a') },
   { id: 'waves', label: '波', src: require('../../assets/ambient/02-waves.m4a') },
   { id: 'brook', label: '小川', src: require('../../assets/ambient/03-brook.m4a') },

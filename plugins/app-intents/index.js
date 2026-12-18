@@ -1,3 +1,4 @@
+/* global __dirname */
 // ショートカット・Siri・アクションボタン用の App Intents（Swift）を本体アプリに入れる
 const fs = require('fs');
 const path = require('path');

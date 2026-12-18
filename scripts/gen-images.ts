@@ -20,17 +20,17 @@ const CHEER: Pose = {
   shR: [61, 31], elR: [68.5, 21], haR: [74, 10.5],
 };
 
-/** アプリアイコン（1024x1024、透明なし）。背伸びする人を、上半身を大きめに */
+/** アプリアイコン（1024x1024、透明なし）。背伸びする人を、頭から足先まで入れて描く */
 export function iconSvg(): string {
-  const fig = figureSvg(CHEER, { shirt: ACCENT, ground: false });
+  const fig = figureSvg(CHEER, { shirt: ACCENT, ground: true });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F6F1"/><stop offset="1" stop-color="#CDEBE0"/></linearGradient>
   <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE7B8"/><stop offset="1" stop-color="#FFD48A"/></radialGradient>
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
-<circle cx="512" cy="400" r="290" fill="url(#sun)"/>
-<svg x="0" y="0" width="1024" height="1024" viewBox="5 -1 90 90">${fig}</svg>
+<circle cx="512" cy="420" r="300" fill="url(#sun)"/>
+<svg x="0" y="0" width="1024" height="1024" viewBox="-12 -6 124 124">${fig}</svg>
 </svg>`;
 }
 

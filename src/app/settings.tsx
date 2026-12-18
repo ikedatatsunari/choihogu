@@ -290,6 +290,7 @@ export default function SettingsScreen() {
         <Button kind="secondary" title="使い方を見る" onPress={() => router.push('/tour')} />
         <Button kind="secondary" title="サポート・お問い合わせ" onPress={() => Linking.openURL(SUPPORT_URL)} />
         <Button kind="ghost" title="プライバシーポリシー" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <Button kind="ghost" title="ライセンス" onPress={() => router.push('/licenses')} />
         <Text style={s.note}>{`音声：${VOICE_CREDITS}`}</Text>
       </Card>
 

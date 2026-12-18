@@ -1,5 +1,5 @@
 import { Redirect, router, Stack, usePathname } from 'expo-router';
-import { useMemo, useRef, type ComponentRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Coach } from '@/components/Coach';
@@ -38,7 +38,7 @@ export default function Home() {
   const week = sessionsInWeek(sessions, now).length;
   const nth = todayCount(sessions, now);
   const slot = slotOf(now);
-  const preview = useMemo(() => buildRoutine(settings, 1, daySeed(new Date(), 1, nth), slot, !!data.plus), [settings, nth, slot, data.plus]);
+  const preview = buildRoutine(settings, 1, daySeed(now, 1, nth), slot, !!data.plus);
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
   const plusTag = PLUS_TAG.replace(/[（）]/g, '');
@@ -81,11 +81,11 @@ export default function Home() {
         </View>
       </Card>
 
-      {/* 今日の1分 */}
+      {/* おすすめの1分（時間帯に合わせた動き） */}
       <Card style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ backgroundColor: T.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: T.accent }}>今日の1分</Text>
+            <Text style={{ fontSize: 12, fontWeight: '800', color: T.accent }}>おすすめ</Text>
           </View>
           <Text style={[s.label, { flex: 1 }]} numberOfLines={2}>
             {SLOT_INFO[slot].title}
@@ -119,11 +119,11 @@ export default function Home() {
       {/* ほかのメニュー（1段にまとめる） */}
       <Text style={[s.label, { marginBottom: -6 }]}>ほかのメニュー</Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <MiniTile icon="course" title="目的別コース" tag={data.plus ? undefined : plusTag} label={`目的別コース。${courseLine}`} onPress={() => router.push(data.plus ? '/courses' : '/plus')} />
-        <MiniTile icon="menu" title="マイメニュー" tag={data.plus ? undefined : plusTag} onPress={() => router.push(data.plus ? '/custom' : '/plus')} />
+        <MiniTile icon="course" title={"目的別\nコース"} tag={data.plus ? undefined : plusTag} label={`目的別コース。${courseLine}`} onPress={() => router.push(data.plus ? '/courses' : '/plus')} />
+        <MiniTile icon="menu" title={"マイ\nメニュー"} tag={data.plus ? undefined : plusTag} onPress={() => router.push(data.plus ? '/custom' : '/plus')} />
         <MiniTile
           icon="shutdown"
-          title="終業ルーティン"
+          title={"終業\nルーティン"}
           tag={data.plus ? undefined : plusTag}
           onPress={() => router.push(data.plus ? { pathname: '/guide', params: { kind: 'shutdown' } } : '/plus')}
         />

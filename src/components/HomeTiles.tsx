@@ -124,7 +124,7 @@ export function MiniTile({ icon, title, tag, onPress, label }: { icon: SilverIco
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label ?? (tag ? `${title}（${tag}）` : title)}
+      accessibilityLabel={label ?? (tag ? `${title.replace('\n', '')}（${tag}）` : title.replace('\n', ''))}
       style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.85 : 1 })}>
       <View
         style={{
@@ -143,7 +143,7 @@ export function MiniTile({ icon, title, tag, onPress, label }: { icon: SilverIco
           shadowOffset: { width: 0, height: 4 },
         }}>
         <SilverBadge name={icon} size={40} />
-        <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 14, fontWeight: '800', color: T.text, textAlign: 'center' }}>
+        <Text maxFontSizeMultiplier={1.4} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 14, fontWeight: '800', color: T.text, textAlign: 'center' }}>
           {title}
         </Text>
         {tag ? (

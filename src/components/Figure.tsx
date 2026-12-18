@@ -72,19 +72,20 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
   const sec = useSharedValue(still ? 99 : 0);
   const run = useSharedValue(!still && !paused);
   useEffect(() => {
-    run.value = !still && !paused;
+    run.set(!still && !paused);
   }, [paused, still, run]);
   useEffect(() => {
-    if (!still) sec.value = 0;
+    if (!still) sec.set(0);
   }, [resetKey, moveId, side, still, sec]);
 
   useFrameCallback((f) => {
-    if (run.value) sec.value += (f.timeSincePreviousFrame ?? 16) / 1000;
+    // React Compiler と合わせるため get/set で読み書きする
+    if (run.get()) sec.set(sec.get() + (f.timeSincePreviousFrame ?? 16) / 1000);
   });
 
   const shape = useDerivedValue(() => {
     if (frames.length === 0) return undefined as unknown as FigureShape;
-    return figureShape(poseAt(frames, motion, sec.value, segs, glide));
+    return figureShape(poseAt(frames, motion, sec.get(), segs, glide));
   }, [frames, motion, segs, glide]);
 
   if (!move || frames.length === 0) return null;

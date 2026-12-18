@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { onIntroDone } from '@/lib/intro-state';
@@ -28,7 +28,7 @@ export function Coach({
   const { width, height } = useWindowDimensions();
   const [rect, setRect] = useState<Rect | null>(null);
   const [introDone, setIntroDone] = useState(false);
-  const glow = useRef(new Animated.Value(0)).current;
+  const glow = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => onIntroDone(() => setIntroDone(true)), []);
 

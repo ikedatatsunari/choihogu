@@ -102,6 +102,7 @@ function Root() {
         <Stack.Screen name="posture" options={{ title: '姿勢キープモード' }} />
         <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="voice-help" options={{ title: '声を追加する方法' }} />
+        <Stack.Screen name="licenses" options={{ title: 'ライセンス' }} />
       </Stack>
       {showIntro ? <IntroOverlay still={still || bare} bare={bare} onShown={hideSplash} onEnd={() => setIntro(false)} /> : null}
     </>

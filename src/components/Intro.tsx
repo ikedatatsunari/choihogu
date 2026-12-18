@@ -58,7 +58,7 @@ export function OfficeScene({ steam = 0, noSteam }: { steam?: number; noSteam?: 
 
 /** 湯気だけを別レイヤーにして、ネイティブ側で動かす（JSが忙しい起動直後でもかくつかない） */
 function Steam({ run }: { run: boolean }) {
-  const t = useRef(new Animated.Value(0)).current;
+  const t = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     if (!run) return;
     const a = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }));
@@ -93,10 +93,10 @@ export const INTRO_MS = 4100;
  * 動きはアプリの準備が落ち着いてから始める。
  */
 export function IntroOverlay({ onEnd, onShown, still, bare }: { onEnd: () => void; onShown?: () => void; still?: boolean; bare?: boolean }) {
-  const fade = useRef(new Animated.Value(1)).current;
+  const fade = useState(() => new Animated.Value(1))[0];
   // 文字は起動画像に入れず、演出の最初にふわっと出す（端末の字形の違いで跳ばないように）
-  const appear = useRef(new Animated.Value(still && !bare ? 1 : 0)).current;
-  const pop = useRef(new Animated.Value(0)).current;
+  const appear = useState(() => new Animated.Value(still && !bare ? 1 : 0))[0];
+  const pop = useState(() => new Animated.Value(0))[0];
   const ended = useRef(false);
   const [run, setRun] = useState(false);
 
