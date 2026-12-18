@@ -186,7 +186,7 @@ export default function SettingsScreen() {
         </View>
         {pack !== 'device' ? (
           <Text style={s.note}>
-            {`${VOICE_PACKS.find((p) => p.id === pack)?.desc ?? ''}。読み上げキャラクターの録音した声で案内します（通信なし）。${data.plus ? '' : '青山龍星・夜語トバリ・剣崎雌雄は Plus で選べます。'}`}
+            {`${VOICE_PACKS.find((p) => p.id === pack)?.desc ?? ''}。読み上げキャラクターの録音した声で案内します（通信なし）。${data.plus ? '' : 'ほかの声は Plus で選べます。'}`}
           </Text>
         ) : (
           <>

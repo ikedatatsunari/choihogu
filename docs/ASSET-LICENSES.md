@@ -27,7 +27,7 @@
 | 記録・設定のアイコン | src/components | 図形だけで描いた自作の絵 | 自作 | 可 | なし |
 | 文字（フォント） | アプリ内 | iPhone標準の書体だけ。フォントファイルは同梱していない | — | 可 | なし |
 | 絵文字（気分の選択など） | src | iPhone標準の絵文字を文字として表示 | 画像として切り出していない | 可 | なし |
-| ストア用スクショ1〜3枚目の見出しの書体 | 12/18作成、プロジェクトのファイル choihogu/store/v5 | M PLUS Rounded 1c（Google Fonts） | SIL Open Font License 1.1。画像に使うのは自由 | 可 | なし |
+| ストア用スクショ1〜3枚目の見出しの書体 | 12/18作成の choihogu/store/v5、12/19に新しい人物とアイコンで作り直した choihogu/store/v6（見出しは同じ。画面はWeb版を撮影、時計などの帯は図形で描いた） | M PLUS Rounded 1c（Google Fonts） | SIL Open Font License 1.1。画像に使うのは自由（v6 用に google/fonts から取り直し、METADATA.pb で OFL を確認） | 可 | なし |
 | 自作のネイティブ部品 | modules/app-env、modules/headphone-motion | 自作 | — | 可 | なし |
 | ライブラリ（直接使うもの37件） | package.json | Expo各種、React、React Native、react-native-svg、reanimated、expo-iap、async-storage、picker、datetimepicker ほか | すべてMITライセンス（開発用の typescript だけ Apache-2.0）。package-lock.json の記載で確認 | 可 | MITの著作権表示を配布物に含める（下の「表記」） |
 | 開発用ツール eslint・eslint-config-expo（12/18追加） | package.json の devDependencies | npm（ESLint、Expo） | MITライセンス。lint（書き方の点検）にだけ使い、アプリ本体には入らない | 可 | なし（アプリに入らないため） |
