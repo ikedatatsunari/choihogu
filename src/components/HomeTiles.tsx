@@ -143,7 +143,7 @@ export function MiniTile({ icon, title, tag, onPress, label }: { icon: SilverIco
           shadowOffset: { width: 0, height: 4 },
         }}>
         <SilverBadge name={icon} size={40} />
-        <Text maxFontSizeMultiplier={1.4} numberOfLines={2} style={{ fontSize: 14, fontWeight: '800', color: T.text, textAlign: 'center' }}>
+        <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 14, fontWeight: '800', color: T.text, textAlign: 'center' }}>
           {title}
         </Text>
         {tag ? (
