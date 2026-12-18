@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { isTestFlight } from '../../modules/app-env';
+import { E2E } from '@/lib/e2e';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -156,7 +157,7 @@ function PlusShopScreen() {
           ) : null}
           {invited ? <Button kind="ghost" title="無料のまま使う" onPress={later} /> : null}
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
-          {isTestFlight() ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true, true)} /> : null}
+          {isTestFlight() || E2E ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true, true)} /> : null}
         </View>
       )}
       {shop.message ? <Text style={[s.body, { textAlign: 'center' }]}>{shop.message}</Text> : null}

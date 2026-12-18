@@ -1,0 +1,34 @@
+# 姿勢キープ：傾きメーター・うつむきの表示・ひと休み（15分）と再開・解除
+# 自動テスト用ビルドでは、AirPods の代わりに決まった動きの値が届く（最初の20秒はいい姿勢、そのあとうつむき）
+appId: jp.choihogu.app
+---
+- tapOn: "姿勢キープモード.*"
+- extendedWaitUntil:
+    visible: "姿勢キープをはじめる"
+    timeout: 15000
+- takeScreenshot: shots/11-posture
+- tapOn: "姿勢キープをはじめる"
+- extendedWaitUntil:
+    visible: "いい姿勢です"
+    timeout: 15000
+- assertVisible: "頭の傾き：いつもの姿勢から.*度"
+- takeScreenshot: shots/12-posture-meter
+- extendedWaitUntil:
+    visible: "うつむき気味です"
+    timeout: 45000
+- takeScreenshot: shots/13-posture-tilted
+- tapOn:
+    text: "15分"
+    index: 0
+- extendedWaitUntil:
+    visible: "ひと休み中"
+    timeout: 10000
+- assertVisible: "あと15分で見守りに戻ります.*"
+- assertVisible: "頭の傾き：待機中"
+- takeScreenshot: shots/14-posture-rest
+- tapOn: "いま見守りに戻る"
+- assertNotVisible: "ひと休み中"
+- tapOn: "姿勢キープを解除"
+- extendedWaitUntil:
+    visible: "姿勢キープをはじめる"
+    timeout: 10000

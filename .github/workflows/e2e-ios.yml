@@ -1,0 +1,138 @@
+# ちょいほぐ 画面操作の自動テスト（iPhone シミュレーター）
+# GitHub の Mac で、シミュレーター用にアプリをビルドし（署名なし・TestFlight には送らない）、
+# Maestro で主な画面を順に操作して、スクリーンショットを保存する。
+# 動くとき：作業ブランチ（claude/…・quality-…）に push したとき／プルリクエストを作ったり更新したとき／手動
+#   （手動の「Run workflow」ボタンは、このファイルが main に入ると Actions 画面に出る）
+#   ios-build ブランチには反応しない（本番ビルドとは別物）
+# 結果：実行ページ下の「Artifacts」に screenshots（App Store 6.9インチと同じ 1320×2868）と test-report が入る
+name: iOS simulator test
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ['claude/**', 'quality-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # 自動テスト用ビルドの目印（AirPods の代わりの動き・テスト用の Plus ボタン）。App Store 版には付かない
+      EXPO_PUBLIC_E2E: '1'
+      EXPO_NO_TELEMETRY: '1'
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Make the iOS project
+        run: npx expo prebuild -p ios --clean
+
+      - name: Build for the simulator (no signing)
+        run: |
+          set -o pipefail
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "workspace=$WS scheme=$SCHEME"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Swift|BUILD (SUCCEEDED|FAILED)|\*\* " || true
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          test -n "$APP" || { tail -200 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          echo "APP_PATH=$APP" >> "$GITHUB_ENV"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Start an iPhone simulator (Japanese, clean status bar)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          best = None
+          for rt, devs in d.items():
+              m = re.search(r"iOS-(\d+)-(\d+)", rt)
+              if not m: continue
+              v = (int(m.group(1)), int(m.group(2)))
+              for x in devs:
+                  n = x["name"]
+                  if not n.startswith("iPhone"): continue
+                  score = (n.endswith("Pro Max"), v, n)
+                  if best is None or score > best[0]: best = (score, x["udid"], n, rt)
+          print(best[1]); print(best[2] + " / " + best[3], file=sys.stderr)
+          ')
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array ja-JP
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string ja_JP
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$UDID" "$APP_PATH"
+
+      - name: Run the screen tests
+        run: |
+          mkdir -p e2e-out
+          maestro --device "$SIM_UDID" test .maestro/main.yaml --format junit --output e2e-out/report.xml --test-output-dir e2e-out
+
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p screenshots
+          find . -path ./node_modules -prune -o -path ./build -prune -o -path ./ios -prune -o -path ./screenshots -prune -o \
+            -name "*.png" \( -path "*shots/*" -o -path "./e2e-out/*" \) -print | while read -r f; do
+            cp "$f" "screenshots/$(basename "$f")"
+          done
+          ls -la screenshots
+          for f in screenshots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' ' && echo " $f"; done || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: |
+            e2e-out
+            ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: warn

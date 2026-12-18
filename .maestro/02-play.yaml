@@ -1,0 +1,20 @@
+# ほぐす画面：1分ほぐしを最後まで通す（一時停止・再開も確認）
+appId: jp.choihogu.app
+---
+- tapOn: "1分ほぐす.*"
+- extendedWaitUntil:
+    visible: "音声 オン|音声 オフ"
+    timeout: 15000
+- takeScreenshot: shots/06-play
+- tapOn: "一時停止"
+- assertVisible: "再開"
+- tapOn: "再開"
+- assertVisible: "一時停止"
+- extendedWaitUntil:
+    visible: "おつかれさまでした"
+    timeout: 180000
+- takeScreenshot: shots/07-play-done
+- tapOn: "とじる"
+- extendedWaitUntil:
+    visible: "1分ほぐす.*"
+    timeout: 15000
