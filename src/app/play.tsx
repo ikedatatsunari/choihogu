@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import Reanimated, { FadeIn } from 'react-native-reanimated';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,6 +30,8 @@ const tap = () => {
 };
 
 export default function Play() {
+  // 今の動きを変えないため、React Compiler の自動最適化はこれまでどおり使わない
+  'use no memo';
   useEffect(() => pausePostureWhile(), []);
   useKeepAwake();
   const insets = useSafeAreaInsets();
@@ -54,7 +56,10 @@ export default function Play() {
   });
   const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
   const stepsRef = useRef<Step[]>(steps);
-  stepsRef.current = steps;
+  // 描画が確定したら最新のステップを覚えておく（タイマーや操作から読む）
+  useLayoutEffect(() => {
+    stepsRef.current = steps;
+  }, [steps]);
 
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -63,7 +68,8 @@ export default function Play() {
   const [remain, setRemain] = useState(steps[0]?.seconds ?? 0);
 
   const idxRef = useRef(0);
-  const startedAt = useRef(Date.now());
+  const [openedAt] = useState(() => Date.now());
+  const startedAt = useRef(openedAt);
   const acc = useRef(0);
   const pausedRef = useRef(false);
   const spoken = useRef(new Set<string>());
@@ -74,9 +80,13 @@ export default function Play() {
   /** 「もう1分ほぐす」で同じ画面のままやり直した回数（コースの記録は最初の1回だけ） */
   const [run, setRun] = useState(0);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
+  /** ほぐし終わりに出す Plus の無料体験カード */
+  const [offer, setOffer] = useState(false);
   const voiceRef = useRef(voice);
   const beatVoiceRef = useRef(settings.beatVoice);
-  voiceRef.current = voice;
+  useLayoutEffect(() => {
+    voiceRef.current = voice;
+  }, [voice]);
 
   const speak = useCallback(
     (text: string) => {
@@ -98,14 +108,38 @@ export default function Play() {
     [addSession, segs],
   );
 
+  /** ほぐし終わりに、条件を満たせば Plus の無料体験カードを出す（1回のほぐしにつき1度だけ判定）。
+   *  finish の作り直しでタイマーが止まらないよう、記録と設定は ref から読む */
+  const offerDecided = useRef(false);
+  const offerInputs = useRef({ sessions: data.sessions, settings: data.settings, plus: !!data.plus });
+  useLayoutEffect(() => {
+    offerInputs.current = { sessions: data.sessions, settings: data.settings, plus: !!data.plus };
+  }, [data.sessions, data.settings, data.plus]);
+  const decideOffer = useCallback(
+    (addedNow: boolean) => {
+      if (offerDecided.current) return;
+      offerDecided.current = true;
+      if (tutorial || !PLUS_OPEN) return;
+      const { sessions, settings: st, plus } = offerInputs.current;
+      // 今回の記録（完了）を数に入れる
+      const done = sessions.filter((x) => x.completed).length + (addedNow ? 1 : 0);
+      if (!shouldOfferTrial(done, plus, st.trialOfferAt, st.trialOfferCount ?? 0, new Date())) return;
+      setOffer(true);
+      updateSettings({ trialOfferAt: new Date().toISOString(), trialOfferCount: (st.trialOfferCount ?? 0) + 1 });
+    },
+    [tutorial, updateSettings],
+  );
+
   const finish = useCallback(() => {
     setFinished(true);
     const n = sessionsInWeek(data.sessions, new Date()).length + 1;
     speak(n <= MAX_WEEK_COUNT ? `おつかれさまでした。今週${n}回目です。` : 'おつかれさまでした。');
+    const addedNow = !recorded.current;
     record(true);
+    decideOffer(addedNow);
     if (params.course && params.day && data.plus && run === 0) finishCourseDay(Number(params.day));
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-  }, [data.sessions, data.plus, finishCourseDay, params.course, params.day, record, run, speak]);
+  }, [data.sessions, data.plus, decideOffer, finishCourseDay, params.course, params.day, record, run, speak]);
 
   const goTo = useCallback(
     (i: number, list: Step[] = stepsRef.current) => {
@@ -310,6 +344,8 @@ export default function Play() {
     setIdx(0);
     setPaused(false);
     setFeel(undefined);
+    setOffer(false);
+    offerDecided.current = false;
     setFinished(false);
     setRun((n) => n + 1);
   };
@@ -325,18 +361,6 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 
-
-  // ほぐし終わりに、条件を満たせば Plus の無料体験カードを出す（1回のほぐしにつき1度だけ判定）
-  const [offer, setOffer] = useState(false);
-  useEffect(() => {
-    if (!finished || tutorial || !PLUS_OPEN) { setOffer(false); return; }
-    const done = data.sessions.filter((x) => x.completed).length;
-    const st = data.settings;
-    if (!shouldOfferTrial(done, !!data.plus, st.trialOfferAt, st.trialOfferCount ?? 0, new Date())) return;
-    setOffer(true);
-    updateSettings({ trialOfferAt: new Date().toISOString(), trialOfferCount: (st.trialOfferCount ?? 0) + 1 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [finished, run]);
 
   if (segs.length === 0) {
     return (

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { MAX_FOCUS_LOG } from './focus';
@@ -66,11 +66,15 @@ const LAUNCHED_AT = Date.now();
 let heavyTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  // 今の動きを変えないため、React Compiler の自動最適化はこれまでどおり使わない
+  'use no memo';
   const [data, setData] = useState<AppData>(EMPTY);
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
   const latest = useRef(data);
-  latest.current = data;
+  useLayoutEffect(() => {
+    latest.current = data;
+  }, [data]);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)

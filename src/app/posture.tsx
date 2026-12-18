@@ -1,6 +1,6 @@
 import { Picker } from '@react-native-picker/picker';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 
 import { SilverBadge } from '@/components/HomeTiles';
@@ -36,6 +36,8 @@ const VOLUMES = [0.15, 0.25, 0.4, 0.6, 0.8];
 const HOLD_OPTIONS = [30, ...Array.from({ length: 30 }, (_, i) => (i + 1) * 60)];
 
 export default function PostureScreen() {
+  // 今の動きを変えないため、React Compiler の自動最適化はこれまでどおり使わない
+  'use no memo';
   const { data, updateSettings, addPostureLog } = useStore();
   const st = data.settings;
   const holdSec = Math.max(30, Math.min(1800, st.postureHoldSec ?? (st.postureHoldMin ? st.postureHoldMin * 60 : 60)));
@@ -44,18 +46,24 @@ export default function PostureScreen() {
   const volume = st.postureVolume ?? 0.4;
   const { running, state, count, stale, result, dev, restUntil } = usePostureSession();
   // ひと休みの残り時間を表示するため、休んでいる間だけ時計を進める
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (restUntil === null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 15000);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 15000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, [restUntil]);
   const restLeft = restLeftMin(restUntil, now);
   const resting = running && restUntil !== null;
   const [error, setError] = useState('');
   const settingsRef = useRef(st);
-  settingsRef.current = st;
+  useLayoutEffect(() => {
+    settingsRef.current = st;
+  }, [st]);
   const recent = postureRecent(data.posture ?? [], new Date());
 
   const begin = async () => {

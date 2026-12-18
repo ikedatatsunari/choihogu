@@ -39,8 +39,14 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
   );
 }
 
+/** Web には通知がないので、いつも null を返す。どちらを使うかはアプリの起動時に決まり、途中で変わらない */
+const useLastNotificationResponse: () => Notifications.NotificationResponse | null | undefined =
+  Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
+
 function useNotificationRouting() {
-  const last = Platform.OS === 'web' ? null : Notifications.useLastNotificationResponse();
+  // 今の動きを変えないため、React Compiler の自動最適化はこれまでどおり使わない
+  'use no memo';
+  const last = useLastNotificationResponse();
   useEffect(() => {
     const d = last?.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
