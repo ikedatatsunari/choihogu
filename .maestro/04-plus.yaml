@@ -1,0 +1,21 @@
+# Plus の購入画面：開くだけで買わない。テスト用ボタンで Plus を有効にして次へ
+appId: jp.choihogu.app
+---
+- tapOn: "10分じっくり（Plus）"
+- extendedWaitUntil:
+    visible: "ちょいほぐ Plus"
+    timeout: 15000
+- assertVisible: "年額"
+- assertVisible: "月額"
+- assertVisible: "買い切り"
+- assertVisible: "購入を復元"
+- takeScreenshot: shots/09-plus
+- scrollUntilVisible:
+    element: "テスト用：購入せずに Plus を試す.*"
+    direction: DOWN
+- tapOn: "テスト用：購入せずに Plus を試す.*"
+- extendedWaitUntil:
+    visible: "Plus をご利用中です"
+    timeout: 10000
+- runFlow: home.yaml
+- takeScreenshot: shots/10-home-plus

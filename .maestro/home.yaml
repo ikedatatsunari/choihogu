@@ -1,0 +1,8 @@
+# アプリを開き直して、ホームまで進める（起動演出は自動で消える）
+appId: jp.choihogu.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "1分ほぐす.*"
+    timeout: 30000

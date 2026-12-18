@@ -1,0 +1,8 @@
+# ちょいほぐ 画面操作の自動テスト（GitHub の Mac で iPhone シミュレーターを動かして実行）
+appId: jp.choihogu.app
+---
+- runFlow: 01-onboarding.yaml
+- runFlow: 02-play.yaml
+- runFlow: 03-records.yaml
+- runFlow: 04-plus.yaml
+- runFlow: 05-posture.yaml

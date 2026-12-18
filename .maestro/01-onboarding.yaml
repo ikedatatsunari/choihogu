@@ -1,0 +1,47 @@
+# 初回起動：起動演出 → はじめてのガイド → 使い方 → 初回設定 → Plus 無料体験のお誘い（あとで）→ ホーム
+appId: jp.choihogu.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "仕事の合間に、声で1分ほぐす"
+    timeout: 60000
+- takeScreenshot: shots/00-intro
+- extendedWaitUntil:
+    visible: "まずは1分、いっしょにやってみましょう"
+    timeout: 30000
+- takeScreenshot: shots/01-first-guide
+- tapOn: "あとで"
+- extendedWaitUntil:
+    visible: "仕事の合間に、1分だけ"
+    timeout: 20000
+- takeScreenshot: shots/02-tour
+- tapOn: "つぎへ"
+- tapOn: "つぎへ"
+- tapOn: "つぎへ"
+- tapOn: "はじめる準備へ"
+- extendedWaitUntil:
+    visible: "迷ったら、おすすめ設定で"
+    timeout: 10000
+- takeScreenshot: shots/03-onboarding
+- tapOn: "おすすめ設定にする"
+- assertVisible: "✓ おすすめ設定にしました"
+- scrollUntilVisible:
+    element: "確認しました"
+    direction: DOWN
+- tapOn: "確認しました"
+- scrollUntilVisible:
+    element: "はじめる"
+    direction: DOWN
+- tapOn: "はじめる"
+- extendedWaitUntil:
+    visible: "Plus を7日間、無料で"
+    timeout: 15000
+- takeScreenshot: shots/04-plus-invite
+- tapOn: "あとで"
+- extendedWaitUntil:
+    visible: "1分ほぐす.*"
+    timeout: 15000
+- takeScreenshot: shots/05-home
