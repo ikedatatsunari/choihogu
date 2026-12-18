@@ -1,4 +1,4 @@
-// 棒人間の関節座標（viewBox 0 0 100 110、正面向き）。L/R は画面上の左右
+// 人物イラストの関節座標（viewBox 0 0 100 110、正面向き）。L/R は画面上の左右
 export type Pt = readonly [number, number];
 export type Joint =
   | 'head' | 'neck'

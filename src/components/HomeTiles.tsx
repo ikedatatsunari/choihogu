@@ -117,3 +117,61 @@ export function DeepTile({ kind, title, note, onPress }: { kind: keyof typeof DE
     </Pressable>
   );
 }
+
+/** ホームの「ほかのメニュー」用の小さなタイル（3つを1段に並べる） */
+export function MiniTile({ icon, title, tag, onPress, label }: { icon: SilverIcon; title: string; tag?: string; onPress: () => void; label?: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? (tag ? `${title}（${tag}）` : title)}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.85 : 1 })}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          gap: 8,
+          backgroundColor: T.card,
+          borderRadius: T.radius,
+          paddingVertical: 14,
+          paddingHorizontal: 6,
+          borderWidth: 1,
+          borderColor: '#E4E7EB',
+          shadowColor: '#5B626C',
+          shadowOpacity: 0.08,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 4 },
+        }}>
+        <SilverBadge name={icon} size={40} />
+        <Text maxFontSizeMultiplier={1.4} numberOfLines={2} style={{ fontSize: 14, fontWeight: '800', color: T.text, textAlign: 'center' }}>
+          {title}
+        </Text>
+        {tag ? (
+          <View style={{ backgroundColor: '#F1EEE6', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+            <Text maxFontSizeMultiplier={1.3} style={{ fontSize: 11, fontWeight: '700', color: '#8A7A55' }}>{tag}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** 姿勢キープが動いているあいだだけ、ホームのいちばん上に出す帯 */
+export function PostureBar({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="姿勢キープモードを見守り中。タップで開く"
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: T.accentSoft, borderRadius: T.radius, paddingVertical: 10, paddingHorizontal: 14 }}>
+        <SilverBadge name="posture" size={34} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 15, fontWeight: '800', color: T.text }}>姿勢キープ 見守り中</Text>
+          <Text style={{ fontSize: 12, color: T.sub }}>ほかのアプリを使っていても続きます</Text>
+        </View>
+        <Text style={{ color: T.accent, fontSize: 22 }}>›</Text>
+      </View>
+    </Pressable>
+  );
+}

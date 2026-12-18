@@ -1,14 +1,14 @@
 import { useEffect, useMemo } from 'react';
 import Animated, { useAnimatedProps, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Rect } from 'react-native-svg';
+import Svg, { Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
+import { FIG, figureShape, shade, type FigureShape } from '@/lib/figure-shape';
 import { framesFor, getMove } from '@/lib/moves';
-import { mirror, poseAt, type Joint, type Pose } from '@/lib/pose';
+import { mirror, poseAt, type Pose } from '@/lib/pose';
 import type { Side } from '@/lib/routine';
 import { T } from '@/lib/theme';
 
-const ALine = Animated.createAnimatedComponent(Line);
-const ACircle = Animated.createAnimatedComponent(Circle);
+const APath = Animated.createAnimatedComponent(Path);
 
 type Props = {
   moveId: string;
@@ -20,23 +20,44 @@ type Props = {
   resetKey?: number | string;
   /** 動かさず、動きの最終形だけを描く */
   still?: boolean;
+  /** シャツの色 */
   color?: string;
 };
 
-/** 関節の線。位置は UI スレッドで毎フレーム計算する（JS が忙しくてもかくつかない） */
-function Limb({ pose, a, b, w, c }: { pose: SharedValue<Pose>; a: Joint; b: Joint; w: number; c: string }) {
-  const props = useAnimatedProps(() => {
-    const p = pose.value;
-    return { x1: p[a][0], y1: p[a][1], x2: p[b][0], y2: p[b][1] };
-  });
-  return <ALine animatedProps={props} stroke={c} strokeWidth={w} strokeLinecap="round" />;
+type Part = keyof FigureShape;
+
+/** 体の1パーツ。形は UI スレッドで毎フレーム計算する（JS が忙しくてもかくつかない） */
+function Piece({ shape, part, fill = 'none', stroke, w, opacity }: { shape: SharedValue<FigureShape>; part: Part; fill?: string; stroke?: string; w?: number; opacity?: number }) {
+  const props = useAnimatedProps(() => ({ d: shape.value[part] }));
+  return (
+    <APath
+      animatedProps={props}
+      fill={fill}
+      fillOpacity={opacity}
+      stroke={stroke}
+      strokeWidth={w}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  );
 }
 
-function Head({ pose, c }: { pose: SharedValue<Pose>; c: string }) {
-  const props = useAnimatedProps(() => ({ cx: pose.value.head[0], cy: pose.value.head[1] }));
-  return <ACircle animatedProps={props} r={8} fill={c} />;
+/** 椅子（座る動きのときだけ） */
+function Chair() {
+  return (
+    <G>
+      <Rect x={32} y={20} width={36} height={44} rx={7} fill="#E1ECE8" />
+      <Rect x={29} y={61} width={42} height={7} rx={3.5} fill="#CBDDD6" />
+      <Line x1={35} y1={68} x2={35} y2={103} stroke="#CBDDD6" strokeWidth={3} strokeLinecap="round" />
+      <Line x1={65} y1={68} x2={65} y2={103} stroke="#CBDDD6" strokeWidth={3} strokeLinecap="round" />
+    </G>
+  );
 }
 
+/**
+ * 動きを見せる人物イラスト（自作）。関節の座標は今までの動きのデータをそのまま使い、
+ * そこに体の厚み・服・髪・顔をのせて描く。重ね順は scripts/figure-svg.ts と同じ。
+ */
 export function Figure({ moveId, side = null, size = 220, paused, resetKey, still, color = T.accent }: Props) {
   const move = getMove(moveId);
   const frames = useMemo(() => {
@@ -61,41 +82,43 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
     if (run.value) sec.value += (f.timeSincePreviousFrame ?? 16) / 1000;
   });
 
-  const pose = useDerivedValue(() => {
-    if (frames.length === 0) return undefined as unknown as Pose;
-    return poseAt(frames, motion, sec.value, segs, glide);
+  const shape = useDerivedValue(() => {
+    if (frames.length === 0) return undefined as unknown as FigureShape;
+    return figureShape(poseAt(frames, motion, sec.value, segs, glide));
   }, [frames, motion, segs, glide]);
 
   if (!move || frames.length === 0) return null;
-  const body = color;
-  const far = '#9FC9BB';
+  const sleeve = shade(color, 0.9);
 
   return (
-    <Svg width={size} height={size * 1.1} viewBox="0 0 100 110" accessible accessibilityRole="image" accessibilityLabel={`${move.name}${side ? `（${side === 'right' ? '右' : '左'}）` : ''}の動きのイラスト`}>
-      {move.posture === 'sit' ? (
-        <G>
-          <Rect x={33} y={22} width={34} height={42} rx={4} fill="#E3EEEA" />
-          <Rect x={30} y={62} width={40} height={6} rx={3} fill="#CFE0D9" />
-          <Line x1={34} y1={68} x2={34} y2={104} stroke="#CFE0D9" strokeWidth={3} />
-          <Line x1={66} y1={68} x2={66} y2={104} stroke="#CFE0D9" strokeWidth={3} />
-        </G>
-      ) : null}
-      <Line x1={10} y1={105} x2={90} y2={105} stroke="#CFE0D9" strokeWidth={2} strokeLinecap="round" />
-      {/* 脚 */}
-      <Limb pose={pose} a="hiL" b="knL" w={5} c={far} />
-      <Limb pose={pose} a="knL" b="ftL" w={5} c={far} />
-      <Limb pose={pose} a="hiR" b="knR" w={5} c={far} />
-      <Limb pose={pose} a="knR" b="ftR" w={5} c={far} />
-      <Limb pose={pose} a="hiL" b="hiR" w={6} c={body} />
-      {/* 胴 */}
-      <Limb pose={pose} a="neck" b="hip" w={7} c={body} />
-      <Limb pose={pose} a="shL" b="shR" w={6} c={body} />
-      {/* 腕 */}
-      <Limb pose={pose} a="shL" b="elL" w={5} c={body} />
-      <Limb pose={pose} a="elL" b="haL" w={5} c={body} />
-      <Limb pose={pose} a="shR" b="elR" w={5} c={body} />
-      <Limb pose={pose} a="elR" b="haR" w={5} c={body} />
-      <Head pose={pose} c={body} />
+    <Svg
+      width={size}
+      height={size * 1.1}
+      viewBox="0 0 100 110"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${move.name}${side ? `（${side === 'right' ? '右' : '左'}）` : ''}の動きのイラスト`}>
+      {move.posture === 'sit' ? <Chair /> : null}
+      <Ellipse cx={50} cy={104.5} rx={24} ry={2.6} fill={FIG.ink} fillOpacity={0.08} />
+      {/* 脚（ズボン）と靴 */}
+      <Piece shape={shape} part="legs" stroke={FIG.ink} w={11.5} />
+      <Piece shape={shape} part="legs" stroke={FIG.pants} w={9} />
+      <Piece shape={shape} part="shoes" stroke={FIG.shoes} w={5.5} />
+      {/* 胴（シャツ）・首・えり */}
+      <Piece shape={shape} part="torso" fill={FIG.ink} stroke={FIG.ink} w={9.5} />
+      <Piece shape={shape} part="torso" fill={color} stroke={color} w={7} />
+      <Piece shape={shape} part="neck" stroke={FIG.skin} w={5.5} />
+      <Piece shape={shape} part="collar" fill={FIG.collar} stroke={FIG.collar} w={1} />
+      {/* 腕（そで）と手 */}
+      <Piece shape={shape} part="arms" stroke={FIG.ink} w={9.5} />
+      <Piece shape={shape} part="arms" stroke={sleeve} w={7} />
+      <Piece shape={shape} part="hands" fill={FIG.skin} stroke={FIG.ink} w={1.2} />
+      {/* 頭・髪・顔 */}
+      <Piece shape={shape} part="head" fill={FIG.skin} stroke={FIG.ink} w={1.2} />
+      <Piece shape={shape} part="hair" fill={FIG.hair} stroke={FIG.ink} w={1} />
+      <Piece shape={shape} part="blush" fill={FIG.blush} opacity={0.45} />
+      <Piece shape={shape} part="eyes" fill={FIG.face} />
+      <Piece shape={shape} part="mouth" stroke={FIG.face} w={1} />
     </Svg>
   );
 }
