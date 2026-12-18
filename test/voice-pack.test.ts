@@ -20,10 +20,16 @@ test('動きの案内はすべて録音の対象に入っている', () => {
   for (const k of Object.keys(GUIDE_INFO) as GuideKind[]) for (const s of buildGuide(k)) for (const l of splitLines(s.say)) assert.ok(lines.has(l), l);
 });
 
-for (const name of ['himari', 'zundamon', 'ryusei', 'tobari', 'kenzaki']) {
+for (const name of ['himari', 'ryusei', 'tobari', 'kenzaki']) {
   test(`${name} の録音が全文そろっている`, () => {
     const src = readFileSync(new URL(`../src/lib/voice-pack-${name}.ts`, import.meta.url), 'utf8');
     const keys = new Set([...src.matchAll(/^ {2}("(?:[^"\\]|\\.)*"): \{/gm)].map((m) => JSON.parse(m[1]) as string));
     for (const l of lines) assert.ok(keys.has(l), `録音なし: ${l}`);
   });
 }
+
+test('外した声（ずんだもん）が保存されていても、端末の声に戻る', async () => {
+  const { effectivePack } = await import('../src/lib/voice-packs.ts');
+  assert.equal(effectivePack('zundamon' as never, true), 'device');
+  assert.equal(effectivePack('zundamon' as never, false), 'device');
+});
