@@ -3,8 +3,9 @@ appId: jp.choihogu.app
 ---
 - tapOn: "1分ほぐす.*"
 - extendedWaitUntil:
-    visible: "音声 オン|音声 オフ"
+    visible: "一時停止"
     timeout: 15000
+- assertVisible: "音声ガイドの切り替え"
 - takeScreenshot: shots/06-play
 - tapOn: "一時停止"
 - assertVisible: "再開"
