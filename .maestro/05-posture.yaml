@@ -8,6 +8,9 @@ appId: jp.choihogu.app
     timeout: 15000
 - takeScreenshot: shots/11-posture
 - tapOn: "姿勢キープをはじめる"
+- tapOn:
+    text: "許可|Allow"
+    optional: true
 - extendedWaitUntil:
     visible: "いい姿勢です"
     timeout: 15000
