@@ -1,0 +1,27 @@
+# ライセンス画面：設定から開き、下までスクロールできるか。caniuse-lite の出所の表示も確かめる
+appId: jp.choihogu.app
+---
+- runFlow: home.yaml
+- tapOn: "設定を開く"
+- scrollUntilVisible:
+    element: "ライセンス"
+    direction: DOWN
+- tapOn: "ライセンス"
+- extendedWaitUntil:
+    visible: "オープンソースソフトウェア"
+    timeout: 15000
+- assertVisible: "音声：VOICEVOX:冥鳴ひまり、VOICEVOX:夜語トバリ、VOICEVOX:剣崎雌雄"
+- takeScreenshot: shots/15-licenses
+- swipe:
+    direction: UP
+    duration: 300
+- swipe:
+    direction: UP
+    duration: 300
+- takeScreenshot: shots/16-licenses-scrolled
+- scrollUntilVisible:
+    element: "データ：caniuse.com.*"
+    direction: DOWN
+    timeout: 240000
+    speed: 90
+- takeScreenshot: shots/17-licenses-caniuse

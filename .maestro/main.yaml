@@ -6,3 +6,4 @@ appId: jp.choihogu.app
 - runFlow: 03-records.yaml
 - runFlow: 04-plus.yaml
 - runFlow: 05-posture.yaml
+- runFlow: 06-licenses.yaml

@@ -123,6 +123,17 @@ jobs:
           fi
           exit $code
 
+      - name: Largest text size (accessibility)
+        if: always()
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+        run: |
+          xcrun simctl ui "$SIM_UDID" content_size accessibility-extra-extra-extra-large
+          sleep 2
+          maestro --device "$SIM_UDID" test .maestro/07-largetext.yaml --test-output-dir e2e-out/largetext || echo "largetext flow failed"
+          xcrun simctl ui "$SIM_UDID" content_size large
+
       - name: Show what the simulator shows (on failure)
         if: failure()
         run: |
