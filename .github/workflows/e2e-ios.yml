@@ -106,9 +106,22 @@ jobs:
           xcrun simctl install "$UDID" "$APP_PATH"
 
       - name: Run the screen tests
+        env:
+          # GitHub の Mac が混んでいると、操作用のしくみの起動に時間がかかることがある
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+          MAESTRO_CLI_NO_ANALYTICS: '1'
         run: |
           mkdir -p e2e-out
-          maestro --device "$SIM_UDID" test .maestro/main.yaml --format junit --output e2e-out/report.xml --test-output-dir e2e-out
+          set +e
+          maestro --device "$SIM_UDID" test .maestro/main.yaml --format junit --output e2e-out/report.xml --test-output-dir e2e-out 2>&1 | tee "$RUNNER_TEMP/maestro.out"
+          code=${PIPESTATUS[0]}
+          # 操作用のしくみが起動しなかったときだけ、1回だけやり直す（画面のテストの失敗はやり直さない）
+          if [ "$code" != 0 ] && grep -q "IOSDriverTimeoutException\|driver not ready" "$RUNNER_TEMP/maestro.out"; then
+            echo "driver did not start; retrying once"
+            maestro --device "$SIM_UDID" test .maestro/main.yaml --format junit --output e2e-out/report.xml --test-output-dir e2e-out
+            code=$?
+          fi
+          exit $code
 
       - name: Show what the simulator shows (on failure)
         if: failure()
