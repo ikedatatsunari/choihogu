@@ -401,8 +401,8 @@ export default function Play() {
       <ScrollView style={s.screen} contentContainerStyle={{ padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 16 }}>
         <Text style={[s.h1, { fontSize: 28 }]}>おつかれさまでした</Text>
         <Ring value={week} max={settings.weeklyGoal} size={150}>
-          <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }}>{week}</Text>
-          <Text style={{ fontSize: 13, color: T.sub }}>/ {settings.weeklyGoal}回</Text>
+          <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }} maxFontSizeMultiplier={1.2}>{week}</Text>
+          <Text style={{ fontSize: 13, color: T.sub }} maxFontSizeMultiplier={1.2}>/ {settings.weeklyGoal}回</Text>
         </Ring>
         <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
         <WeekDots dots={weekDots(data.sessions, now)} />

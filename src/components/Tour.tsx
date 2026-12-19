@@ -48,8 +48,8 @@ const PAGES: Page[] = [
     visual: () => (
       <View style={{ alignItems: 'center', gap: 14 }}>
         <Ring value={3} max={5} size={140}>
-          <Text style={{ fontSize: 36, fontWeight: '900', color: T.text }}>3</Text>
-          <Text style={{ fontSize: 12, color: T.sub }}>/ 5回</Text>
+          <Text style={{ fontSize: 36, fontWeight: '900', color: T.text }} maxFontSizeMultiplier={1.2}>3</Text>
+          <Text style={{ fontSize: 12, color: T.sub }} maxFontSizeMultiplier={1.2}>/ 5回</Text>
         </Ring>
         <WeekDots dots={[true, false, true, true, false, false, false]} />
       </View>

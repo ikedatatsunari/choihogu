@@ -1,10 +1,10 @@
 import { Redirect, router, Stack, usePathname } from 'expo-router';
 import { useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Coach } from '@/components/Coach';
 import { Figure } from '@/components/Figure';
-import { Button, Card, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
+import { Button, Card, LARGE_TEXT_SCALE, Ring, s, SAFETY_NOTE, WeekDots } from '@/components/ui';
 import { courseMinutes, doneToday, getCourse, nextDay } from '@/lib/courses';
 import { GUIDE_INFO } from '@/lib/guides';
 import { getMove } from '@/lib/moves';
@@ -33,6 +33,8 @@ function HeaderButton({ icon, href, label }: { icon: 'chart' | 'gear'; href: '/h
 
 export default function Home() {
   const { ready, data, updateSettings } = useStore();
+  const { fontScale } = useWindowDimensions();
+  const large = fontScale >= LARGE_TEXT_SCALE;
   const now = new Date();
   const { settings, sessions } = data;
   const week = sessionsInWeek(sessions, now).length;
@@ -68,13 +70,13 @@ export default function Home() {
 
       {posture.running ? <PostureBar onPress={() => router.push('/posture')} /> : null}
 
-      {/* 週の目標 */}
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      {/* 週の目標（文字が大きいときは、輪の下に文章を置く） */}
+      <Card style={large ? { alignItems: 'center', gap: 12 } : { flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Ring value={week} max={settings.weeklyGoal} size={92}>
-          <Text style={{ fontSize: 26, fontWeight: '900', color: T.text }}>{week}</Text>
-          <Text style={{ fontSize: 11, color: T.sub, marginTop: -2 }}>/ {settings.weeklyGoal}回</Text>
+          <Text style={{ fontSize: 26, fontWeight: '900', color: T.text }} maxFontSizeMultiplier={1.2}>{week}</Text>
+          <Text style={{ fontSize: 11, color: T.sub, marginTop: -2 }} maxFontSizeMultiplier={1.2}>/ {settings.weeklyGoal}回</Text>
         </Ring>
-        <View style={{ flex: 1, gap: 8 }}>
+        <View style={large ? { alignSelf: 'stretch', gap: 8 } : { flex: 1, gap: 8 }}>
           <Text style={[s.h2, { fontSize: 15 }]}>{encouragement(week, settings.weeklyGoal)}</Text>
           <WeekDots size={22} dots={weekDots(sessions, now)} />
           <Text style={s.note}>これまで {total.count}回・{total.minutes}分</Text>
@@ -83,11 +85,12 @@ export default function Home() {
 
       {/* おすすめの1分（時間帯に合わせた動き） */}
       <Card style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={large ? { alignItems: 'flex-start', gap: 6 } : { flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ backgroundColor: T.accentSoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}>
             <Text style={{ fontSize: 12, fontWeight: '800', color: T.accent }}>おすすめ</Text>
           </View>
-          <Text style={[s.label, { flex: 1 }]} numberOfLines={2}>
+          {/* 文字が大きいときは「おすすめ」の下に置き、2行に入りきらなければ文字を少し小さくして切れないようにする */}
+          <Text style={[s.label, large ? { alignSelf: 'stretch' } : { flex: 1 }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>
             {SLOT_INFO[slot].title}
             {nth > 0 ? `（今日${nth + 1}回目）` : ''}
           </Text>
@@ -103,10 +106,11 @@ export default function Home() {
           <Button big title="1分ほぐす" sub="声のガイドだけで進めます" onPress={() => router.push({ pathname: '/play', params: { minutes: '1' } })} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button kind="secondary" style={{ flex: 1, paddingHorizontal: 6 }} title="3分" onPress={() => router.push({ pathname: '/play', params: { minutes: '3' } })} />
-          <Button kind="secondary" style={{ flex: 1, paddingHorizontal: 6 }} title="5分" onPress={() => router.push({ pathname: '/play', params: { minutes: '5' } })} />
+          <Button kind="secondary" oneLine style={{ flex: 1, paddingHorizontal: 6 }} title="3分" onPress={() => router.push({ pathname: '/play', params: { minutes: '3' } })} />
+          <Button kind="secondary" oneLine style={{ flex: 1, paddingHorizontal: 6 }} title="5分" onPress={() => router.push({ pathname: '/play', params: { minutes: '5' } })} />
           <Button
             kind="secondary"
+            oneLine
             style={{ flex: 1, paddingHorizontal: 6 }}
             title="10分"
             sub={data.plus ? undefined : 'Plus'}

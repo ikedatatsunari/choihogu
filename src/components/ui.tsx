@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { T } from '@/lib/theme';
@@ -16,6 +16,7 @@ export function Button({
   disabled,
   style,
   big,
+  oneLine,
 }: {
   title: string;
   sub?: string;
@@ -24,6 +25,8 @@ export function Button({
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   big?: boolean;
+  /** 「10分」のような短い題を、文字が大きくても1行に収める（入りきらないときは文字を少し小さくする） */
+  oneLine?: boolean;
 }) {
   const bg = kind === 'primary' ? T.accent : kind === 'secondary' ? T.accentSoft : kind === 'danger' ? '#FDECEC' : 'transparent';
   const fg = kind === 'primary' ? '#FFFFFF' : kind === 'danger' ? T.danger : T.accent;
@@ -33,7 +36,13 @@ export function Button({
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [s.btn, big && { paddingVertical: 20 }, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
-      <Text style={[s.btnText, big && { fontSize: 20 }, { color: fg }]}>{title}</Text>
+      <Text
+        style={[s.btnText, big && { fontSize: 20 }, { color: fg }]}
+        numberOfLines={oneLine ? 1 : undefined}
+        adjustsFontSizeToFit={oneLine}
+        minimumFontScale={oneLine ? 0.4 : undefined}>
+        {title}
+      </Text>
       {sub ? <Text style={{ color: fg, opacity: 0.85, fontSize: 12, marginTop: 2 }}>{sub}</Text> : null}
     </Pressable>
   );
@@ -95,8 +104,16 @@ export function Ring({ value, max, size = 120, children, label }: { value: numbe
   );
 }
 
+/** 端末の文字サイズがこれ以上なら、曜日の丸の代わりに文字で出す（丸の中に文字が入りきらないため） */
+export const LARGE_TEXT_SCALE = 1.35;
+
 export function WeekDots({ dots, size = 28 }: { dots: boolean[]; size?: number }) {
   const labels = ['月', '火', '水', '木', '金', '土', '日'];
+  const { fontScale } = useWindowDimensions();
+  if (fontScale >= LARGE_TEXT_SCALE) {
+    const done = labels.filter((_, i) => dots[i]);
+    return <Text style={[s.note, { color: T.text }]}>{done.length ? `ほぐした日：${done.join('・')}` : '今週ほぐした日：まだありません'}</Text>;
+  }
   return (
     <View
       accessible
