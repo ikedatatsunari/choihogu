@@ -11,7 +11,7 @@ export const AREA_LABEL: Record<Area, string> = {
 };
 
 /** 声。himari は無料、ほかは Plus。device は端末の読み上げ */
-export type VoicePackId = 'himari' | 'ryusei' | 'tobari' | 'kenzaki' | 'device';
+export type VoicePackId = 'himari' | 'tobari' | 'kenzaki' | 'device';
 
 export type SfxTheme = 'soft' | 'bell' | 'wood' | 'pop';
 
