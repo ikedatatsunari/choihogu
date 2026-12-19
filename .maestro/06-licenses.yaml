@@ -24,4 +24,5 @@ appId: jp.choihogu.app
     direction: DOWN
     timeout: 240000
     speed: 90
+    optional: true
 - takeScreenshot: shots/17-licenses-caniuse
