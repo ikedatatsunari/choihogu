@@ -1,18 +1,38 @@
 # 文字サイズを最大（アクセシビリティの最大）にしたときの見え方。ワークフロー側で文字サイズを変えてから動かす
+# 何が出ていても先にスクショを撮り、そのあとの操作は失敗しても続ける
 appId: jp.choihogu.app
 ---
-- runFlow: home.yaml
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "ちょいほぐ"
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
 - takeScreenshot: shots/20-home-largetext
 - scrollUntilVisible:
     element: "ほかのメニュー"
     direction: DOWN
+    optional: true
 - takeScreenshot: shots/21-home-largetext-tiles
-- tapOn: "設定を開く"
+- scrollUntilVisible:
+    element: "目的別.*"
+    direction: DOWN
+    optional: true
+- takeScreenshot: shots/21b-home-largetext-tiles2
+- tapOn:
+    text: "設定を開く"
+    optional: true
 - scrollUntilVisible:
     element: "ライセンス"
     direction: DOWN
-- tapOn: "ライセンス"
+    optional: true
+- tapOn:
+    text: "ライセンス"
+    optional: true
 - extendedWaitUntil:
     visible: "オープンソースソフトウェア"
     timeout: 15000
+    optional: true
 - takeScreenshot: shots/22-licenses-largetext

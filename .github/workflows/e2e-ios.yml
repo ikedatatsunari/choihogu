@@ -132,6 +132,19 @@ jobs:
           xcrun simctl ui "$SIM_UDID" content_size accessibility-extra-extra-extra-large
           sleep 2
           maestro --device "$SIM_UDID" test .maestro/07-largetext.yaml --test-output-dir e2e-out/largetext || echo "largetext flow failed"
+          echo "--- screen elements at the largest size ---"
+          maestro --device "$SIM_UDID" hierarchy 2>/dev/null | python3 -c '
+          import json, sys
+          def walk(n, out):
+              a = n.get("attributes", {})
+              t = " ".join(x for x in [a.get("text"), a.get("accessibilityText")] if x)
+              if t: out.append(t)
+              for c in n.get("children", []): walk(c, out)
+          out = []
+          try: walk(json.load(sys.stdin), out)
+          except Exception as e: print("hierarchy failed", e)
+          print("\n".join(dict.fromkeys(out)))
+          ' || true
           xcrun simctl ui "$SIM_UDID" content_size large
 
       - name: Show what the simulator shows (on failure)
@@ -169,6 +182,15 @@ jobs:
           done
           ls -la screenshots
           for f in screenshots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" | tail -2 | tr '\n' ' ' && echo " $f"; done || true
+
+      - name: Print small screenshots into the log
+        if: always()
+        run: |
+          for f in screenshots/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out "$RUNNER_TEMP/s.jpg" >/dev/null 2>&1 || continue
+            echo "BEGIN-SHOT $(basename "$f")"; base64 -i "$RUNNER_TEMP/s.jpg" | tr -d '\n'; echo; echo "END-SHOT"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
