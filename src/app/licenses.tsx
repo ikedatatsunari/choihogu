@@ -6,7 +6,7 @@ import { T } from '@/lib/theme';
 import { VOICE_CREDITS } from '@/lib/voice-packs';
 import data from '@/lib/oss-licenses.json';
 
-type Pkg = { name: string; version: string; license: string; copyright: string[]; repository?: string };
+type Pkg = { name: string; version: string; license: string; copyright: string[]; repository?: string; attribution?: string };
 const PKGS = data.packages as Pkg[];
 const TEXTS = data.texts as Record<string, string>;
 
@@ -68,6 +68,11 @@ export default function Licenses() {
               {c}
             </Text>
           ))}
+          {item.attribution ? (
+            <Text style={s.note} selectable>
+              {item.attribution}
+            </Text>
+          ) : null}
           {!item.copyright.length && item.repository ? (
             <Text style={s.note} selectable>{`著作権表示の記載なし（${item.repository}）`}</Text>
           ) : null}
