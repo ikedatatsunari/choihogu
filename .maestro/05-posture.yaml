@@ -2,6 +2,9 @@
 # 自動テスト用ビルドでは、AirPods の代わりに決まった動きの値が届く（最初の20秒はいい姿勢、そのあとうつむき）
 appId: jp.choihogu.app
 ---
+- scrollUntilVisible:
+    element: "姿勢キープモード.*"
+    direction: DOWN
 - tapOn: "姿勢キープモード.*"
 - extendedWaitUntil:
     visible: "姿勢キープをはじめる"
