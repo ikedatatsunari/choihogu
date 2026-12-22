@@ -31,6 +31,14 @@ test('途中で顔を上げたら数え直す', () => {
   assert.equal(tilt.filter((x) => x === 'alert').length, 0);
 });
 
+test('上を向いているのは、うつむきに数えない', () => {
+  const w = createPostureWatch(opt);
+  run(w, 0, 3500, 0);
+  const up = run(w, 3750, 80000, 25);
+  assert.equal(up.filter((x) => x !== 'ok').length, 0);
+  assert.equal(w.lastDev, 0);
+});
+
 test('外していた間（値が来ない）は数え直す', () => {
   const w = createPostureWatch(opt);
   run(w, 0, 3500, 0);

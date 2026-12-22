@@ -22,7 +22,7 @@ test('動きのデータが揃っている', () => {
 });
 
 test('効能をうたう表現を使っていない', () => {
-  const ng = /治|改善|矯正|解消|治療|効く|痛みが(取|消)/;
+  const ng = /治|改善|矯正|解消|治療|効く|痛みが(取|消)|むくみ|疲れ|固まった/;
   for (const m of MOVES) for (const t of [m.name, m.cue, m.mid ?? '', m.tip]) assert.ok(!ng.test(t), `${m.id}: ${t}`);
 });
 

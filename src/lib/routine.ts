@@ -52,7 +52,7 @@ export type Slot = 'morning' | 'noon' | 'evening' | 'other';
 export const SLOT_INFO: Record<Slot, { title: string; sub: string; areas: Area[]; stand: number }> = {
   morning: { title: '始業前の1分', sub: '体を起こす、背中・腰・脚の動き多め', areas: ['back', 'waist', 'legs'], stand: 2 },
   noon: { title: 'お昼明けの1分', sub: 'お昼のあとに。首・肩と、立つ動きも', areas: ['neck', 'shoulder'], stand: 3 },
-  evening: { title: '終業前後の1分', sub: '一日の画面疲れに。目・首・肩をゆるめる', areas: ['eyes', 'neck', 'shoulder'], stand: 0.5 },
+  evening: { title: '終業前後の1分', sub: '一日の終わりに。目・首・肩をゆるめる', areas: ['eyes', 'neck', 'shoulder'], stand: 0.5 },
   other: { title: 'すきま時間の1分', sub: '', areas: [], stand: 1 },
 };
 
@@ -65,51 +65,77 @@ export function slotOf(d: Date): Slot {
   return 'other';
 }
 
-/** 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数）。時間帯を渡すとその時間に合う動きを出やすくする */
-/** plus: Plus 専用の動きも使う。plusBoost: Plus 専用の動きを出やすくする倍率（コース用） */
+/**
+ * 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数）。時間帯を渡すとその時間に合う動きを出やすくする。
+ * 長さは、説明を読む準備と動きのあいだの間も含めた再生時間で数え、指定分数の±10%に収める。
+ * plus: Plus 専用の動きも使う。plusBoost: Plus 専用の動きを出やすくする倍率（コース用）
+ */
 export function buildRoutine(s: Settings, minutes: number, seed: number, slot: Slot = 'other', plus = false, plusBoost = 1): Segment[] {
   const rand = rng(seed);
   const pool = eligibleMoves(s, plus);
   if (pool.length === 0) return [];
-  const target = minutes * 60 - 8;
+  const rate = s.voiceRate || 1;
+  const target = minutes * 60;
+  const lo = target * 0.9;
+  const hi = target * 1.1;
   const info = SLOT_INFO[slot];
   const weight = (m: Move) =>
     (1 + 3 * m.areas.filter((a) => s.areas.includes(a)).length + 2 * m.areas.filter((a) => info.areas.includes(a)).length) *
     (m.posture === 'stand' ? info.stand : 1) *
     (m.plus ? plusBoost : 1);
-  const picked: Move[] = [];
-  let total = 0;
-  const left = pool.filter((m) => m.id !== 'breath');
   const breath = pool.find((m) => m.id === 'breath');
-  const reserve = minutes >= 3 && breath ? breath.seconds : 0;
+  const others = pool.filter((m) => m.id !== 'breath');
+  // ほかに出せる動きがないときは、深呼吸1回だけ（2回続けない）
+  if (others.length === 0) return breath ? segmentsOf(breath) : [];
+  // 3分以上は最後に深呼吸でしめる
+  const closing = minutes >= 3 ? breath : undefined;
+  // 2つ目以降に置いたときの長さ（準備・間を含む）
+  const cost = new Map(pool.map((m) => [m.id, playSeconds(segmentsOf(m), rate) + GAP_SECONDS]));
 
-  while (left.length) {
-    const sum = left.reduce((acc, m) => acc + weight(m), 0);
-    let r = rand() * sum;
-    let idx = 0;
-    for (; idx < left.length - 1; idx++) {
-      r -= weight(left[idx]);
-      if (r <= 0) break;
-    }
-    const m = left[idx];
-    left.splice(idx, 1);
-    const t = moveTotal(m);
-    if (total + t + reserve > target + 10) {
-      if (total === 0 && picked.length === 0) {
-        picked.push(m);
-        total += t;
+  const arrange = (picked: Move[]) => {
+    // 座る動き → 立つ動き の順に並べ、最後に深呼吸
+    const sorted = [...picked].sort((a, b) => (a.posture === b.posture ? 0 : a.posture === 'sit' ? -1 : 1));
+    if (closing) sorted.push(closing);
+    return sorted.flatMap(segmentsOf);
+  };
+
+  const pickOnce = (): Move[] => {
+    const left = [...others];
+    const picked: Move[] = [];
+    // 先頭の動きには間がつかない
+    let total = -GAP_SECONDS + (closing ? cost.get(closing.id)! : 0);
+    while (left.length) {
+      const sum = left.reduce((acc, m) => acc + weight(m), 0);
+      let r = rand() * sum;
+      let idx = 0;
+      for (; idx < left.length - 1; idx++) {
+        r -= weight(left[idx]);
+        if (r <= 0) break;
       }
-      continue;
+      const m = left.splice(idx, 1)[0];
+      const c = cost.get(m.id)!;
+      if (total + c > hi && picked.length > 0) continue;
+      picked.push(m);
+      total += c;
+      if (total >= target * 0.97) break;
     }
-    picked.push(m);
-    total += t;
-    if (total + reserve >= target - 5) break;
+    return picked;
+  };
+
+  // 選び方を何通りか試し、±10%に入った最初の並びを使う（入らなければいちばん近いもの）
+  let best: Segment[] = [];
+  let bestDiff = Infinity;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const segs = arrange(pickOnce());
+    const total = playSeconds(segs, rate);
+    if (total >= lo && total <= hi) return segs;
+    const diff = Math.abs(total - target);
+    if (diff < bestDiff) {
+      best = segs;
+      bestDiff = diff;
+    }
   }
-  if (picked.length === 0 && breath) picked.push(breath);
-  // 座る動き → 立つ動き の順に並べ、最後に深呼吸
-  picked.sort((a, b) => (a.posture === b.posture ? 0 : a.posture === 'sit' ? -1 : 1));
-  if (reserve && breath) picked.push(breath);
-  return picked.flatMap(segmentsOf);
+  return best;
 }
 
 export function singleMoveRoutine(id: string): Segment[] {
@@ -117,8 +143,18 @@ export function singleMoveRoutine(id: string): Segment[] {
   return m ? segmentsOf(m) : [];
 }
 
+/** 予定の動きの半分以上の時間を動いたら、終わったこととして数える（スキップばかりの回は数えない） */
+export function isCompleted(workedSec: number, plannedSec: number): boolean {
+  return plannedSec > 0 && workedSec >= plannedSec / 2;
+}
+
 export function routineSeconds(segs: Segment[]): number {
   return segs.reduce((a, x) => a + x.seconds, 0);
+}
+
+/** 再生したときの長さ（秒）。動いている時間に、説明を読む準備と動きのあいだの間を足したもの */
+export function playSeconds(segs: Segment[], rate = 1): number {
+  return buildSteps(segs, rate).reduce((a, x) => a + x.seconds, 0);
 }
 
 // ---- 再生用のステップ ----

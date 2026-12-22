@@ -31,7 +31,7 @@ export function createPostureWatch(opt: PostureOptions = DEFAULT_POSTURE) {
     get baseline() {
       return baseline;
     },
-    /** 直前の値が、いつもの姿勢から何度ずれていたか（覚えている間は null） */
+    /** 直前の値が、いつもの姿勢から何度下を向いていたか（上を向いているときは 0、覚えている間は null） */
     get lastDev() {
       return lastDev;
     },
@@ -46,7 +46,8 @@ export function createPostureWatch(opt: PostureOptions = DEFAULT_POSTURE) {
         if (t - startT < opt.calibrateSec * 1000) return 'calibrating';
         baseline = calib.reduce((a, x) => a + x, 0) / calib.length;
       }
-      const dev = Math.abs(pitch - baseline);
+      // 下を向いた分だけを数える（AirPods の pitch は下を向くとマイナス）。上を向くのはうつむきではない
+      const dev = Math.max(0, baseline - pitch);
       lastDev = dev;
       // 戻ったとみなすのは少し手前から（ちらつき防止）
       if (dev < opt.thresholdDeg - 4) {

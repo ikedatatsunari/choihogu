@@ -12,7 +12,7 @@ import { Button, FeelPicker, Ring, s, WeekDots } from '@/components/ui';
 import { getMove } from '@/lib/moves';
 import { courseSegments, getCourse } from '@/lib/courses';
 import { customSegments } from '@/lib/plus';
-import { buildRoutine, buildSteps, daySeed, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
+import { buildRoutine, buildSteps, daySeed, isCompleted, slotOf, segmentsOf, SIDE_LABEL, singleMoveRoutine, type Segment, type Step } from '@/lib/routine';
 import { encouragement, sessionsInWeek, todayCount, weekDots } from '@/lib/stats';
 import { maybeAskReview } from '@/lib/review';
 import { PLUS_OPEN } from '@/lib/plus';
@@ -90,6 +90,8 @@ export default function Play() {
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
   /** ほぐし終わりに出す Plus の無料体験カード */
   const [offer, setOffer] = useState(false);
+  /** 今回を回数に数えたか（ほとんどスキップした回は数えない） */
+  const [counted, setCounted] = useState(true);
   const voiceRef = useRef(voice);
   const beatVoiceRef = useRef(settings.beatVoice);
   useLayoutEffect(() => {
@@ -142,12 +144,16 @@ export default function Play() {
 
   const finish = useCallback(() => {
     setFinished(true);
+    const planned = stepsRef.current.reduce((a, x) => a + (x.kind === 'work' ? x.seconds : 0), 0);
+    const done = isCompleted(workMs.current / 1000, planned);
+    setCounted(done);
     const n = sessionsInWeek(data.sessions, new Date()).length + 1;
-    speak(n <= MAX_WEEK_COUNT ? `おつかれさまでした。今週${n}回目です。` : 'おつかれさまでした。');
-    const addedNow = !recorded.current;
-    record(true);
+    speak(done && n <= MAX_WEEK_COUNT ? `おつかれさまでした。今週${n}回目です。` : 'おつかれさまでした。');
+    const addedNow = done && !recorded.current;
+    // ほとんどスキップした回は、終わったことにしない（週の目標にも数えない）
+    record(done);
     decideOffer(addedNow);
-    if (params.course && params.day && data.plus && run === 0) finishCourseDay(Number(params.day));
+    if (done && params.course && params.day && data.plus && run === 0) finishCourseDay(Number(params.day));
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   }, [data.sessions, data.plus, decideOffer, finishCourseDay, params.course, params.day, record, run, speak]);
 
@@ -420,7 +426,9 @@ export default function Play() {
           <Text style={{ fontSize: 40, fontWeight: '900', color: T.text }} maxFontSizeMultiplier={1.2}>{week}</Text>
           <Text style={{ fontSize: 13, color: T.sub }} maxFontSizeMultiplier={1.2}>/ {settings.weeklyGoal}回</Text>
         </Ring>
-        <Text style={[s.body, { textAlign: 'center' }]}>{encouragement(week, settings.weeklyGoal)}</Text>
+        <Text style={[s.body, { textAlign: 'center' }]}>
+          {counted ? encouragement(week, settings.weeklyGoal) : 'ほとんどの動きをスキップしたので、今回は回数に数えていません'}
+        </Text>
         <WeekDots dots={weekDots(data.sessions, now)} />
         <FeelPicker
           value={feel}

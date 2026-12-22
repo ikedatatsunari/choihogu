@@ -8,16 +8,17 @@ import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, PLUS_YEARLY_ID, t
 import { useStore } from './store';
 import { trialReminderAt } from './trial-offer';
 
-const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
-const ownsSub = (list: Purchase[]) => list.some((p) => PLUS_SUB_IDS.includes(p.productId) && p.purchaseState !== 'pending');
+const ownsAny = (list: Purchase[], ids: string[]) => list.some((p) => ids.includes(p.productId) && p.purchaseState !== 'pending');
 
-type Owned = { plus: boolean; sub: boolean };
+const owns = (list: Purchase[]) => ownsAny(list, PLUS_ALL_IDS);
+
+type Owned = { plus: boolean; sub: boolean; yearly: boolean };
 
 /** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
 async function fetchOwned(): Promise<Owned | null> {
   try {
     const list = (await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? [];
-    return { plus: owns(list), sub: ownsSub(list) };
+    return { plus: owns(list), sub: ownsAny(list, PLUS_SUB_IDS), yearly: ownsAny(list, [PLUS_YEARLY_ID]) };
   } catch {
     return null;
   }
@@ -77,6 +78,11 @@ export function usePlusShop(): PlusShop {
   const confirm = async (okMessage: string, ngMessage: string | null) => {
     const v = await fetchOwned();
     if (v?.sub) markTrialUsed();
+    // 購入完了の通知が届かず、ここで年額の購入が確かめられたときも、無料期間の終わる前のお知らせを予約する
+    if (v?.yearly && trialRef.current) {
+      trialRef.current = false;
+      scheduleTrialReminder(trialReminderAt(new Date()));
+    }
     if (v?.plus) {
       setPlus(true);
       setMessage(okMessage);
@@ -103,6 +109,8 @@ export function usePlusShop(): PlusShop {
       await iap.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
     },
     onPurchaseError: (e) => {
+      // 買えなかった・すでに持っていたときは、今回の無料体験は始まっていない
+      trialRef.current = false;
       const code = String(e.code);
       if (code === 'user-cancelled') return setBusy(false);
       // すでに持っている（前の購入が画面に反映されていなかった）ときは、記録から有効にする

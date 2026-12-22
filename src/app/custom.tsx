@@ -6,7 +6,7 @@ import { Figure } from '@/components/Figure';
 import { Button, Card, Chip, Label, s } from '@/components/ui';
 import { getMove, MOVES } from '@/lib/moves';
 import { customSegments, MAX_CUSTOM_MOVES, MAX_CUSTOMS } from '@/lib/plus';
-import { routineSeconds } from '@/lib/routine';
+import { playSeconds } from '@/lib/routine';
 import { newId, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -15,7 +15,7 @@ function Editor({ id }: { id: string }) {
   const existing = (data.customs ?? []).find((c) => c.id === id);
   const [name, setName] = useState(existing?.name ?? '');
   const [moveIds, setMoveIds] = useState<string[]>(existing?.moveIds ?? []);
-  const seconds = routineSeconds(customSegments({ id, name, moveIds }));
+  const seconds = playSeconds(customSegments({ id, name, moveIds }), data.settings.voiceRate);
 
   const move = (i: number, d: -1 | 1) =>
     setMoveIds((cur) => {

@@ -116,7 +116,7 @@ export const MOVES: Move[] = [
   {
     id: 'wrist', name: '手首と指を伸ばす', areas: ['eyes'], sided: true, seconds: 15, posture: 'sit', quiet: true, motion: 'hold',
     cue: '{side}腕を、前に伸ばして、手のひらを前に向けます。反対の手で、指先を、やさしく手前に引きます。',
-    tip: 'キーボードやマウスで固まった手に',
+    tip: 'キーボードやマウスの合間に',
     frames: [{}, { elL: [42, 40], haL: [48, 36], elR: [56, 44], haR: [49, 37] }],
   },
   {
@@ -140,7 +140,7 @@ export const MOVES: Move[] = [
   {
     id: 'ankle', name: '足首を回す', areas: ['legs'], sided: true, seconds: 15, posture: 'sit', quiet: true, motion: 'loop', beats: { up: '回して' },
     cue: '{side}足を少し浮かせて、つま先で、ゆっくり大きな円を描きます。',
-    tip: '足先がむくみやすい午後に',
+    tip: '座りっぱなしの午後に',
     frames: [{ ftL: [41, 94] }, { ftL: [36, 92] }, { ftL: [41, 90] }, { ftL: [46, 92] }],
   },
   {

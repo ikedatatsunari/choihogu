@@ -28,17 +28,18 @@
 | 絵文字（気分の選択など） | src | iPhone標準の絵文字を文字として表示 | 画像として切り出していない | 可 | なし |
 | ストア用スクショ1〜3枚目の見出しの書体 | 12/18作成の choihogu/store/v5、12/19に新しい人物とアイコンで作り直した choihogu/store/v6（見出しは同じ。画面はWeb版を撮影、時計などの帯は図形で描いた） | M PLUS Rounded 1c（Google Fonts） | SIL Open Font License 1.1。画像に使うのは自由（v6 用に google/fonts から取り直し、METADATA.pb で OFL を確認） | 可 | なし |
 | 自作のネイティブ部品 | modules/app-env、modules/headphone-motion | 自作 | — | 可 | なし |
-| ライブラリ（直接使うもの37件） | package.json | Expo各種、React、React Native、react-native-svg、reanimated、expo-iap、async-storage、picker、datetimepicker ほか | すべてMITライセンス（開発用の typescript だけ Apache-2.0）。package-lock.json の記載で確認 | 可 | MITの著作権表示を配布物に含める（下の「表記」） |
+| ライブラリ（直接使うもの36件） | package.json | Expo各種、React、React Native、react-native-svg、reanimated、expo-iap、async-storage、picker、datetimepicker ほか | すべてMITライセンス（開発用の typescript だけ Apache-2.0）。package-lock.json の記載で確認 | 可 | MITの著作権表示を配布物に含める（下の「表記」） |
 | 開発用ツール eslint・eslint-config-expo（12/18追加） | package.json の devDependencies | npm（ESLint、Expo） | MITライセンス。lint（書き方の点検）にだけ使い、アプリ本体には入らない | 可 | なし（アプリに入らないため） |
 | 開発用ツール @resvg/resvg-js 2.6.2 | 作業用の環境だけ（package.json には入れていない） | npm（resvg） | MPL-2.0。アイコンや起動画像をSVGからPNGに書き出すのに使っただけで、アプリには入らない。書き出した画像に条件はつかない | 可 | なし（アプリに入らないため） |
 | テスト用ツール playwright-core 1.63.0、@sparticuz/chromium 158.0.1 | 作業用の環境だけ | npm | playwright-core は Apache-2.0、@sparticuz/chromium は MIT。画面の自動操作テストとスクショにだけ使い、アプリには入らない | 可 | なし（アプリに入らないため） |
-| ライブラリ（間接的に入るもの、全621件） | package-lock.json | — | MIT 541、ISC 33、BSD 16、Apache-2.0 5 など。ほかに MPL-2.0（lightningcss、ビルド用）、CC-BY-4.0（caniuse-lite、ビルド用のデータ）、BSD-3-Clause か GPL-2.0 の選択（node-forge、ビルド用。BSDを選べる）。商用で使えないものはない | 可 | 同上 |
+| ライブラリ（間接的に入るもの、全620件） | package-lock.json | — | MIT 540、ISC 33、BSD 16、Apache-2.0 5 など。ほかに MPL-2.0（lightningcss、ビルド用）、CC-BY-4.0（caniuse-lite、ビルド用のデータ）、BSD-3-Clause か GPL-2.0 の選択（node-forge、ビルド用。BSDを選べる）。商用で使えないものはない | 可 | 同上 |
 
 ## 表記
 
 - 声のクレジット: 設定画面の「音声：VOICEVOX:冥鳴ひまり、VOICEVOX:夜語トバリ、VOICEVOX:剣崎雌雄」で表示済み（src/lib/voice-packs.ts の VOICE_CREDITS）。App Storeの説明文にも同じ表記を残し、ずんだもんと青山龍星の表記があれば消す。「設定 → ライセンス」画面にも同じクレジットを出している。
-- オープンソースのライセンス表示: 12/19、アプリの「設定 → ライセンス」画面を追加した。アプリに入るライブラリ552件の名前・版・著作権表示と、ライセンスの全文（16種類）を表示する。一覧は `node scripts/gen-oss-licenses.mjs` で package-lock の内容から作り直せる（src/lib/oss-licenses.json）。ライブラリを足したり上げたりしたら、ビルドの前にこれを実行する。
-  - 552件の内訳: MIT 492、ISC 23、BSD-2-Clause 10、BSD-3-Clause 5、Apache-2.0 5、MPL-2.0 3、BlueOak-1.0.0 3、Unlicense 2、MIT か CC0 の選択 2、ほか各1件（MIT AND Apache-2.0、MIT か Apache-2.0、Python-2.0、CC-BY-4.0、0BSD、CC0-1.0、BSD-3-Clause か GPL-2.0 の選択）。
+- オープンソースのライセンス表示: 12/19、アプリの「設定 → ライセンス」画面を追加した。アプリに入るライブラリ551件の名前・版・著作権表示と、ライセンスの全文（16種類）を表示する。一覧は `node scripts/gen-oss-licenses.mjs` で package-lock の内容から作り直せる（src/lib/oss-licenses.json）。ライブラリを足したり上げたりしたら、ビルドの前にこれを実行する。
+  - 12/23: コードで使っていなかった expo-image を外した（中に入っていた画像処理ライブラリ libwebp 1.1.0 に既知の脆弱性 CVE-2023-4863 があったため）。一覧も作り直した。
+  - 551件の内訳: MIT 491、ISC 23、BSD-2-Clause 10、BSD-3-Clause 5、Apache-2.0 5、MPL-2.0 3、BlueOak-1.0.0 3、Unlicense 2、MIT か CC0 の選択 2、ほか各1件（MIT AND Apache-2.0、MIT か Apache-2.0、Python-2.0、CC-BY-4.0、0BSD、CC0-1.0、BSD-3-Clause か GPL-2.0 の選択）。
   - 同じ画面の上に「素材について」として、声のクレジットと、絵・アイコン・環境音・効果音が自作であることを書いた。
 
 ## 環境音の作り直しについて
@@ -70,7 +71,7 @@ VOICEVOX公式の案内では、個人が作った音声はクレジットを書
 - 声: 冥鳴ひまり（商用可、申請不要）、夜語トバリ（声はVOICEVOXの規約どおり商用可。名前はクレジットと声の選択肢だけに出す）、剣崎雌雄（商用可。効果をうたう表現を入れない）。3つともクレジットはアプリ内（設定とライセンス画面）に表示している。
 - 絵・アイコン・環境音・効果音: すべて自作。外部の素材やAI生成素材はない。
 - 文字: iPhone標準の書体（アプリ内）、M PLUS Rounded 1c（ストア用スクショだけ、SIL OFL 1.1）。
-- ライブラリ（アプリに入る552件）: MIT・ISC・BSD・Apache-2.0 など、すべて商用で使える。気をつけるものは次のとおりで、どれも今の使い方で問題ない。
+- ライブラリ（アプリに入る551件）: MIT・ISC・BSD・Apache-2.0 など、すべて商用で使える。気をつけるものは次のとおりで、どれも今の使い方で問題ない。
   - caniuse-lite（CC-BY-4.0）: 表示が条件。ライセンス画面に名前と全文を出している。
   - lightningcss（MPL-2.0）: ファイル単位の条件で、手を加えずに使っている。ライセンス画面に全文を出している。
   - node-forge（BSD-3-Clause か GPL-2.0 を選べる）: BSD-3-Clause を選ぶ。
