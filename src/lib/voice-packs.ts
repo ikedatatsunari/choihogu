@@ -36,6 +36,15 @@ export function clipsOf(id: VoicePackId): Clips | undefined {
 
 /** 動きを選ぶときと再生するときに使う、読み上げ時間の数え方。録音した声なら録音の長さで数える */
 export function speechTimerFor(id: VoicePackId | undefined, plus: boolean): SpeechTimer {
-  const clips = clipsOf(effectivePack(id, plus));
-  return clips ? clipSpeech(clips) : speechSeconds;
+  const pack = effectivePack(id, plus);
+  let t = timers.get(pack);
+  if (!t) {
+    const clips = clipsOf(pack);
+    t = clips ? clipSpeech(clips) : speechSeconds;
+    timers.set(pack, t);
+  }
+  return t;
 }
+
+/** 声ごとに一度だけ作って使い回す（ホームを表示するたびに作り直さない） */
+const timers = new Map<VoicePackId, SpeechTimer>();

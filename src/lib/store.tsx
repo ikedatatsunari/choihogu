@@ -129,7 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addSession = useCallback((s: Omit<Session, 'id'>) => {
     const id = newId();
-    setData((d) => ({ ...d, sessions: [...d.sessions, { ...s, id }] }));
+    setData((d) => ({ ...d, sessions: [...d.sessions, { ...s, id, counts: s.completed }] }));
     return id;
   }, []);
 

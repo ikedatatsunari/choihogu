@@ -95,6 +95,9 @@ export type Session = {
   seconds: number;
   moveIds: string[];
   completed: boolean;
+  /** 週の目標・連続週に数えるか（1.1.3 から記録する。完了した回だけ true）。
+   *  ない記録は前の版のもので、そのころは途中までの回も数えていたので数える */
+  counts?: boolean;
   /** 終わった後の気分 3=すっきり 2=ふつう 1=いまいち */
   feel?: Feel;
 };

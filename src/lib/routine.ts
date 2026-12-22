@@ -233,7 +233,8 @@ export function buildSteps(segs: Segment[], rate = 1, speech: SpeechTimer = spee
       const side = seg.side ? `${SIDE_LABEL[seg.side]}側から。` : '';
       say = `${head}${m.name}。${side}${cueText(m, seg.side)}`;
     }
-    const prep = Math.min(12, Math.max(secondSide ? 3 : 4, Math.ceil(speech(say, rate)) + 1));
+    // 説明を読み終えるまで待つので上限は設けない（遅い声でも、ここで数えた長さが実際の長さになる）
+    const prep = Math.max(secondSide ? 3 : 4, Math.ceil(speech(say, rate)) + 1);
     const lead = i > 0 ? GAP_SECONDS : 0;
     steps.push({ kind: 'prep', seg: i, seconds: prep + lead, say, lead });
     steps.push({ kind: 'work', seg: i, seconds: seg.seconds, say: 'どうぞ。' });
