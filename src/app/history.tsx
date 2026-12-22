@@ -35,6 +35,10 @@ export default function History() {
   }
 
   const [offset, setOffset] = useState(0);
+  /** カレンダーの幅。今日の輪をマスの幅に収めるのに使う（狭い画面で隣にはみ出さない） */
+  const [gridW, setGridW] = useState(0);
+  const ring = Math.min(40, gridW ? Math.floor(gridW / 7) : 40);
+  const dot = Math.min(32, ring - 4);
   const view = new Date(now.getFullYear(), now.getMonth() + offset, 1);
   const vy = view.getFullYear();
   const vm = view.getMonth();
@@ -121,7 +125,7 @@ export default function History() {
             <Text key={w} style={{ flex: 1, textAlign: 'center', fontSize: 12, color: T.sub }}>{w}</Text>
           ))}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
           {cells.map((d, i) => {
             const key = d ? dayKey(new Date(vy, vm, d)) : '';
             const n = d ? counts.get(key) ?? 0 : 0;
@@ -136,14 +140,14 @@ export default function History() {
                     accessibilityLabel={[
                       `${d}日`,
                       isToday ? '今日' : '',
-                      full ? `週の目標に数えた回あり${n > 1 ? `、記録${n}回` : ''}` : n ? `途中までの回だけ${n > 1 ? `、${n}回` : ''}` : '',
+                      full ? `週の目標に数えた回あり${n > 1 ? `、記録${n}回` : ''}` : n ? `途中までの回だけ${n > 1 ? `、記録${n}回` : ''}` : '',
                     ]
                       .filter(Boolean)
                       .join('、')}
                     style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 20,
+                      width: ring,
+                      height: ring,
+                      borderRadius: ring / 2,
                       alignItems: 'center',
                       justifyContent: 'center',
                       borderWidth: isToday ? 2 : 0,
@@ -151,9 +155,9 @@ export default function History() {
                     }}>
                     <View
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 16,
+                        width: dot,
+                        height: dot,
+                        borderRadius: dot / 2,
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: full ? T.accent : n ? T.accentSoft : 'transparent',
@@ -161,9 +165,9 @@ export default function History() {
                         borderWidth: n && !full ? 1.5 : 0,
                         borderColor: T.accent,
                       }}>
-                      <Text style={{ color: full ? '#FFF' : n ? T.accentInk : T.text, fontWeight: n || isToday ? '800' : '400' }}>{d}</Text>
+                      <Text maxFontSizeMultiplier={1.3} style={{ color: full ? '#FFF' : n ? T.accentInk : T.text, fontWeight: n || isToday ? '800' : '400' }}>{d}</Text>
                     </View>
-                    {n > 1 ? <Text style={{ position: 'absolute', top: -4, right: -6, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
+                    {n > 1 ? <Text maxFontSizeMultiplier={1.3} style={{ position: 'absolute', top: -4, right: -6, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
                   </View>
                 ) : null}
               </View>
