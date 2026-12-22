@@ -130,28 +130,40 @@ export default function History() {
             return (
               <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                 {d ? (
+                  // 今日は外側の濃い緑の輪で示す（濃い丸の日でも見えるように、丸の外に描く）
                   <View
                     accessible
                     accessibilityLabel={[
                       `${d}日`,
                       isToday ? '今日' : '',
-                      full ? `完了した回あり${n > 1 ? `、${n}回` : ''}` : n ? `途中までの回だけ${n > 1 ? `、${n}回` : ''}` : '',
+                      full ? `週の目標に数えた回あり${n > 1 ? `、記録${n}回` : ''}` : n ? `途中までの回だけ${n > 1 ? `、${n}回` : ''}` : '',
                     ]
                       .filter(Boolean)
                       .join('、')}
                     style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: 16,
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: full ? T.accent : n ? T.accentSoft : 'transparent',
-                      // 薄い丸は緑の枠で、白いカードの上でも見えるようにする
-                      borderWidth: isToday ? 2 : n && !full ? 1.5 : 0,
-                      borderColor: T.accent,
+                      borderWidth: isToday ? 2 : 0,
+                      borderColor: T.accentInk,
                     }}>
-                    <Text style={{ color: full ? '#FFF' : n ? T.accentInk : T.text, fontWeight: n ? '800' : '400' }}>{d}</Text>
-                    {n > 1 ? <Text style={{ position: 'absolute', top: -6, right: -8, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 16,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: full ? T.accent : n ? T.accentSoft : 'transparent',
+                        // 薄い丸は緑の枠で、白いカードの上でも見えるようにする
+                        borderWidth: n && !full ? 1.5 : 0,
+                        borderColor: T.accent,
+                      }}>
+                      <Text style={{ color: full ? '#FFF' : n ? T.accentInk : T.text, fontWeight: n || isToday ? '800' : '400' }}>{d}</Text>
+                    </View>
+                    {n > 1 ? <Text style={{ position: 'absolute', top: -4, right: -6, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
                   </View>
                 ) : null}
               </View>
