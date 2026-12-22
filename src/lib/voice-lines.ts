@@ -1,6 +1,6 @@
 import { GUIDE_INFO, buildGuide, type GuideKind } from './guides.ts';
 import { MOVES } from './moves.ts';
-import { cueText } from './routine.ts';
+import { cueText, splitLines } from './routine.ts';
 
 /** 合成音声が読み間違えやすい語 */
 const READINGS: [string, string][] = [
@@ -42,12 +42,7 @@ export function forSpeech(text: string): string {
 }
 
 /** 録音した声は「。」で区切った1文ずつ。区切りの単位をそろえる */
-export function splitLines(text: string): string[] {
-  return text
-    .split(/(?<=。)/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-}
+export { splitLines };
 
 /** アプリ内で読み上げる文の固定部分（録音の対象）。動的な文もここで列挙する */
 export const EXTRA_LINES: string[] = [

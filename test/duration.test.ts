@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MOVES } from '../src/lib/moves.ts';
-import { buildRoutine, isCompleted, playSeconds, type Slot } from '../src/lib/routine.ts';
+import { readFileSync } from 'node:fs';
+import { buildRoutine, clipSpeech, isCompleted, playSeconds, speechSeconds, type Slot, type SpeechTimer } from '../src/lib/routine.ts';
 import { DEFAULT_SETTINGS, type Area, type Settings } from '../src/lib/types.ts';
 
 const SLOTS: Slot[] = ['morning', 'noon', 'evening', 'other'];
@@ -19,11 +20,28 @@ function cases(min: number): { s: Settings; seed: number; slot: Slot; plus: bool
   }));
 }
 
-for (const min of [1, 3, 5, 10]) {
-  test(`${min}分のおすすめは、説明と間を含めた再生時間が${min}分の±10%に収まる（200通り）`, () => {
+/** 録音した声の長さの表（voice-pack-*.ts から文と ms だけを読む。録音ファイルそのものは読み込まない） */
+function packTimer(name: string): SpeechTimer {
+  const src = readFileSync(new URL(`../src/lib/voice-pack-${name}.ts`, import.meta.url), 'utf8');
+  const table: Record<string, { ms: number }> = {};
+  for (const m of src.matchAll(/^ {2}("(?:[^"\\]|\\.)*"): \{ s: require\([^)]*\), ms: (\d+) \}/gm)) table[JSON.parse(m[1])] = { ms: Number(m[2]) };
+  assert.ok(Object.keys(table).length > 100, `${name} の録音の表が読めない`);
+  return clipSpeech(table);
+}
+
+const VOICES: [string, () => SpeechTimer][] = [
+  ['端末の声', () => speechSeconds],
+  ['ひまり', () => packTimer('himari')],
+  ['夜語トバリ', () => packTimer('tobari')],
+  ['剣崎雌雄', () => packTimer('kenzaki')],
+];
+
+for (const [voice, timer] of VOICES) for (const min of [1, 3, 5, 10]) {
+  test(`${voice}：${min}分のおすすめは、説明と間を含めた再生時間が${min}分の±10%に収まる（200通り）`, () => {
+    const speech = timer();
     for (const c of cases(min)) {
-      const r = buildRoutine(c.s, min, c.seed, c.slot, c.plus);
-      const t = playSeconds(r, c.s.voiceRate);
+      const r = buildRoutine(c.s, min, c.seed, c.slot, c.plus, 1, speech);
+      const t = playSeconds(r, c.s.voiceRate, speech);
       assert.ok(t >= min * 60 * 0.9 && t <= min * 60 * 1.1, `${min}分で${t}秒 ${JSON.stringify({ seed: c.seed, slot: c.slot, rate: c.s.voiceRate })}`);
     }
   });

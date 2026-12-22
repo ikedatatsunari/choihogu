@@ -12,6 +12,7 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** 今週の終わった回（途中までの回は記録には残すが、週の目標やウィジェットの回数には数えない） */
 export function sessionsInWeek(sessions: Session[], now: Date): Session[] {
   const ws = weekStart(now);
   const start = ws.getTime();
@@ -19,7 +20,7 @@ export function sessionsInWeek(sessions: Session[], now: Date): Session[] {
   const end = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 7).getTime();
   return sessions.filter((s) => {
     const t = new Date(s.at).getTime();
-    return t >= start && t < end;
+    return s.completed && t >= start && t < end;
   });
 }
 
@@ -97,6 +98,7 @@ export function bestGoalStreak(sessions: Session[], goal: number): number {
 function weekCounts(sessions: Session[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const s of sessions) {
+    if (!s.completed) continue;
     const k = dayKey(weekStart(new Date(s.at)));
     m.set(k, (m.get(k) ?? 0) + 1);
   }

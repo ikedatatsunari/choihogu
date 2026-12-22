@@ -1,4 +1,4 @@
-import { buildRoutine, type Segment } from './routine.ts';
+import { buildRoutine, type Segment, type SpeechTimer } from './routine.ts';
 import type { Area, CourseProgress, Settings } from './types.ts';
 
 export type Course = {
@@ -62,8 +62,8 @@ function hash(s: string): number {
 }
 
 /** その日のメニュー。同じコースの同じ日は、いつ開いても同じ動き */
-export function courseSegments(c: Course, day: number, s: Settings): Segment[] {
-  return buildRoutine({ ...s, areas: c.areas }, courseMinutes(c, day), hash(`${c.id}:${day}`), 'other', true, 2);
+export function courseSegments(c: Course, day: number, s: Settings, speech?: SpeechTimer): Segment[] {
+  return buildRoutine({ ...s, areas: c.areas }, courseMinutes(c, day), hash(`${c.id}:${day}`), 'other', true, 2, speech);
 }
 
 function ymd(d: Date): string {

@@ -24,6 +24,7 @@ import { loopCue } from '@/lib/cues';
 import { chime, preloadSfx, releaseSfx } from '@/lib/sfx';
 import { claimVoice, hush, idleMs, isSpeaking, say } from '@/lib/voice';
 import { MAX_WEEK_COUNT } from '@/lib/voice-lines';
+import { speechTimerFor } from '@/lib/voice-packs';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -41,6 +42,8 @@ export default function Play() {
   const { data, addSession, rateSession, hideMove, updateSettings, finishCourseDay } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
+  // 録音した声なら、説明の録音の長さで準備の秒数を決める（ホームのおすすめと同じ数え方）
+  const speech = useMemo(() => speechTimerFor(settings.voicePack, !!data.plus), [settings.voicePack, data.plus]);
 
   const [segs, setSegs] = useState<Segment[]>(() => {
     if (tutorial) return singleMoveRoutine('shrug');
@@ -48,13 +51,13 @@ export default function Play() {
     const custom = params.custom ? (data.customs ?? []).find((c) => c.id === params.custom) : undefined;
     if (custom && data.plus) return customSegments(custom);
     const course = getCourse(params.course);
-    if (course && data.plus && params.day) return courseSegments(course, Number(params.day), settings);
+    if (course && data.plus && params.day) return courseSegments(course, Number(params.day), settings, speech);
     const asked = Math.max(1, Math.min(10, Number(params.minutes) || 1));
     // 10分メニューは Plus のみ
     const min = asked > 5 && !data.plus ? 5 : asked;
-    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())), slotOf(new Date()), !!data.plus);
+    return buildRoutine(settings, min, daySeed(new Date(), min, todayCount(data.sessions, new Date())), slotOf(new Date()), !!data.plus, 1, speech);
   });
-  const steps = useMemo(() => buildSteps(segs, rate), [segs, rate]);
+  const steps = useMemo(() => buildSteps(segs, rate, speech), [segs, rate, speech]);
   const stepsRef = useRef<Step[]>(steps);
   // 描画が確定したら最新のステップを覚えておく（タイマーや操作から読む）
   useLayoutEffect(() => {
@@ -304,7 +307,7 @@ export default function Play() {
     const next = [...segs.slice(0, from), ...replacement, ...segs.slice(to + 1)];
     // 残る動きがない（1つだけの動きを「今後出さない」にした）ときは、終わったことにせず画面を閉じる
     if (next.length === 0) return close();
-    const nextSteps = buildSteps(next, rate);
+    const nextSteps = buildSteps(next, rate, speech);
     const target = nextSteps.findIndex((x) => x.seg === from && x.kind === 'prep');
     // 差し替え前のステップでの実施時間を先に記録しておく
     const cur = stepsRef.current[idxRef.current];
@@ -351,7 +354,7 @@ export default function Play() {
   // （画面を置きかえると、閉じる側の後片付けが新しい読み上げと効果音を止めてしまうため）
   const again = () => {
     const now = new Date();
-    const next = buildRoutine(settings, 1, daySeed(now, 1, todayCount(data.sessions, now) + run + 1), slotOf(now), !!data.plus);
+    const next = buildRoutine(settings, 1, daySeed(now, 1, todayCount(data.sessions, now) + run + 1), slotOf(now), !!data.plus, 1, speech);
     if (next.length === 0) return;
     setSegs(next);
     idxRef.current = 0;

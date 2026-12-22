@@ -1,3 +1,4 @@
+import { clipSpeech, speechSeconds, type SpeechTimer } from './routine.ts';
 import type { VoicePackId } from './types';
 
 export type Clips = Record<string, { s: number; ms: number }>;
@@ -31,4 +32,10 @@ export function clipsOf(id: VoicePackId): Clips | undefined {
     cache.set(id, c);
   }
   return c;
+}
+
+/** 動きを選ぶときと再生するときに使う、読み上げ時間の数え方。録音した声なら録音の長さで数える */
+export function speechTimerFor(id: VoicePackId | undefined, plus: boolean): SpeechTimer {
+  const clips = clipsOf(effectivePack(id, plus));
+  return clips ? clipSpeech(clips) : speechSeconds;
 }

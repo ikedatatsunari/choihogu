@@ -69,8 +69,17 @@ export function slotOf(d: Date): Slot {
  * 部位の好みに合わせて、指定分数ぶんの動きを選ぶ（純粋関数）。時間帯を渡すとその時間に合う動きを出やすくする。
  * 長さは、説明を読む準備と動きのあいだの間も含めた再生時間で数え、指定分数の±10%に収める。
  * plus: Plus 専用の動きも使う。plusBoost: Plus 専用の動きを出やすくする倍率（コース用）
+ * speech: 読み上げ時間の数え方（録音した声なら録音の長さ）。再生する画面と同じものを渡す
  */
-export function buildRoutine(s: Settings, minutes: number, seed: number, slot: Slot = 'other', plus = false, plusBoost = 1): Segment[] {
+export function buildRoutine(
+  s: Settings,
+  minutes: number,
+  seed: number,
+  slot: Slot = 'other',
+  plus = false,
+  plusBoost = 1,
+  speech: SpeechTimer = speechSeconds,
+): Segment[] {
   const rand = rng(seed);
   const pool = eligibleMoves(s, plus);
   if (pool.length === 0) return [];
@@ -90,7 +99,7 @@ export function buildRoutine(s: Settings, minutes: number, seed: number, slot: S
   // 3分以上は最後に深呼吸でしめる
   const closing = minutes >= 3 ? breath : undefined;
   // 2つ目以降に置いたときの長さ（準備・間を含む）
-  const cost = new Map(pool.map((m) => [m.id, playSeconds(segmentsOf(m), rate) + GAP_SECONDS]));
+  const cost = new Map(pool.map((m) => [m.id, playSeconds(segmentsOf(m), rate, speech) + GAP_SECONDS]));
 
   const arrange = (picked: Move[]) => {
     // 座る動き → 立つ動き の順に並べ、最後に深呼吸
@@ -127,7 +136,7 @@ export function buildRoutine(s: Settings, minutes: number, seed: number, slot: S
   let bestDiff = Infinity;
   for (let attempt = 0; attempt < 30; attempt++) {
     const segs = arrange(pickOnce());
-    const total = playSeconds(segs, rate);
+    const total = playSeconds(segs, rate, speech);
     if (total >= lo && total <= hi) return segs;
     const diff = Math.abs(total - target);
     if (diff < bestDiff) {
@@ -153,8 +162,8 @@ export function routineSeconds(segs: Segment[]): number {
 }
 
 /** 再生したときの長さ（秒）。動いている時間に、説明を読む準備と動きのあいだの間を足したもの */
-export function playSeconds(segs: Segment[], rate = 1): number {
-  return buildSteps(segs, rate).reduce((a, x) => a + x.seconds, 0);
+export function playSeconds(segs: Segment[], rate = 1, speech: SpeechTimer = speechSeconds): number {
+  return buildSteps(segs, rate, speech).reduce((a, x) => a + x.seconds, 0);
 }
 
 // ---- 再生用のステップ ----
@@ -177,12 +186,40 @@ export function speechSeconds(text: string, rate = 1): number {
   return text.length / (7 * rate);
 }
 
+/** 録音の単位（「。」までの1文）に分ける */
+export function splitLines(text: string): string[] {
+  return text
+    .split(/(?<=。)/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+/** 文を読み上げるのにかかる秒数を返す関数。録音した声なら録音の長さ、端末の声なら文字数から見積もる */
+export type SpeechTimer = (text: string, rate: number) => number;
+
+/** 録音した文と文のあいだの間（秒）。voice.ts の再生と同じ */
+const CLIP_GAP_SEC = 0.12;
+
+/** 録音の長さ（ミリ秒）の表から、読み上げ時間を返す関数を作る。録音のない文がまじるときは文字数から見積もる（再生も端末の声になるため） */
+export function clipSpeech(msOf: Record<string, { ms: number }>): SpeechTimer {
+  return (text, rate) => {
+    const lines = splitLines(text);
+    let sec = 0;
+    for (const l of lines) {
+      const c = msOf[l];
+      if (!c) return speechSeconds(text, rate);
+      sec += c.ms / 1000 / rate;
+    }
+    return sec + CLIP_GAP_SEC * Math.max(0, lines.length - 1);
+  };
+}
+
 export function cueText(m: Move, side: Side): string {
   return m.cue.replaceAll('{side}', side ? SIDE_LABEL[side] : '');
 }
 
 /** セグメント列を「準備→実施」のステップ列にする。準備時間は説明を読み終えられる長さを確保する */
-export function buildSteps(segs: Segment[], rate = 1): Step[] {
+export function buildSteps(segs: Segment[], rate = 1, speech: SpeechTimer = speechSeconds): Step[] {
   const steps: Step[] = [];
   segs.forEach((seg, i) => {
     const m = getMove(seg.moveId);
@@ -196,7 +233,7 @@ export function buildSteps(segs: Segment[], rate = 1): Step[] {
       const side = seg.side ? `${SIDE_LABEL[seg.side]}側から。` : '';
       say = `${head}${m.name}。${side}${cueText(m, seg.side)}`;
     }
-    const prep = Math.min(12, Math.max(secondSide ? 3 : 4, Math.ceil(speechSeconds(say, rate)) + 1));
+    const prep = Math.min(12, Math.max(secondSide ? 3 : 4, Math.ceil(speech(say, rate)) + 1));
     const lead = i > 0 ? GAP_SECONDS : 0;
     steps.push({ kind: 'prep', seg: i, seconds: prep + lead, say, lead });
     steps.push({ kind: 'work', seg: i, seconds: seg.seconds, say: 'どうぞ。' });

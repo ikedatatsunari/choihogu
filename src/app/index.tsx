@@ -16,6 +16,7 @@ import { ChartIcon, GearIcon } from '@/components/Icons';
 import { usePostureSession } from '@/lib/posture-session';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { speechTimerFor } from '@/lib/voice-packs';
 
 function HeaderButton({ icon, href, label }: { icon: 'chart' | 'gear'; href: '/history' | '/settings'; label: string }) {
   const Icon = icon === 'chart' ? ChartIcon : GearIcon;
@@ -40,7 +41,7 @@ export default function Home() {
   const week = sessionsInWeek(sessions, now).length;
   const nth = todayCount(sessions, now);
   const slot = slotOf(now);
-  const preview = buildRoutine(settings, 1, daySeed(now, 1, nth), slot, !!data.plus);
+  const preview = buildRoutine(settings, 1, daySeed(now, 1, nth), slot, !!data.plus, 1, speechTimerFor(settings.voicePack, !!data.plus));
   const previewMoves = [...new Set(preview.map((x) => x.moveId))];
   const total = totals(sessions);
   const plusTag = PLUS_TAG.replace(/[（）]/g, '');
