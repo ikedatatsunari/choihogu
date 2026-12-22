@@ -27,7 +27,7 @@ export default function Onboarding() {
 
   const toggle = (a: Area) => setAreas((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
 
-  const showTrial = PLUS_OPEN && !data.plus && !data.settings.trialIntroShown;
+  const showTrial = PLUS_OPEN && !data.plus && !data.trialUsed && !data.settings.trialIntroShown;
 
   const start = async () => {
     if (remind) await ensurePermission().catch(() => false);

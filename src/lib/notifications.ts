@@ -1,15 +1,14 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { breakEnd, busyRange, workEnd } from './focus';
+import { busyRange } from './focus';
 import { buildNudges } from './nudges';
 import { buildReminders, MAX_PENDING } from './reminders';
-import { DEFAULT_NUDGES, type AppData, type FocusBlock } from './types';
+import { DEFAULT_NUDGES, type AppData } from './types';
 
-const FOCUS_IDS = ['focus-work-end', 'focus-break-end'];
 const TRIAL_ID = 'trial-end';
-/** いつものリマインドを作り直すときにも消さない通知 */
-const KEEP_IDS = [...FOCUS_IDS, TRIAL_ID];
+/** いつものリマインドを作り直すときにも消さない通知（集中タイマーの通知は機能ごと廃止したので、残っていれば消える） */
+const KEEP_IDS = [TRIAL_ID];
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -64,33 +63,6 @@ export async function rescheduleReminders(data: AppData) {
   })();
   running = job;
   return job;
-}
-
-/** 集中の終わりと休憩の終わりを知らせる */
-export async function scheduleFocus(b: FocusBlock) {
-  if (Platform.OS === 'web') return;
-  await cancelFocus();
-  if (!(await ensurePermission())) return;
-  const now = Date.now();
-  if (workEnd(b) > now) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: 'focus-work-end',
-      content: { title: `${b.workMin}分の集中、おつかれさまです`, body: 'タップして1分ほぐしましょう。休憩のあいだに体をリセット', data: { route: 'play', minutes: 1, from: 'focus' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(workEnd(b)) },
-    });
-  }
-  if (breakEnd(b) > now) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: 'focus-break-end',
-      content: { title: '休憩おわり', body: '次の集中を始めるときはタップしてください', data: { route: 'focus' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(breakEnd(b)) },
-    });
-  }
-}
-
-export async function cancelFocus() {
-  if (Platform.OS === 'web') return;
-  for (const id of FOCUS_IDS) await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
 }
 
 /** いますぐ届ける通知（姿勢キープでアプリの外にいるとき） */

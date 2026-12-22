@@ -95,14 +95,29 @@ export function resumePosture() {
 
 let voiceOf: () => PostureVoice = () => ({ voice: true, voiceRate: 1 });
 
-/** 始める。うまくいかなければ理由を返す */
-export async function startPosture(opt: {
+type StartOptions = {
   holdSec: number;
   sound: PostureSound;
   volume: number;
   voice: () => PostureVoice;
   onLog: (l: PostureLog) => void;
-}): Promise<string | null> {
+};
+
+/** 始めている途中（許可の確認を待っている間）か。続けて押されても2つ目の見守りを作らない */
+let starting = false;
+
+/** 始める。うまくいかなければ理由を返す */
+export async function startPosture(opt: StartOptions): Promise<string | null> {
+  if (starting) return null;
+  starting = true;
+  try {
+    return await begin(opt);
+  } finally {
+    starting = false;
+  }
+}
+
+async function begin(opt: StartOptions): Promise<string | null> {
   if (snap.running) stopPosture();
   if (Platform.OS !== 'ios') return 'iPhone のアプリで使えます。';
   if (!headphoneMotionAvailable()) return 'この iPhone では使えません（iOS 14 以降と、対応する AirPods が必要です）。';

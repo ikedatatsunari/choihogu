@@ -55,6 +55,8 @@ function PlusShopScreen() {
   // 初回設定のあと・ほぐし終わりから来たときは、無料体験を前に出し「あとで」をすぐ押せる位置に置く
   const { from } = useLocalSearchParams<{ from?: string }>();
   const invited = (from === 'onboarding' || from === 'finish') && !data.plus;
+  // 無料体験をもう使えない人には、無料をうたわない
+  const trialOk = !data.trialUsed;
   const later = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
 
   return (
@@ -66,11 +68,13 @@ function PlusShopScreen() {
       ) : null}
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Figure moveId="chest-open" size={120} color={T.warm} />
-        <Text style={[s.h1, { fontSize: 26 }]}>{invited ? 'Plus を7日間、無料で' : 'ちょいほぐ Plus'}</Text>
+        <Text style={[s.h1, { fontSize: 26 }]}>{invited && trialOk ? 'Plus を7日間、無料で' : 'ちょいほぐ Plus'}</Text>
         <Text style={[s.body, { textAlign: 'center' }]}>
-          {invited
+          {invited && trialOk
             ? '目的別コースや姿勢キープモードなど、\nすべての機能をお試しいただけます。\n無料期間中に解約すれば料金はかかりません。'
-            : '年額なら7日間無料で試せます。\n買い切りも選べます。'}
+            : trialOk
+              ? '年額なら7日間無料で試せます。\n買い切りも選べます。'
+              : '年額・月額・買い切りから選べます。'}
         </Text>
       </View>
 

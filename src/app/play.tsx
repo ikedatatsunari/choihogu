@@ -38,7 +38,7 @@ export default function Play() {
   const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string; tutorial?: string }>();
   const tutorial = params.tutorial === '1';
   const nextRef = useRef<ComponentRef<typeof View>>(null);
-  const { data, addSession, rateSession, hideMove, updateSettings, startFocus, finishCourseDay } = useStore();
+  const { data, addSession, rateSession, hideMove, updateSettings, finishCourseDay } = useStore();
   const { settings } = data;
   const rate = settings.voiceRate;
 
@@ -77,6 +77,14 @@ export default function Play() {
   const recorded = useRef(false);
   const lastBeat = useRef(0);
   const sessionId = useRef<string | null>(null);
+  /** 画面を閉じた（閉じている途中を含む）。遅れて動く読み上げを止めるため */
+  const leaving = useRef(false);
+  useEffect(
+    () => () => {
+      leaving.current = true;
+    },
+    [],
+  );
   /** 「もう1分ほぐす」で同じ画面のままやり直した回数（コースの記録は最初の1回だけ） */
   const [run, setRun] = useState(0);
   const [feel, setFeel] = useState<1 | 2 | 3 | undefined>();
@@ -111,16 +119,18 @@ export default function Play() {
   /** ほぐし終わりに、条件を満たせば Plus の無料体験カードを出す（1回のほぐしにつき1度だけ判定）。
    *  finish の作り直しでタイマーが止まらないよう、記録と設定は ref から読む */
   const offerDecided = useRef(false);
-  const offerInputs = useRef({ sessions: data.sessions, settings: data.settings, plus: !!data.plus });
+  const offerInputs = useRef({ sessions: data.sessions, settings: data.settings, plus: !!data.plus, trialUsed: !!data.trialUsed });
   useLayoutEffect(() => {
-    offerInputs.current = { sessions: data.sessions, settings: data.settings, plus: !!data.plus };
-  }, [data.sessions, data.settings, data.plus]);
+    offerInputs.current = { sessions: data.sessions, settings: data.settings, plus: !!data.plus, trialUsed: !!data.trialUsed };
+  }, [data.sessions, data.settings, data.plus, data.trialUsed]);
   const decideOffer = useCallback(
     (addedNow: boolean) => {
       if (offerDecided.current) return;
       offerDecided.current = true;
       if (tutorial || !PLUS_OPEN) return;
-      const { sessions, settings: st, plus } = offerInputs.current;
+      const { sessions, settings: st, plus, trialUsed } = offerInputs.current;
+      // カードは「7日間無料」を案内するので、無料体験を使えない人には出さない
+      if (trialUsed) return;
       // 今回の記録（完了）を数に入れる
       const done = sessions.filter((x) => x.completed).length + (addedNow ? 1 : 0);
       if (!shouldOfferTrial(done, plus, st.trialOfferAt, st.trialOfferCount ?? 0, new Date())) return;
@@ -163,7 +173,7 @@ export default function Play() {
       if (list[i].kind === 'work') {
         // 「ポーン」の合図と「どうぞ」が重ならないよう、合図のあとに読む
         setTimeout(() => {
-          if (idxRef.current === i && !pausedRef.current) speak(list[i].say);
+          if (idxRef.current === i && !pausedRef.current && !leaving.current) speak(list[i].say);
         }, 650);
       } else if (!list[i].lead) speak(list[i].say);
       tap();
@@ -260,6 +270,8 @@ export default function Play() {
 
   const resumeIfPaused = () => {
     if (pausedRef.current) {
+      // 止める前の時間は acc に入っているので、ここから数え直す（止めていた時間を動いた時間に入れない）
+      startedAt.current = Date.now();
       pausedRef.current = false;
       setPaused(false);
     }
@@ -273,7 +285,8 @@ export default function Play() {
   const step = steps[idx];
   const seg = step ? segs[step.seg] : undefined;
   const move = seg ? getMove(seg.moveId) : undefined;
-  const gentle = move?.gentle ? getMove(move.gentle) : undefined;
+  // 「今後出さない」にした動きには差し替えない
+  const gentle = move?.gentle && !settings.hiddenMoves.includes(move.gentle) ? getMove(move.gentle) : undefined;
 
   /** 現在の動き（左右両方）を別の並びに差し替え、その動きの準備から始め直す */
   const replaceCurrent = (replacement: Segment[]) => {
@@ -283,6 +296,8 @@ export default function Play() {
     let to = step.seg;
     while (to + 1 < segs.length && segs[to + 1].moveId === seg.moveId) to++;
     const next = [...segs.slice(0, from), ...replacement, ...segs.slice(to + 1)];
+    // 残る動きがない（1つだけの動きを「今後出さない」にした）ときは、終わったことにせず画面を閉じる
+    if (next.length === 0) return close();
     const nextSteps = buildSteps(next, rate);
     const target = nextSteps.findIndex((x) => x.seg === from && x.kind === 'prep');
     // 差し替え前のステップでの実施時間を先に記録しておく
@@ -307,7 +322,8 @@ export default function Play() {
     replaceCurrent([]);
   };
 
-  const close = () => {
+  function close() {
+    leaving.current = true;
     hush();
     if (!finished) {
       const cur = stepsRef.current[idxRef.current];
@@ -316,7 +332,7 @@ export default function Play() {
     }
     if (router.canGoBack()) router.back();
     else router.replace('/');
-  };
+  }
 
   const toggleVoice = () => {
     const v = !voice;

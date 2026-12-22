@@ -68,7 +68,7 @@ export default function Home() {
         }}
       />
 
-      {posture.running ? <PostureBar onPress={() => router.push('/posture')} /> : null}
+      {posture.running ? <PostureBar background={(settings.postureSound ?? 'rain') !== 'off'} onPress={() => router.push('/posture')} /> : null}
 
       {/* 週の目標（文字が大きいときは、輪の下に文章を置く） */}
       <Card style={large ? { alignItems: 'center', gap: 12 } : { flexDirection: 'row', alignItems: 'center', gap: 16 }}>

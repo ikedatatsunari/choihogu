@@ -139,6 +139,8 @@ export default function Guide() {
     }
     startAmbient(sound as AmbientId, 0);
     fadeAmbient(SOUND_VOL, 2500);
+    // 一時停止中に音を選び直したときは、再開まで鳴らさない
+    if (pausedRef.current) pauseAmbient();
   }, [sound]);
   useEffect(() => () => stopAmbient(), []);
 

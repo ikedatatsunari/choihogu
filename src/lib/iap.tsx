@@ -1,5 +1,6 @@
-import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
+import { getAvailablePurchases, isEligibleForIntroOfferIOS, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { isTestFlight } from '../../modules/app-env';
 import { cancelTrialReminder, scheduleTrialReminder } from './notifications';
@@ -8,12 +9,15 @@ import { useStore } from './store';
 import { trialReminderAt } from './trial-offer';
 
 const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
+const ownsSub = (list: Purchase[]) => list.some((p) => PLUS_SUB_IDS.includes(p.productId) && p.purchaseState !== 'pending');
+
+type Owned = { plus: boolean; sub: boolean };
 
 /** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
-async function fetchOwned(): Promise<boolean | null> {
+async function fetchOwned(): Promise<Owned | null> {
   try {
-    const list = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
-    return owns(list ?? []);
+    const list = (await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? [];
+    return { plus: owns(list), sub: ownsSub(list) };
   } catch {
     return null;
   }
@@ -25,21 +29,27 @@ async function fetchOwned(): Promise<boolean | null> {
  * 通信できないなど確認に失敗したときは変えない。
  */
 export function PlusSync() {
-  const { setPlus, revokePlus } = useStore();
+  const { setPlus, revokePlus, markTrialUsed } = useStore();
   const { connected } = useIAP();
-  const asked = useRef(false);
   useEffect(() => {
-    if (!connected || asked.current) return;
-    asked.current = true;
-    fetchOwned().then((v) => {
-      if (v === true) setPlus(true);
-      else if (v === false) {
-        revokePlus();
-        // 購読が切れていれば、無料期間のお知らせも不要
-        cancelTrialReminder();
-      }
+    if (!connected) return;
+    const check = () =>
+      fetchOwned().then((v) => {
+        if (!v) return;
+        if (v.sub) markTrialUsed();
+        if (v.plus) setPlus(true);
+        else {
+          revokePlus();
+          // 購読が切れていれば、無料期間のお知らせも不要
+          cancelTrialReminder();
+        }
+      });
+    check();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') check();
     });
-  }, [connected, setPlus, revokePlus]);
+    return () => sub.remove();
+  }, [connected, setPlus, revokePlus, markTrialUsed]);
   return null;
 }
 
@@ -57,7 +67,7 @@ export type PlusShop = {
 const THANKS = 'Plus が使えるようになりました。ありがとうございます！';
 
 export function usePlusShop(): PlusShop {
-  const { setPlus } = useStore();
+  const { data, setPlus, markTrialUsed } = useStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   /** 年額を買うときに無料体験つきだったか（購入完了の通知を受けた時点で使う） */
@@ -66,7 +76,8 @@ export function usePlusShop(): PlusShop {
   /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
   const confirm = async (okMessage: string, ngMessage: string | null) => {
     const v = await fetchOwned();
-    if (v) {
+    if (v?.sub) markTrialUsed();
+    if (v?.plus) {
       setPlus(true);
       setMessage(okMessage);
     } else if (ngMessage) setMessage(ngMessage);
@@ -84,6 +95,7 @@ export function usePlusShop(): PlusShop {
       setPlus(true);
       setMessage(THANKS);
       setBusy(false);
+      if (PLUS_SUB_IDS.includes(purchase.productId)) markTrialUsed();
       if (purchase.productId === PLUS_YEARLY_ID && trialRef.current) {
         trialRef.current = false;
         scheduleTrialReminder(trialReminderAt(new Date()));
@@ -115,11 +127,21 @@ export function usePlusShop(): PlusShop {
     if (owns(iap.availablePurchases)) setPlus(true);
   }, [iap.availablePurchases, setPlus]);
 
-  const all = [...iap.products, ...iap.subscriptions] as { id: string; displayPrice: string; introductoryPricePaymentModeIOS?: string }[];
+  const all = [...iap.products, ...iap.subscriptions] as { id: string; displayPrice: string; introductoryPricePaymentModeIOS?: string; subscriptionGroupIdIOS?: string | null }[];
+  const yearly = all.find((x) => x.id === PLUS_YEARLY_ID);
+  // 無料体験が設定されていても、使ったことがある人は対象外。Apple に本人が対象かを聞く
+  const groupId = yearly?.subscriptionGroupIdIOS;
+  useEffect(() => {
+    if (!groupId || data.trialUsed) return;
+    isEligibleForIntroOfferIOS(groupId)
+      .then((ok) => {
+        if (ok === false) markTrialUsed();
+      })
+      .catch(() => {});
+  }, [groupId, data.trialUsed, markTrialUsed]);
   const info = (plan: PlusPlan): PlanInfo => {
     const p = all.find((x) => x.id === PLAN_ID[plan]);
-    // 無料体験が使えるか（一度使った人には Apple が出さない）
-    const trial = plan === 'yearly' && !!p && p.introductoryPricePaymentModeIOS === 'free-trial';
+    const trial = plan === 'yearly' && !!p && p.introductoryPricePaymentModeIOS === 'free-trial' && !data.trialUsed;
     return { price: p?.displayPrice ?? null, trial };
   };
   const plans = { yearly: info('yearly'), monthly: info('monthly'), lifetime: info('lifetime') };

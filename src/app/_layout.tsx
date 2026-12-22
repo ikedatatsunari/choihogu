@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Share, Text, View } from 'react-native';
 
 import { IntroOverlay } from '@/components/Intro';
@@ -43,22 +43,28 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 const useLastNotificationResponse: () => Notifications.NotificationResponse | null | undefined =
   Platform.OS === 'web' ? () => null : Notifications.useLastNotificationResponse;
 
-function useNotificationRouting() {
+/** 通知をタップして開いたときの行き先。設定を読み込み終えてから開く（声やこっそりモードが反映されるように） */
+function useNotificationRouting(ready: boolean) {
   // 今の動きを変えないため、React Compiler の自動最適化はこれまでどおり使わない
   'use no memo';
   const last = useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
   useEffect(() => {
-    const d = last?.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
+    if (!ready || !last) return;
+    const key = `${last.notification.request.identifier}@${last.notification.date}`;
+    if (handled.current === key) return;
+    handled.current = key;
+    const d = last.notification.request.content.data as { route?: string; minutes?: number; kind?: string } | undefined;
     if (d?.route === 'play') router.push({ pathname: '/play', params: { minutes: String(d.minutes ?? 1) } });
     if (d?.route === 'posture') router.push('/posture');
     if (d?.route === 'subscriptions') Linking.openURL('https://apps.apple.com/account/subscriptions').catch(() => {});
     if (d?.route === 'guide' && d.kind) router.push({ pathname: '/guide', params: { kind: d.kind } });
-  }, [last]);
+  }, [last, ready]);
 }
 
 function Root() {
   const { ready } = useStore();
-  useNotificationRouting();
+  useNotificationRouting(ready);
   // 起動演出（Web のスクリーンショット撮影時は ?intro=still で止めた絵を出す）
   const [intro, setIntro] = useState(true);
   const still = Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('intro=still');

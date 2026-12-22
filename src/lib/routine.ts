@@ -51,7 +51,7 @@ export type Slot = 'morning' | 'noon' | 'evening' | 'other';
 
 export const SLOT_INFO: Record<Slot, { title: string; sub: string; areas: Area[]; stand: number }> = {
   morning: { title: '始業前の1分', sub: '体を起こす、背中・腰・脚の動き多め', areas: ['back', 'waist', 'legs'], stand: 2 },
-  noon: { title: 'お昼明けの1分', sub: '眠気をリセット。首・肩と、立つ動きも', areas: ['neck', 'shoulder'], stand: 3 },
+  noon: { title: 'お昼明けの1分', sub: 'お昼のあとに。首・肩と、立つ動きも', areas: ['neck', 'shoulder'], stand: 3 },
   evening: { title: '終業前後の1分', sub: '一日の画面疲れに。目・首・肩をゆるめる', areas: ['eyes', 'neck', 'shoulder'], stand: 0.5 },
   other: { title: 'すきま時間の1分', sub: '', areas: [], stand: 1 },
 };

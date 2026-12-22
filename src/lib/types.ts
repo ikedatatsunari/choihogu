@@ -127,8 +127,10 @@ export type AppData = {
   sessions: Session[];
   /** Plus（買い切り）を持っているか。端末内の控え。起動時にストアの購入履歴で確認し直す */
   plus?: boolean;
-  /** TestFlight の「テスト用：Plus を試す」で有効にした */
+  /** TestFlight の「テスト用：Plus を試す」で有効にした（TestFlight 版のときだけ効く） */
   plusTest?: boolean;
+  /** 年額の無料体験をもう使えない（購読したことがある・Apple が対象外と答えた）。わかったときだけ true にする */
+  trialUsed?: boolean;
   customs?: CustomRoutine[];
   /** 目的別コース（Plus）の進み具合 */
   course?: CourseProgress;

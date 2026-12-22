@@ -157,7 +157,7 @@ export function MiniTile({ icon, title, tag, onPress, label }: { icon: SilverIco
 }
 
 /** 姿勢キープが動いているあいだだけ、ホームのいちばん上に出す帯 */
-export function PostureBar({ onPress }: { onPress: () => void }) {
+export function PostureBar({ onPress, background }: { onPress: () => void; background: boolean }) {
   return (
     <Pressable
       onPress={onPress}
@@ -168,7 +168,8 @@ export function PostureBar({ onPress }: { onPress: () => void }) {
         <SilverBadge name="posture" size={34} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 15, fontWeight: '800', color: T.text }}>姿勢キープ 見守り中</Text>
-          <Text style={{ fontSize: 12, color: T.sub }}>ほかのアプリを使っていても続きます</Text>
+          {/* 環境音を流さないときは、アプリを開いている間だけ見守る */}
+          <Text style={{ fontSize: 12, color: T.sub }}>{background ? 'ほかのアプリを使っていても続きます' : 'アプリを開いている間だけ見守ります'}</Text>
         </View>
         <Text style={{ color: T.accent, fontSize: 22 }}>›</Text>
       </View>

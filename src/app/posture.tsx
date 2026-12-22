@@ -1,6 +1,6 @@
 import { Picker } from '@react-native-picker/picker';
 import { router } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 
 import { SilverBadge } from '@/components/HomeTiles';
@@ -20,7 +20,7 @@ import {
   usePostureSession,
 } from '@/lib/posture-session';
 import { fmtDuration, postureRecent } from '@/lib/posture-stats';
-import { useStore } from '@/lib/store';
+import { currentSettings, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
 const LABEL: Record<PostureState, string> = {
@@ -60,10 +60,6 @@ export default function PostureScreen() {
   const restLeft = restLeftMin(restUntil, now);
   const resting = running && restUntil !== null;
   const [error, setError] = useState('');
-  const settingsRef = useRef(st);
-  useLayoutEffect(() => {
-    settingsRef.current = st;
-  }, [st]);
   const recent = postureRecent(data.posture ?? [], new Date());
 
   const begin = async () => {
@@ -72,7 +68,11 @@ export default function PostureScreen() {
       holdSec,
       sound,
       volume,
-      voice: () => ({ voice: settingsRef.current.voice, voiceRate: settingsRef.current.voiceRate }),
+      // 画面を離れたあとに設定を変えても効くよう、毎回いまの設定を読む
+      voice: () => {
+        const now = currentSettings();
+        return { voice: now.voice, voiceRate: now.voiceRate };
+      },
       onLog: addPostureLog,
     });
     if (err) setError(err);

@@ -13,8 +13,10 @@ export function dayKey(d: Date): string {
 }
 
 export function sessionsInWeek(sessions: Session[], now: Date): Session[] {
-  const start = weekStart(now).getTime();
-  const end = start + 7 * 86_400_000;
+  const ws = weekStart(now);
+  const start = ws.getTime();
+  // 7日後の0時（夏時間の切り替えがある週も1時間ずれないよう、日付で数える）
+  const end = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 7).getTime();
   return sessions.filter((s) => {
     const t = new Date(s.at).getTime();
     return t >= start && t < end;

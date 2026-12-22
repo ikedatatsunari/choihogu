@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { MAX_FOCUS_LOG } from './focus';
+import { isTestFlight } from '../../modules/app-env';
+
 import { MAX_POSTURE_LOG, MIN_POSTURE_SEC, type PostureLog } from './posture-stats';
-import { cancelFocus, rescheduleReminders, scheduleFocus } from './notifications';
+import { rescheduleReminders } from './notifications';
 import { completeDay, getCourse } from './courses';
 import { normalizeCustom } from './plus';
 import { setSfxEnabled, setSfxTheme, setSfxVolume } from './sfx';
-import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type FocusBlock, type Session, type Settings } from './types';
+import { DEFAULT_SETTINGS, type AppData, type CustomRoutine, type Feel, type Session, type Settings } from './types';
 import { setPreferredVoice, setVoicePack } from './voice';
 import { effectivePack } from './voice-packs';
 import { syncWidget } from './widget-sync';
@@ -30,15 +31,15 @@ type Store = {
   hideMove: (id: string) => void;
   unhideMove: (id: string) => void;
   setPlus: (v: boolean, test?: boolean) => void;
-  /** ストアで有効な購入・購読が見つからなかった（テスト用の Plus はそのまま） */
+  /** ストアで有効な購入・購読が見つからなかった（TestFlight 版のテスト用 Plus はそのまま） */
   revokePlus: () => void;
+  /** 年額の無料体験をもう使えないとわかった */
+  markTrialUsed: () => void;
   startCourse: (id: string) => void;
   stopCourse: () => void;
   finishCourseDay: (day: number) => void;
   saveCustom: (c: CustomRoutine) => void;
   deleteCustom: (id: string) => void;
-  startFocus: (workMin: number, breakMin: number) => void;
-  stopFocus: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -63,6 +64,10 @@ function sideEffects(data: AppData) {
 }
 
 const LAUNCHED_AT = Date.now();
+
+/** 画面の外（姿勢キープの見守りなど）から、いまの設定を読むための控え */
+let latestSettings: Settings = DEFAULT_SETTINGS;
+export const currentSettings = (): Settings => latestSettings;
 let heavyTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -74,6 +79,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const latest = useRef(data);
   useLayoutEffect(() => {
     latest.current = data;
+    latestSettings = data.settings;
   }, [data]);
 
   useEffect(() => {
@@ -89,6 +95,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...DEFAULT_SETTINGS,
             ...saved.settings,
             reminders: { ...DEFAULT_SETTINGS.reminders, ...saved.settings?.reminders },
+            // 古い版は「うつむきが続いたら知らせるまでの時間」を分（postureHoldMin）で持っていた
+            ...(saved.settings?.postureHoldSec === undefined && saved.settings?.postureHoldMin ? { postureHoldSec: saved.settings.postureHoldMin * 60 } : {}),
             // 標準の声を O-ren に変えた版へ一度だけ移す（それ以降に選んだ声はそのまま）
             ...(saved.settings && !saved.settings.voiceDefaultV2 ? { voicePack: 'device' as const, voiceDefaultV2: true } : {}),
           },
@@ -149,7 +157,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const revokePlus = useCallback(() => {
-    setData((d) => (!d.plus || d.plusTest ? d : { ...d, plus: false }));
+    // テスト用の Plus は TestFlight 版でだけ残す（同じ端末に App Store 版を入れたら外れる）
+    setData((d) => {
+      if (!d.plus || (d.plusTest && isTestFlight())) return d;
+      // Plus が切れたのは購読が終わったとき。年額の無料体験はもう使えない
+      return { ...d, plus: false, plusTest: undefined, trialUsed: d.plusTest ? d.trialUsed : true };
+    });
+  }, []);
+
+  const markTrialUsed = useCallback(() => {
+    setData((d) => (d.trialUsed ? d : { ...d, trialUsed: true }));
   }, []);
 
   const saveCustom = useCallback((c: CustomRoutine) => {
@@ -181,29 +198,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, customs: (d.customs ?? []).filter((x) => x.id !== id) }));
   }, []);
 
-  const startFocus = useCallback((workMin: number, breakMin: number) => {
-    const b: FocusBlock = { id: newId(), startedAt: new Date().toISOString(), workMin, breakMin };
-    setData((d) => {
-      // 進行中のものがあれば止めてから始める
-      const log = d.focus.map((x, i) => (i === d.focus.length - 1 && !x.stoppedAt ? { ...x, stoppedAt: b.startedAt } : x));
-      return { ...d, focus: [...log, b].slice(-MAX_FOCUS_LOG) };
-    });
-    scheduleFocus(b).catch(() => {});
-  }, []);
-
-  const stopFocus = useCallback(() => {
-    const at = new Date().toISOString();
-    setData((d) => {
-      const last = d.focus[d.focus.length - 1];
-      if (!last || last.stoppedAt) return d;
-      return { ...d, focus: [...d.focus.slice(0, -1), { ...last, stoppedAt: at }] };
-    });
-    cancelFocus().catch(() => {});
-  }, []);
-
   const value = useMemo(
-    () => ({ ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus }),
-    [ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom, startFocus, stopFocus],
+    () => ({ ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, markTrialUsed, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom }),
+    [ready, data, updateSettings, addSession, addPostureLog, rateSession, hideMove, unhideMove, setPlus, revokePlus, markTrialUsed, startCourse, stopCourse, finishCourseDay, saveCustom, deleteCustom],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
