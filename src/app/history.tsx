@@ -6,7 +6,7 @@ import { Button } from '@/components/ui';
 import { Card, FEEL_LABEL, s } from '@/components/ui';
 import { getMove } from '@/lib/moves';
 import { GUIDE_INFO } from '@/lib/guides';
-import { bestGoalStreak, dayKey, feelByMove, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
+import { bestGoalStreak, countsForGoal, dayKey, feelByMove, goalStreak, monthCells, monthSummary, sessionsInWeek, totals, WEEKDAY_JP } from '@/lib/stats';
 import { PLUS_TAG } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -26,9 +26,12 @@ export default function History() {
   const { sessions, settings } = data;
   const t = totals(sessions);
   const counts = new Map<string, number>();
+  /** 週の目標に数える回（完了した回）がある日。途中までの回だけの日は薄い印にする */
+  const fullDays = new Set<string>();
   for (const x of sessions) {
     const k = dayKey(new Date(x.at));
     counts.set(k, (counts.get(k) ?? 0) + 1);
+    if (countsForGoal(x)) fullDays.add(k);
   }
 
   const [offset, setOffset] = useState(0);
@@ -120,7 +123,9 @@ export default function History() {
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {cells.map((d, i) => {
-            const n = d ? counts.get(dayKey(new Date(vy, vm, d))) ?? 0 : 0;
+            const key = d ? dayKey(new Date(vy, vm, d)) : '';
+            const n = d ? counts.get(key) ?? 0 : 0;
+            const full = n > 0 && fullDays.has(key);
             const isToday = offset === 0 && d === now.getDate();
             return (
               <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -132,11 +137,11 @@ export default function History() {
                       borderRadius: 16,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: n ? T.accent : 'transparent',
+                      backgroundColor: full ? T.accent : n ? T.accentSoft : 'transparent',
                       borderWidth: isToday ? 2 : 0,
                       borderColor: T.accent,
                     }}>
-                    <Text style={{ color: n ? '#FFF' : T.text, fontWeight: n ? '800' : '400' }}>{d}</Text>
+                    <Text style={{ color: full ? '#FFF' : n ? T.accent : T.text, fontWeight: n ? '800' : '400' }}>{d}</Text>
                     {n > 1 ? <Text style={{ position: 'absolute', top: -6, right: -8, fontSize: 10, fontWeight: '800', color: T.warm }}>×{n}</Text> : null}
                   </View>
                 ) : null}
@@ -144,6 +149,9 @@ export default function History() {
             );
           })}
         </View>
+        {cells.some((d) => d && counts.has(dayKey(new Date(vy, vm, d))) && !fullDays.has(dayKey(new Date(vy, vm, d)))) ? (
+          <Text style={s.note}>薄い丸は、途中までの回だけの日です（週の目標には数えません）</Text>
+        ) : null}
       </Card>
 
       <Card>
