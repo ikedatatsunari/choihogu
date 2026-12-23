@@ -1,0 +1,38 @@
+# 下書きリリースに置いた ipa を、TestFlight へ1回だけ送る（審査への提出はしない）
+# testflight-submit ブランチに push すると動く。送るリリースは RELEASE_TAG で指定する
+# 必要なSecrets: EXPO_TOKEN（App Store Connect の鍵は EAS に保存してあるものを使う）
+name: TestFlight upload
+
+on:
+  push:
+    branches: [testflight-submit]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ios-1.1.2-run28
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install eas-cli
+        run: npm install -g eas-cli@latest
+      - name: Download the ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$RELEASE_TAG" -p app.ipa -D "$RUNNER_TEMP" -R "$GITHUB_REPOSITORY"
+      - name: Upload to TestFlight
+        run: eas submit -p ios --profile production --path "$RUNNER_TEMP/app.ipa" --non-interactive
