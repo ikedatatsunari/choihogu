@@ -28,8 +28,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install eas-cli
-        run: npm install -g eas-cli@latest
+          cache: npm
+      - name: Install
+        run: |
+          npm ci
+          npm install -g eas-cli@latest
       - name: Download the ipa
         env:
           GH_TOKEN: ${{ github.token }}
