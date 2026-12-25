@@ -92,7 +92,8 @@ export const MOVES: Move[] = [
     id: 'reach-up', name: '両手を上に伸ばす', areas: ['back', 'shoulder'], sided: false, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
     cue: '両手を組んで、手のひらを天井に向けます。そのまま、頭の上に、ぐうっと伸ばします。',
     mid: '指先から、引っぱられるように。', gentle: 'breath', tip: '肩はすくめず、耳から離す',
-    frames: [{}, { elL: [34, 14], haL: [46, 2], elR: [66, 14], haR: [54, 2] }],
+    // 腕を上へ伸ばし、頭の上で両手を合わせる
+    frames: [{}, { elL: [34.5, 12], haL: [48, 0], elR: [65.5, 12], haR: [52, 0] }],
   },
   {
     id: 'side-bend', name: '体の横を伸ばす', areas: ['back', 'waist'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
@@ -163,7 +164,8 @@ export const MOVES: Move[] = [
     id: 'stand-reach', name: '立って背伸び', areas: ['back', 'legs'], sided: false, seconds: 20, posture: 'stand', quiet: false, motion: 'loop', segs: [4], beats: { up: '伸びて', down: '下ろして' },
     cue: '立ち上がって、両手を上に伸ばしながら、かかとを上げて、背伸びします。下ろすときは、ゆっくり。',
     gentle: 'reach-up', tip: 'ふらつく場合は机に手を添えて',
-    frames: [{}, { elL: [33, 12], haL: [45, 0], elR: [67, 12], haR: [55, 0], head: [50, 13], neck: [50, 24], shL: [39, 28], shR: [61, 28], hip: [50, 55], hiL: [45, 56], hiR: [55, 56], knL: [44, 75], knR: [56, 75], ftL: [44, 96], ftR: [56, 96] }],
+    // 腕を上へ伸ばし、頭の上で両手を合わせる（手が絵の枠に入るよう、背伸びの浮き上がりは控えめに）
+    frames: [{}, { elL: [34, 11], haL: [48, -0.5], elR: [66, 11], haR: [52, -0.5], head: [50, 15], neck: [50, 26], shL: [39, 30], shR: [61, 30], hip: [50, 57], hiL: [45, 58], hiR: [55, 58], knL: [44, 77], knR: [56, 77], ftL: [44, 96], ftR: [56, 96] }],
   },
   {
     id: 'hip-circle', name: '腰を回す', areas: ['waist'], sided: false, seconds: 30, posture: 'stand', quiet: false, motion: 'loop', beats: { up: '回して' },

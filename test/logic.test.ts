@@ -17,7 +17,8 @@ test('動きのデータが揃っている', () => {
     assert.ok(m.frames.length >= 1, m.id);
     if (m.gentle) assert.ok(ids.has(m.gentle), `${m.id} の代わり ${m.gentle} がない`);
     if (m.sided) assert.ok(m.cue.includes('{side}') || m.id === 'knee-lift', `${m.id} は左右の言い分けが必要`);
-    for (const p of framesFor(m)) for (const [x, y] of Object.values(p)) assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 110, m.id);
+    // 絵の枠は viewBox "0 -6 100 116"（上に6の余白）
+    for (const p of framesFor(m)) for (const [x, y] of Object.values(p)) assert.ok(x >= 0 && x <= 100 && y >= -6 && y <= 110, m.id);
   }
 });
 
