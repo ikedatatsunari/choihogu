@@ -1,0 +1,19 @@
+# Expo に保存された App Store Connect の鍵が、ちょいほぐのどこに設定されているかを見る（読み取りだけ。秘密の値は出さない）
+name: Expo credentials check
+on:
+  push:
+    branches: [expo-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Query
+        run: |
+          cat > q.json <<'JSON'
+          {"query":"{ meActor { ... on User { accounts { name appStoreConnectApiKeys { keyIdentifier name } } } } app { byId(appId: \"500ea174-8ddb-4647-a8bf-e2b039dc0d07\") { fullName iosAppCredentials { appleAppIdentifier { bundleIdentifier } appStoreConnectApiKeyForSubmissions { keyIdentifier name } } } } }"}
+          JSON
+          curl -sS https://api.expo.dev/graphql -H "Authorization: Bearer $EXPO_TOKEN" -H 'content-type: application/json' -d @q.json | python3 -m json.tool
