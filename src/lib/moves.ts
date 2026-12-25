@@ -74,7 +74,7 @@ export const MOVES: Move[] = [
     mid: '前で、ひじ同士を近づけて。後ろで、胸を開きます。', gentle: 'shrug', tip: '肩甲骨が動くのを意識する',
     frames: [
       { elL: [42, 40], haL: [40, 31], elR: [58, 40], haR: [60, 31] },
-      { elL: [36, 20], haL: [39, 30], elR: [64, 20], haR: [61, 30] },
+      { elL: [33, 21], haL: [39, 30], elR: [67, 21], haR: [61, 30] },
       { elL: [26, 32], haL: [38, 30], elR: [74, 32], haR: [62, 30] },
       { elL: [32, 46], haL: [38, 31], elR: [68, 46], haR: [62, 31] },
     ],
@@ -113,8 +113,8 @@ export const MOVES: Move[] = [
     id: 'cat', name: '背中を丸める', areas: ['back'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [5], beats: { up: '丸めて', down: '戻して' },
     cue: '両手を前で組んで、腕を伸ばします。おへそを、のぞき込むように、背中を丸めます。戻るときは、胸を張って。',
     tip: '背中に大きなボールを抱えるイメージ',
-    frames: [{}, { head: [50, 26], neck: [50, 33], shL: [41, 35], shR: [59, 35], elL: [44, 42], haL: [49, 44], elR: [56, 42], haR: [51, 44] }],
-    layers: ['front', 'over'],
+    // 頭は腕にかからない高さまで下げる
+    frames: [{}, { head: [50, 23], neck: [50, 33], shL: [39, 35], shR: [61, 35], elL: [44, 42], haL: [49, 44], elR: [56, 42], haR: [51, 44] }],
   },
   {
     id: 'wrist', name: '手首と指を伸ばす', areas: ['eyes'], sided: true, seconds: 15, posture: 'sit', quiet: true, motion: 'hold',
@@ -211,7 +211,7 @@ export const MOVES: Move[] = [
     id: 'p-triceps', plus: true, name: '二の腕を伸ばす', areas: ['shoulder'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
     cue: '{side}手を上げて、ひじを曲げ、手のひらを、背中に下ろします。反対の手で、ひじを、やさしく押さえます。',
     mid: '胸を、軽く張ったままで。', gentle: 'reach-up', tip: '頭を前に押し出さない',
-    frames: [{}, { elL: [43, 1], haL: [52, 10], elR: [66, 16], haR: [45, 2] }],
+    frames: [{}, { elL: [43, 1], haL: [52, 10], elR: [63, 18], haR: [46, 4] }],
   },
   {
     id: 'p-arm-raise', plus: true, name: '腕を上げ下げ', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: false, motion: 'loop', beats: { up: '上げて', down: '下げて' },
@@ -250,8 +250,9 @@ export const MOVES: Move[] = [
     id: 'p-hands-back', plus: true, name: '後ろで手を組む', areas: ['back', 'shoulder'], sided: false, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
     cue: '両手を、背中の後ろで組みます。胸を張って、組んだ手を、ゆっくり下に伸ばします。',
     mid: 'あごは、軽く引いたままで。', gentle: 'chest-open', tip: '背もたれから離れて座る',
-    frames: [{}, { elL: [37, 48], haL: [47, 60], elR: [63, 48], haR: [53, 60], head: [50, 14] }],
-    layers: ['front', 'back'],
+    // 手は体の横を通ってから背中へ回す（前後の切り替えは、手が胴から離れた2コマ目で）
+    frames: [{}, { elL: [32, 46], haL: [35, 58], elR: [68, 46], haR: [65, 58] }, { elL: [37, 48], haL: [47, 60], elR: [63, 48], haR: [53, 60], head: [50, 14] }],
+    layers: ['front', 'back', 'back'],
   },
   {
     id: 'p-pelvis', plus: true, name: '骨盤を前後に動かす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [3], beats: { up: '立てて', down: '丸めて' },

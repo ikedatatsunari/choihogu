@@ -45,17 +45,22 @@ export function mirror(p: Pose): Pose {
   return out;
 }
 
-/** 腕の関節（親の関節から見た向きで動かす。肩→ひじ、ひじ→手） */
-const ARM_CHAIN: [Joint, Joint][] = [
-  ['shL', 'elL'],
-  ['elL', 'haL'],
-  ['shR', 'elR'],
-  ['elR', 'haR'],
+function wrap(a: number): number {
+  'worklet';
+  if (a > Math.PI) return a - Math.PI * 2;
+  if (a < -Math.PI) return a + Math.PI * 2;
+  return a;
+}
+
+const ARMS: [Joint, Joint, Joint][] = [
+  ['shL', 'elL', 'haL'],
+  ['shR', 'elR', 'haR'],
 ];
 
 /**
  * 2つのポーズのあいだ。腕は、まっすぐ結ぶと顔や胴の前を横切るので、
- * 肩・ひじを中心に、向きと長さを少しずつ変えて回す（近いほうの向きへ回る）
+ * 上腕は肩を中心に回し（近いほうの向きへ）、前腕はひじの曲がり具合を少しずつ変える。
+ * こうすると途中で腕が折りたたまれず、横から上へ自然に回る
  */
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   'worklet';
@@ -63,20 +68,18 @@ export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   for (const k of Object.keys(a) as Joint[]) {
     out[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t];
   }
-  for (const [from, to] of ARM_CHAIN) {
-    const ax = a[to][0] - a[from][0];
-    const ay = a[to][1] - a[from][1];
-    const bx = b[to][0] - b[from][0];
-    const by = b[to][1] - b[from][1];
-    const ra = Math.hypot(ax, ay);
-    const rb = Math.hypot(bx, by);
-    const ta = Math.atan2(ay, ax);
-    let d = Math.atan2(by, bx) - ta;
-    if (d > Math.PI) d -= Math.PI * 2;
-    if (d < -Math.PI) d += Math.PI * 2;
-    const r = ra + (rb - ra) * t;
-    const th = ta + d * t;
-    out[to] = [out[from][0] + r * Math.cos(th), out[from][1] + r * Math.sin(th)];
+  for (const [sh, el, ha] of ARMS) {
+    const ang = (p: Pose, from: Joint, to: Joint) => Math.atan2(p[to][1] - p[from][1], p[to][0] - p[from][0]);
+    const len = (p: Pose, from: Joint, to: Joint) => Math.hypot(p[to][0] - p[from][0], p[to][1] - p[from][1]);
+    const ua = ang(a, sh, el);
+    const upper = ua + wrap(ang(b, sh, el) - ua) * t;
+    const ru = len(a, sh, el) + (len(b, sh, el) - len(a, sh, el)) * t;
+    out[el] = [out[sh][0] + ru * Math.cos(upper), out[sh][1] + ru * Math.sin(upper)];
+    const bendA = wrap(ang(a, el, ha) - ua);
+    const bendB = wrap(ang(b, el, ha) - ang(b, sh, el));
+    const fore = upper + bendA + wrap(bendB - bendA) * t;
+    const rf = len(a, el, ha) + (len(b, el, ha) - len(a, el, ha)) * t;
+    out[ha] = [out[el][0] + rf * Math.cos(fore), out[el][1] + rf * Math.sin(fore)];
   }
   return out;
 }
@@ -122,9 +125,12 @@ function framePos(n: number, motion: 'hold' | 'loop', sec: number, segs: number[
   'worklet';
   if (n === 1) return { a: 0, b: 0, k: 0, breath: 0 };
   if (motion === 'hold') {
+    // 最初の2秒で、コマを順に通って最後のコマへ（3コマ以上なら途中のコマを経由する）
     const into = Math.min(sec / 2, 1);
     const breath = into < 1 ? 0 : (1 - Math.cos(((sec - 2) / 5) * Math.PI * 2)) / 2;
-    return { a: 0, b: n - 1, k: ease(into), breath };
+    const e = ease(into) * (n - 1);
+    const a = Math.min(Math.floor(e), n - 2);
+    return { a, b: a + 1, k: e - a, breath };
   }
   const { i, f, d } = loopPos(sec, n, segs);
   const moveSec = glide ? d : Math.min(d, 2.5);
@@ -142,7 +148,11 @@ export function poseAt(frames: Pose[], motion: 'hold' | 'loop', sec: number, seg
   const p = lerpPose(frames[a], frames[b], k);
   if (!breath) return p;
   const back = frames.length > 2 ? frames[frames.length - 2] : frames[0];
-  return lerpPose(p, back, breath * 0.08);
+  // 呼吸の揺れは小さいので、関節をまっすぐ少しだけ戻す（回すと組んだ手が離れる）
+  const w = breath * 0.08;
+  const out = {} as Record<Joint, Pt>;
+  for (const j of Object.keys(p) as Joint[]) out[j] = [p[j][0] + (back[j][0] - p[j][0]) * w, p[j][1] + (back[j][1] - p[j][1]) * w];
+  return out;
 }
 
 /** 経過秒での腕の前後（移っている途中は、近いほうのコマに合わせる） */

@@ -48,6 +48,27 @@ function dot(x: number, y: number, r: number): string {
   return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0`;
 }
 
+export const HAND_R = 3.1;
+
+/**
+ * 両手。重なるときは2つの円を合わせた1つの形にする
+ * （2つの円のままだと、輪郭どうしが透けて見えるため）
+ */
+function handsPath(l: Pt, r: Pt, rad: number): string {
+  'worklet';
+  const dx = r[0] - l[0];
+  const dy = r[1] - l[1];
+  const d = Math.hypot(dx, dy);
+  if (d >= rad * 2) return dot(l[0], l[1], rad) + dot(r[0], r[1], rad);
+  if (d < 0.05) return dot(l[0], l[1], rad);
+  const h = Math.sqrt(rad * rad - (d / 2) * (d / 2));
+  const mx = (l[0] + r[0]) / 2;
+  const my = (l[1] + r[1]) / 2;
+  const vx = (-dy / d) * h;
+  const vy = (dx / d) * h;
+  return `M${n(mx + vx)} ${n(my + vy)}A${n(rad)} ${n(rad)} 0 1 1 ${n(mx - vx)} ${n(my - vy)}A${n(rad)} ${n(rad)} 0 1 1 ${n(mx + vx)} ${n(my + vy)}Z`;
+}
+
 /** 頭の中心を原点にした座標を、傾きと向きをつけて絵の座標へ */
 function headPt(h: Pt, cos: number, sin: number, x: number, y: number): [number, number] {
   'worklet';
@@ -82,7 +103,7 @@ export function figureShape(p: Pose, layer: ArmLayer = 'front'): FigureShape {
 
   // 腕（そで）と手
   const armPath = `M${n(p.shL[0])} ${n(p.shL[1])}L${n(p.elL[0])} ${n(p.elL[1])}L${n(p.haL[0])} ${n(p.haL[1])}M${n(p.shR[0])} ${n(p.shR[1])}L${n(p.elR[0])} ${n(p.elR[1])}L${n(p.haR[0])} ${n(p.haR[1])}`;
-  const handPath = dot(p.haL[0], p.haL[1], 3.1) + dot(p.haR[0], p.haR[1], 3.1);
+  const handPath = handsPath(p.haL, p.haR, HAND_R);
   const armsBack = layer === 'back' ? armPath : '';
   const handsBack = layer === 'back' ? handPath : '';
   const arms = layer === 'front' ? armPath : '';
@@ -122,8 +143,11 @@ export function figureShape(p: Pose, layer: ArmLayer = 'front'): FigureShape {
   const mc = hp(look, 6 + down);
   const m2 = hp(1.8 + look, 4.6 + down);
   const mouth = `M${n(m1[0])} ${n(m1[1])}Q${n(mc[0])} ${n(mc[1])} ${n(m2[0])} ${n(m2[1])}`;
-  const bl = hp(-5.4 + look * 0.6, 4 + down);
-  const br = hp(5.4 + look * 0.6, 4 + down);
+  // うつむくと、ほおの赤みが顔の輪郭からはみ出さないよう少し内側へ
+  const bx = 5.4 - Math.max(0, down) * 0.1;
+  const by = 4 + down * 0.4;
+  const bl = hp(-bx + look * 0.6, by);
+  const br = hp(bx + look * 0.6, by);
   const blush = dot(bl[0], bl[1], 1.5) + dot(br[0], br[1], 1.5);
 
   // 前屈などで頭が首より下にあるときは、後頭部（髪だけ）を見せる
