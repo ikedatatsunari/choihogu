@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { figureShape, HAND_R, HEAD_R } from '../src/lib/figure-shape.ts';
+import { FRAME_TOP, figureShape, HAND_R, HEAD_R } from '../src/lib/figure-shape.ts';
 import { MOVES, framesFor, layersFor } from '../src/lib/moves.ts';
 import { layerAt, lerpPose, mirror, poseAt } from '../src/lib/pose.ts';
 
@@ -37,9 +37,6 @@ test('人物イラスト：前屈で頭が下がると顔を描かず後頭部�
   assert.notEqual(up.eyes, '');
 });
 
-/** アプリの絵の枠（Figure.tsx の viewBox "0 -6 100 116"） */
-const TOP = -6;
-
 /** 動きの途中を細かく（コマとコマのあいだを 0.1 刻みで）。左右両方 */
 function* samples() {
   for (const m of MOVES) {
@@ -51,11 +48,26 @@ function* samples() {
   }
 }
 
-test('人物イラスト：どの動きも、動きの途中まで含めて手や腕が絵の枠の上や横で切れない', () => {
-  for (const { m, p } of samples()) {
-    const top = Math.min(p.haL[1] - 3.7, p.haR[1] - 3.7, p.elL[1] - 4.75, p.elR[1] - 4.75, p.head[1] - HEAD_R * 1.35);
-    assert.ok(top >= TOP, `${m.id} 上 ${top}`);
-    for (const x of [p.haL[0], p.haR[0], p.elL[0], p.elR[0]]) assert.ok(x - 4.75 >= 0 && x + 4.75 <= 100, `${m.id} 横 ${x}`);
+test('人物イラスト：どの動きも、行き・止まり・戻り・呼吸の揺れまで、線の太さを含めて絵の枠の内側に収まる', () => {
+  // Figure.tsx の線の太さ：袖のふち 9.5（丸い端）、手は半径 3.1 にふち 1.2、髪は頭の中心から約 12.4×HS とふち 1
+  const SLEEVE = 9.5 / 2;
+  const HS = HEAD_R / 8.6;
+  const MARGIN = 0.3;
+  for (const m of MOVES) {
+    const segs = m.segs ?? [2];
+    const n = framesFor(m).length;
+    let cycle = 0;
+    for (let j = 0; j < n; j++) cycle += segs[j % segs.length] || 2;
+    const end = m.motion === 'hold' ? 9 : cycle * 2;
+    for (const fr of [framesFor(m), framesFor(m).map(mirror)]) {
+      for (let sec = 0; sec <= end; sec += 0.01) {
+        const p = poseAt(fr, m.motion, sec, m.segs, !!m.glide);
+        const arm = [p.shL, p.elL, p.haL, p.shR, p.elR, p.haR];
+        const top = Math.min(...arm.map((q) => q[1] - SLEEVE), p.haL[1] - HAND_R - 0.6, p.haR[1] - HAND_R - 0.6, p.head[1] - 12.4 * HS - 0.5);
+        assert.ok(top >= FRAME_TOP + MARGIN, `${m.id} ${sec.toFixed(2)}秒 上 ${top.toFixed(2)}`);
+        for (const q of arm) assert.ok(q[0] - SLEEVE >= 0 && q[0] + SLEEVE <= 100, `${m.id} ${sec.toFixed(2)}秒 横 ${q[0]}`);
+      }
+    }
   }
 });
 

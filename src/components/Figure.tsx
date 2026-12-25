@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import Animated, { useAnimatedProps, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
-import { FIG, figureShape, shade, type FigureShape } from '@/lib/figure-shape';
+import { FIG, FRAME_TOP, figureShape, shade, type FigureShape } from '@/lib/figure-shape';
 import { framesFor, getMove, layersFor } from '@/lib/moves';
 import { layerAt, mirror, poseAt, type Pose } from '@/lib/pose';
 import type { Side } from '@/lib/routine';
@@ -97,8 +97,8 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
     <Svg
       width={size}
       height={size * 1.1}
-      // 上に6の余白（腕を上に伸ばしたときの手が切れないように）。絵は少し小さくなるが、置き場所の大きさは変えない
-      viewBox="0 -6 100 116"
+      // 上に余白（腕を上に伸ばしたときの手が切れないように）。絵は少し小さくなるが、置き場所の大きさは変えない
+      viewBox={`0 ${FRAME_TOP} 100 ${110 - FRAME_TOP}`}
       accessible
       accessibilityRole="image"
       accessibilityLabel={`${move.name}${side ? `（${side === 'right' ? '右' : '左'}）` : ''}の動きのイラスト`}>

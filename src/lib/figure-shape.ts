@@ -14,6 +14,12 @@ export const FIG = {
   face: '#3B2F2C',
 };
 
+/**
+ * 絵の枠の上端（viewBox の y）。腕を上に伸ばした手と袖のふちが、動きの途中でも切れないよう、
+ * 人の絵（y=0〜110）の上に余白をとる
+ */
+export const FRAME_TOP = -7.5;
+
 /** 頭の半径（viewBox 0 0 100 110 の単位） */
 export const HEAD_R = 9.2;
 const HS = HEAD_R / 8.6;

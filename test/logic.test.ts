@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { FRAME_TOP } from '../src/lib/figure-shape.ts';
 import { MOVES, framesFor } from '../src/lib/moves.ts';
 import { mirror, poseAt, SIT } from '../src/lib/pose.ts';
 import { buildReminders } from '../src/lib/reminders.ts';
@@ -17,8 +18,8 @@ test('動きのデータが揃っている', () => {
     assert.ok(m.frames.length >= 1, m.id);
     if (m.gentle) assert.ok(ids.has(m.gentle), `${m.id} の代わり ${m.gentle} がない`);
     if (m.sided) assert.ok(m.cue.includes('{side}') || m.id === 'knee-lift', `${m.id} は左右の言い分けが必要`);
-    // 絵の枠は viewBox "0 -6 100 116"（上に6の余白）
-    for (const p of framesFor(m)) for (const [x, y] of Object.values(p)) assert.ok(x >= 0 && x <= 100 && y >= -6 && y <= 110, m.id);
+    // 絵の枠は、人の絵（y=0〜110）の上に余白がある
+    for (const p of framesFor(m)) for (const [x, y] of Object.values(p)) assert.ok(x >= 0 && x <= 100 && y >= FRAME_TOP && y <= 110, m.id);
   }
 });
 
