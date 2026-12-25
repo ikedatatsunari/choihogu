@@ -3,8 +3,8 @@ import Animated, { useAnimatedProps, useDerivedValue, useFrameCallback, useShare
 import Svg, { Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
 import { FIG, figureShape, shade, type FigureShape } from '@/lib/figure-shape';
-import { framesFor, getMove } from '@/lib/moves';
-import { mirror, poseAt, type Pose } from '@/lib/pose';
+import { framesFor, getMove, layersFor } from '@/lib/moves';
+import { layerAt, mirror, poseAt, type Pose } from '@/lib/pose';
 import type { Side } from '@/lib/routine';
 import { T } from '@/lib/theme';
 
@@ -65,6 +65,7 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
     const f = framesFor(move);
     return side === 'left' ? f.map(mirror) : f;
   }, [move, side]);
+  const layers = useMemo(() => (move ? layersFor(move) : []), [move]);
   const motion = move?.motion ?? 'hold';
   const segs = useMemo(() => move?.segs ?? [2], [move]);
   const glide = !!move?.glide;
@@ -85,8 +86,9 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
 
   const shape = useDerivedValue(() => {
     if (frames.length === 0) return undefined as unknown as FigureShape;
-    return figureShape(poseAt(frames, motion, sec.get(), segs, glide));
-  }, [frames, motion, segs, glide]);
+    const t = sec.get();
+    return figureShape(poseAt(frames, motion, t, segs, glide), layerAt(layers, frames.length, motion, t, segs, glide));
+  }, [frames, layers, motion, segs, glide]);
 
   if (!move || frames.length === 0) return null;
   const sleeve = shade(color, 0.9);
@@ -95,7 +97,8 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
     <Svg
       width={size}
       height={size * 1.1}
-      viewBox="0 0 100 110"
+      // 上に6の余白（腕を上に伸ばしたときの手が切れないように）。絵は少し小さくなるが、置き場所の大きさは変えない
+      viewBox="0 -6 100 116"
       accessible
       accessibilityRole="image"
       accessibilityLabel={`${move.name}${side ? `（${side === 'right' ? '右' : '左'}）` : ''}の動きのイラスト`}>
@@ -105,6 +108,10 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
       <Piece shape={shape} part="legs" stroke={FIG.ink} w={11.5} />
       <Piece shape={shape} part="legs" stroke={FIG.pants} w={9} />
       <Piece shape={shape} part="shoes" stroke={FIG.shoes} w={5.5} />
+      {/* 背中側の腕（背中で手を組むなど。胴の後ろ） */}
+      <Piece shape={shape} part="armsBack" stroke={FIG.ink} w={9.5} />
+      <Piece shape={shape} part="armsBack" stroke={sleeve} w={7} />
+      <Piece shape={shape} part="handsBack" fill={FIG.skin} stroke={FIG.ink} w={1.2} />
       {/* 胴（シャツ）・首・えり */}
       <Piece shape={shape} part="torso" fill={FIG.ink} stroke={FIG.ink} w={9.5} />
       <Piece shape={shape} part="torso" fill={color} stroke={color} w={7} />
@@ -120,6 +127,10 @@ export function Figure({ moveId, side = null, size = 220, paused, resetKey, stil
       <Piece shape={shape} part="blush" fill={FIG.blush} opacity={0.45} />
       <Piece shape={shape} part="eyes" fill={FIG.face} />
       <Piece shape={shape} part="mouth" stroke={FIG.face} w={1} />
+      {/* 顔の前の腕（目を手で覆う・前で手を組んで頭を下げるなど） */}
+      <Piece shape={shape} part="armsOver" stroke={FIG.ink} w={9.5} />
+      <Piece shape={shape} part="armsOver" stroke={sleeve} w={7} />
+      <Piece shape={shape} part="handsOver" fill={FIG.skin} stroke={FIG.ink} w={1.2} />
     </Svg>
   );
 }

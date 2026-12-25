@@ -1,7 +1,7 @@
 // 人物イラストの形（関節の座標 Pose から、SVG の path 文字列を作る）。
 // アプリ（毎フレーム UI スレッドで計算）と、アイコン・スプラッシュ画像を作るスクリプトの両方で使う。
 // 絵はこのアプリのための自作。外部の絵・素材は使っていない。
-import type { Pose, Pt } from './pose.ts';
+import type { ArmLayer, Pose, Pt } from './pose.ts';
 
 export const FIG = {
   skin: '#F5C8A6',
@@ -23,8 +23,13 @@ export type FigureShape = {
   shoes: string;
   torso: string;
   collar: string;
+  /** 腕と手。重ね順の3つの場所のうち、いまの前後（ArmLayer）の場所だけに形が入り、ほかは空 */
+  armsBack: string;
+  handsBack: string;
   arms: string;
   hands: string;
+  armsOver: string;
+  handsOver: string;
   neck: string;
   head: string;
   hair: string;
@@ -49,7 +54,7 @@ function headPt(h: Pt, cos: number, sin: number, x: number, y: number): [number,
   return [h[0] + x * cos - y * sin, h[1] + x * sin + y * cos];
 }
 
-export function figureShape(p: Pose): FigureShape {
+export function figureShape(p: Pose, layer: ArmLayer = 'front'): FigureShape {
   'worklet';
   const h = p.head;
   const nk = p.neck;
@@ -76,8 +81,15 @@ export function figureShape(p: Pose): FigureShape {
   const collar = `M${n(cx - 4)} ${n(cy - 1.2)}L${n(cx)} ${n(cy + 3.4)}L${n(cx + 4)} ${n(cy - 1.2)}Z`;
 
   // 腕（そで）と手
-  const arms = `M${n(p.shL[0])} ${n(p.shL[1])}L${n(p.elL[0])} ${n(p.elL[1])}L${n(p.haL[0])} ${n(p.haL[1])}M${n(p.shR[0])} ${n(p.shR[1])}L${n(p.elR[0])} ${n(p.elR[1])}L${n(p.haR[0])} ${n(p.haR[1])}`;
-  const hands = dot(p.haL[0], p.haL[1], 3.1) + dot(p.haR[0], p.haR[1], 3.1);
+  const armPath = `M${n(p.shL[0])} ${n(p.shL[1])}L${n(p.elL[0])} ${n(p.elL[1])}L${n(p.haL[0])} ${n(p.haL[1])}M${n(p.shR[0])} ${n(p.shR[1])}L${n(p.elR[0])} ${n(p.elR[1])}L${n(p.haR[0])} ${n(p.haR[1])}`;
+  const handPath = dot(p.haL[0], p.haL[1], 3.1) + dot(p.haR[0], p.haR[1], 3.1);
+  const armsBack = layer === 'back' ? armPath : '';
+  const handsBack = layer === 'back' ? handPath : '';
+  const arms = layer === 'front' ? armPath : '';
+  const hands = layer === 'front' ? handPath : '';
+  const armsOver = layer === 'over' ? armPath : '';
+  const handsOver = layer === 'over' ? handPath : '';
+  const armParts = { armsBack, handsBack, arms, hands, armsOver, handsOver };
 
   // 首と頭
   const neck = `M${n(nk[0])} ${n(nk[1] + 1)}L${n(nk[0] + (h[0] - nk[0]) * 0.5)} ${n(nk[1] + (h[1] - nk[1]) * 0.5)}`;
@@ -116,10 +128,10 @@ export function figureShape(p: Pose): FigureShape {
 
   // 前屈などで頭が首より下にあるときは、後頭部（髪だけ）を見せる
   if (h[1] > nk[1] - 3) {
-    return { legs, shoes, torso, collar, arms, hands, neck, head, hair: dot(h[0], h[1], HEAD_R + 0.4), eyes: '', mouth: '', blush: '' };
+    return { legs, shoes, torso, collar, ...armParts, neck, head, hair: dot(h[0], h[1], HEAD_R + 0.4), eyes: '', mouth: '', blush: '' };
   }
 
-  return { legs, shoes, torso, collar, arms, hands, neck, head, hair, eyes, mouth, blush };
+  return { legs, shoes, torso, collar, ...armParts, neck, head, hair, eyes, mouth, blush };
 }
 
 /** シャツの色を少し暗くした色（そでの影・ふち用） */

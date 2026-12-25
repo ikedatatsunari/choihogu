@@ -1,4 +1,4 @@
-import { applyDelta, SIT, STAND, type Pose, type PoseDelta } from './pose.ts';
+import { applyDelta, SIT, STAND, type ArmLayer, type Pose, type PoseDelta } from './pose.ts';
 import type { Area } from './types.ts';
 
 export type Move = {
@@ -23,6 +23,8 @@ export type Move = {
   tip: string;
   /** 右側（画面では左）を行うときのフレーム */
   frames: PoseDelta[];
+  /** コマごとの腕の前後（frames と同じ順。省略したコマは front） */
+  layers?: ArmLayer[];
   /** くり返す動きのかけ声（up=動き出す拍、down=戻す拍。回す動きは up のみ） */
   beats?: { up: string; down?: string };
   /** Plus 専用の動き */
@@ -82,7 +84,7 @@ export const MOVES: Move[] = [
     cue: '両手を、頭の後ろで組みます。息を吸いながら、ひじを大きく横に開いて、胸を張ります。吐きながら、閉じます。',
     gentle: 'shrug', tip: '腰を反らせすぎず、胸だけを開く',
     frames: [
-      { elL: [44, 22], haL: [47, 12], elR: [56, 22], haR: [53, 12] },
+      { elL: [35, 20], haL: [47, 12], elR: [65, 20], haR: [53, 12] },
       { elL: [28, 20], haL: [46, 12], elR: [72, 20], haR: [54, 12], head: [50, 15] },
     ],
   },
@@ -90,7 +92,7 @@ export const MOVES: Move[] = [
     id: 'reach-up', name: '両手を上に伸ばす', areas: ['back', 'shoulder'], sided: false, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
     cue: '両手を組んで、手のひらを天井に向けます。そのまま、頭の上に、ぐうっと伸ばします。',
     mid: '指先から、引っぱられるように。', gentle: 'breath', tip: '肩はすくめず、耳から離す',
-    frames: [{}, { elL: [37, 14], haL: [46, 2], elR: [63, 14], haR: [54, 2] }],
+    frames: [{}, { elL: [34, 14], haL: [46, 2], elR: [66, 14], haR: [54, 2] }],
   },
   {
     id: 'side-bend', name: '体の横を伸ばす', areas: ['back', 'waist'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
@@ -112,6 +114,7 @@ export const MOVES: Move[] = [
     cue: '両手を前で組んで、腕を伸ばします。おへそを、のぞき込むように、背中を丸めます。戻るときは、胸を張って。',
     tip: '背中に大きなボールを抱えるイメージ',
     frames: [{}, { head: [50, 26], neck: [50, 33], shL: [41, 35], shR: [59, 35], elL: [44, 42], haL: [49, 44], elR: [56, 42], haR: [51, 44] }],
+    layers: ['front', 'over'],
   },
   {
     id: 'wrist', name: '手首と指を伸ばす', areas: ['eyes'], sided: true, seconds: 15, posture: 'sit', quiet: true, motion: 'hold',
@@ -124,6 +127,7 @@ export const MOVES: Move[] = [
     cue: '手のひらをこすって、温めます。目を閉じて、そっと手で覆います。暗さと、温かさを感じましょう。',
     mid: '肩の力も抜いて、ゆっくり呼吸します。', tip: '画面から目を離す30秒',
     frames: [{}, { elL: [38, 34], haL: [45, 17], elR: [62, 34], haR: [55, 17] }],
+    layers: ['front', 'over'],
   },
   {
     id: 'figure4', name: 'お尻を伸ばす', areas: ['waist', 'legs'], sided: true, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
@@ -159,7 +163,7 @@ export const MOVES: Move[] = [
     id: 'stand-reach', name: '立って背伸び', areas: ['back', 'legs'], sided: false, seconds: 20, posture: 'stand', quiet: false, motion: 'loop', segs: [4], beats: { up: '伸びて', down: '下ろして' },
     cue: '立ち上がって、両手を上に伸ばしながら、かかとを上げて、背伸びします。下ろすときは、ゆっくり。',
     gentle: 'reach-up', tip: 'ふらつく場合は机に手を添えて',
-    frames: [{}, { elL: [36, 12], haL: [45, 0], elR: [64, 12], haR: [55, 0], head: [50, 13], neck: [50, 24], shL: [39, 28], shR: [61, 28], hip: [50, 55], hiL: [45, 56], hiR: [55, 56], knL: [44, 75], knR: [56, 75], ftL: [44, 96], ftR: [56, 96] }],
+    frames: [{}, { elL: [33, 12], haL: [45, 0], elR: [67, 12], haR: [55, 0], head: [50, 13], neck: [50, 24], shL: [39, 28], shR: [61, 28], hip: [50, 55], hiL: [45, 56], hiR: [55, 56], knL: [44, 75], knR: [56, 75], ftL: [44, 96], ftR: [56, 96] }],
   },
   {
     id: 'hip-circle', name: '腰を回す', areas: ['waist'], sided: false, seconds: 30, posture: 'stand', quiet: false, motion: 'loop', beats: { up: '回して' },
@@ -207,7 +211,7 @@ export const MOVES: Move[] = [
     id: 'p-triceps', plus: true, name: '二の腕を伸ばす', areas: ['shoulder'], sided: true, seconds: 20, posture: 'sit', quiet: false, motion: 'hold',
     cue: '{side}手を上げて、ひじを曲げ、手のひらを、背中に下ろします。反対の手で、ひじを、やさしく押さえます。',
     mid: '胸を、軽く張ったままで。', gentle: 'reach-up', tip: '頭を前に押し出さない',
-    frames: [{}, { elL: [42, 8], haL: [49, 22], elR: [52, 12], haR: [44, 8] }],
+    frames: [{}, { elL: [43, 1], haL: [52, 10], elR: [66, 16], haR: [45, 2] }],
   },
   {
     id: 'p-arm-raise', plus: true, name: '腕を上げ下げ', areas: ['shoulder', 'back'], sided: false, seconds: 30, posture: 'sit', quiet: false, motion: 'loop', beats: { up: '上げて', down: '下げて' },
@@ -247,6 +251,7 @@ export const MOVES: Move[] = [
     cue: '両手を、背中の後ろで組みます。胸を張って、組んだ手を、ゆっくり下に伸ばします。',
     mid: 'あごは、軽く引いたままで。', gentle: 'chest-open', tip: '背もたれから離れて座る',
     frames: [{}, { elL: [37, 48], haL: [47, 60], elR: [63, 48], haR: [53, 60], head: [50, 14] }],
+    layers: ['front', 'back'],
   },
   {
     id: 'p-pelvis', plus: true, name: '骨盤を前後に動かす', areas: ['waist'], sided: false, seconds: 30, posture: 'sit', quiet: true, motion: 'loop', segs: [3], beats: { up: '立てて', down: '丸めて' },
@@ -304,6 +309,8 @@ export const MOVES: Move[] = [
       { elL: [40, 40], haL: [48, 26] },
       { elL: [38, 44], haL: [44, 34] },
     ],
+    // 親指を目の前に出す（顔の前）
+    layers: ['over', 'over'],
   },
   {
     id: 'p-palm-press', plus: true, name: '手のひらを合わせる', areas: ['eyes'], sided: false, seconds: 20, posture: 'sit', quiet: true, motion: 'hold',
@@ -331,6 +338,10 @@ export function availableMoves(plus: boolean): Move[] {
 
 export function getMove(id: string): Move | undefined {
   return MOVE_MAP.get(id);
+}
+
+export function layersFor(move: Move): ArmLayer[] {
+  return move.frames.map((_, i) => move.layers?.[i] ?? 'front');
 }
 
 export function framesFor(move: Move): Pose[] {
