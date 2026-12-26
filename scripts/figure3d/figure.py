@@ -48,6 +48,8 @@ DESK = {'calf-stretch': (-.40, .795), 'p-quad': (-.40, .795), 'p-desk-back': (-.
 VIEW = {'calf-stretch': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-quad': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-desk-back': dict(az=-58, target=(0, -.36, .66), height=1.70),
         'p-eye-move': dict(target=(0, -.1, 1.01), height=.60), **{m: dict(target=(0, -.12, .90), height=1.08) for m in ('wrist', 'eye-rest', 'p-near-far', 'p-palm-press', 'p-finger')}}
 
+HIGH = {'reach-up', 'side-bend', 'p-triceps', 'p-arm-raise', 'stand-reach'}      # hands go above the head: these need the room overhead
+
 
 class Mesh:
     def __init__(self, name, v, faces, mat, sub=0):
@@ -268,11 +270,13 @@ class Figure:
                 o.location.z = z - .013 if i == 0 else (z - .026) / 2
                 if i:
                     o.scale.z = z - .026
-        self.camera(size, **{'stand': stand, **VIEW.get(move, {})})
+        self.camera(size, **{'stand': stand, 'near': move not in HIGH, **VIEW.get(move, {})})
 
-    def camera(self, size=(690, 759), az=-16, el=5, dist=6.2, target=None, height=None, stand=False):
-        target = target or ((0, -.05, .93) if stand else (0, -.12, .745)); height = height or (2.02 if stand else 1.70)
+    def camera(self, size=(690, 759), az=-16, el=5, dist=6.2, target=None, height=None, stand=False, near=False):
+        custom = target or height; target = target or ((0, -.05, .93) if stand else (0, -.12, .745)); height = height or (2.02 if stand else 1.70)
         """az: degrees towards the figure's right side. height: metres of the picture's height at the figure."""
+        if near and not custom:       # nothing above the head: come closer, with the feet where they were
+            target = (*target[:2], target[2] - height * .47 * (1 - 1 / 1.19)); height /= 1.19
         sc = bpy.context.scene; a, e = math.radians(az), math.radians(el); t = Vector(target)
         loc = t + Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))) * dist
         c = bpy.data.cameras.new('cam'); c.sensor_fit = 'VERTICAL'; c.sensor_height = 24; c.lens = 24 * dist / height
