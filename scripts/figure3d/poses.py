@@ -112,7 +112,7 @@ def more(rig, M, base):
     M['p-toe-raise'] = one(S(**seat), S(**seat, **{f'leg{s}': leg(g, (g * .125, -.365, z), foot=(g * 6, -24, 0)) for s, g in (('L', 1), ('R', -1))}))
     M['p-quad'] = one(T(spine=(5, 0, 0), armL=desk['armL']), T(spine=(4, 0, -6), neck=(2, 0, 4), protractR=-24, legR=leg(-1, (-.105, .215, .715), pole=(-.05, -.6, -1), foot=(0, 24, 0), foot_in='shin'), armL=desk['armL'],
                                                       armR=dict(at=(-.125, .235, .855), pole=(-.5, 1, .1), fingers=(.12, .25, -1), palm=(.35, .9, .2), curl=30)))
-    M['p-eye-move'] = one(*[S(neck=(2, 0, -5), gaze=g) for g in ((0, 1), (0, -1), (-1, 0), (1, 0))])
+    M['p-eye-move'] = one(*[S(neck=(2, 0, -5), gaze=(x, z), closed=c) for c, x, z in ((-.40, 0, .75), (.16, 0, -.58), (-.08, -.9, 0), (-.08, .9, 0))])
     thumb = lambda y, zz, g: S(armR=chest(-.075, y, zz, (-.8, .1, -1), (.25, -1, .12), (1, .25, 0), 68, thumb=-30), neck=(5, 0, 6), gaze=(g, -.55))
     M['p-near-far'] = one(thumb(-.25, .085, .25), thumb(-.41, .105, .0))
     M['p-palm-press'] = one(*[S(**both(lambda g: chest(g * .022, -.185, h, (g, -.1, -.4), (g * .12, -.12, 1), (-g, 0, 0), 2))) for h in (.02, -.07)])
