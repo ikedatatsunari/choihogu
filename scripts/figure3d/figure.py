@@ -12,17 +12,20 @@ from rig import Rig, axis_rot, blend, unit
 
 warnings.filterwarnings('ignore')
 M = 'macrodetails/'
+EX = 'expression/units/asian/'
 SHAPE = {
     M + 'asian-female-young': 1.0,
     M + 'universal-female-young-averagemuscle-averageweight': .45,
     M + 'universal-female-young-averagemuscle-minweight': .55,
     M + 'proportions/female-young-averagemuscle-averageweight-idealproportions': .5,
-    'expression/units/asian/mouth-corner-puller': .62,
-    'expression/units/asian/eye-left-opened-up': .32,
-    'expression/units/asian/eye-right-opened-up': .32,
-    'expression/units/asian/eyebrows-left-up': .15,
-    'expression/units/asian/eyebrows-right-up': .15,
-
+    # a soft, closed-mouth smile
+    EX + 'mouth-corner-puller': .95,
+    EX + 'eye-left-opened-up': .18,
+    EX + 'eye-right-opened-up': .18,
+    'mouth/mouth-upperlip-height-decr': .55,
+    'mouth/mouth-lowerlip-height-decr': .75,
+    'mouth/mouth-upperlip-volume-decr': .3,
+    'mouth/mouth-lowerlip-volume-decr': .4,
 }
 
 
@@ -37,6 +40,13 @@ def material(name, color=(1, 1, 1), rough=.6, **kw):
     for k, v in kw.items():
         b.inputs[k.replace('_', ' ')].default_value = v
     return m, b
+
+
+STANDING = {'stand-reach', 'hip-circle', 'calf-stretch', 'p-quad'}
+DESK = {'calf-stretch': (-.40, .795), 'p-quad': (-.40, .795), 'p-desk-back': (-.80, .575)}      # middle (y), height of the table top
+# how each move is best seen: angle, middle of the picture, height it covers (default: whole body, slightly from the figure's right)
+VIEW = {'calf-stretch': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-quad': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-desk-back': dict(az=-58, target=(0, -.36, .66), height=1.70),
+        'p-eye-move': dict(target=(0, -.1, 1.01), height=.60), **{m: dict(target=(0, -.12, .90), height=1.08) for m in ('wrist', 'eye-rest', 'p-near-far', 'p-palm-press', 'p-finger')}}
 
 
 class Mesh:
@@ -68,11 +78,11 @@ class Strands:
 
 
 class Figure:
-    def __init__(self, style='real', sweater='#23987C', samples=24, hair_strands=26000):
+    def __init__(self, sweater='#23987C', samples=24, hair_strands=26000, face=None):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.style = style; h = self.h = Human(SHAPE, head=1.07); self.rig = Rig(h)
+        h = self.h = Human({**SHAPE, **{EX + k: v for k, v in (face or {}).items()}}, head=1.07); self.rig = Rig(h)
         self._body(); self._eyes(); self._clothes(sweater); self._hair(hair_strands); self._stage(samples)
-        self.rest = self.rig.pose({}); names = ['body', 'eyes', 'sweater', 'trousers', 'neckband', 'tee', 'shoe', 'brow', 'hair', 'lash', 'cap']
+        self.gaze = (0, 0); self.rest = self.rig.pose({}); names = ['body', 'eyes', 'sweater', 'trousers', 'neckband', 'tee', 'shoe', 'brow', 'hair', 'lash', 'cap']
         for o in bpy.data.objects:   # numbers tell the drawing step what belongs together (0 = floor, 9 = hair)
             k = next((i for i, n in enumerate(names) if o.name.startswith(n)), 12); o.pass_index = 0 if o.name == 'floor' else 3 if k == 4 else 9 if k in (8, 10) else k + 1
 
@@ -99,7 +109,7 @@ class Figure:
         # skin that the clothes hide is left out, so that it can never show through them
         O = h.order; hid = np.zeros(len(v), bool)
         d = np.array([min(np.linalg.norm(p - h.head[f'wrist.{s}']) for s in 'LR') for p in v]); arm = h.W[:, [i for i, b in enumerate(O) if b.startswith(('upperarm', 'lowerarm'))]].sum(1)
-        hid |= (arm > .4) & (d > .035); hid |= (neck_height(v) < -.012) & (v[:, 2] > .11) & (arm < .5) & (np.abs(v[:, 0]) < .27) & (h.W[:, [i for i, b in enumerate(O) if b.startswith(('finger', 'wrist', 'metac'))]].sum(1) < .1)
+        hid |= (arm > .4) & (d > .105); hid |= (neck_height(v) < -.012) & (v[:, 2] > .11) & (arm < .5) & (np.abs(v[:, 0]) < .27) & (h.W[:, [i for i, b in enumerate(O) if b.startswith(('finger', 'wrist', 'metac'))]].sum(1) < .1)
         hid |= v[:, 2] < .05
         F = [f for f in self.bodyF if not all(hid[i] for i in f)]
         self.body = Mesh('body', v, F, m, 1); self.body.colors('col', base)
@@ -170,7 +180,7 @@ class Figure:
                     g.loose[l, 2] = z
                 if g is tr and c[2] < .3:
                     g.loose[l, 2] = .062; g.tight[l, 2] = .062
-        cs = Cloth(sw, pins(sw, lambda c: c[2] > 1.1, .055, .006), np.where(arm, .016, .026), np.where(sw.tight[:, 2] < .90, .0035 + .009 * smoothstep(.92, .84, sw.tight[:, 2]), .0035), size=1.015, bend=.40, shear=.30)
+        cs = Cloth(sw, pins(sw, lambda c: c[2] > 1.1, .055, .006), np.where(arm, .016, .026), np.where(arm & (np.min([np.linalg.norm(sw.tight - h.head[f'wrist.{s}'], axis=1) for s in 'LR'], 0) < .06), .0014, 0) + np.where(arm & (np.min([np.linalg.norm(sw.tight - h.head[f'wrist.{s}'], axis=1) for s in 'LR'], 0) < .06), 0, 1) * np.where(sw.tight[:, 2] < .90, .0035 + .009 * smoothstep(.92, .84, sw.tight[:, 2]), .0035), size=1.015, bend=.40, shear=.30)
         ct = Cloth(tr, pins(tr, lambda c: c[2] > .7, .05, .006), np.where(tr.tight[:, 2] > .74, .003, .028), np.full(len(tr.tight), .002), size=1.012, bend=.35)
         for c, m in ((cs, kn), (ct, de)):
             g = c.g; me = Mesh(g.name, g.loose, g.faces, m, 2); self._rest_attr(me, g.loose)
@@ -230,13 +240,38 @@ class Figure:
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (*srgb('#C8996B'), 1); mx.inputs[7].default_value = (*srgb('#DDB68C'), 1)
         nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs['Vector']); nt.links.new(nz.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[2], nt.nodes['Principled BSDF'].inputs['Base Color'])
         y = .05; self._box('seat', (.46, .44, .055), (0, y, seat - .0275), cu, .026); self._box('pan', (.43, .41, .022), (0, y, seat - .062), wood, .008)
+        self._desk(wood)
         for sx in (-1, 1):
             self._box('legF', (.036, .036, seat - .05), (sx * .20, y - .185, (seat - .05) / 2), wood, .010, (-.05, sx * .06, 0), .62)
             self._box('legB', (.036, .036, seat - .05), (sx * .20, y + .20, (seat - .05) / 2), wood, .010, (.10, sx * .06, 0), .62)
             self._box('post', (.030, .030, .46), (sx * .185, y + .235, seat + .16), wood, .010, (-.13, 0, 0))
         o = self._box('back', (.44, .045, .24), (0, y + .262, seat + .30), cu, .021, (-.13, 0, 0)); self.seat = seat
 
-    def camera(self, size=(690, 759), az=-16, el=5, dist=6.2, target=(.0, -.12, .745), height=1.70):
+    def _desk(self, wood):
+        """A light table, for the moves that lean on one."""
+        keep, self.chair = self.chair, []; top, _ = material('desktop', srgb('#EFE9DF'), .5)
+        self._box('desk', (.70, .36, .026), (0, 0, -.013), top, .009)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                self._box('deskleg', (.028, .028, 1), (sx * .31, sy * .145, -.526), wood, .009)
+        self.desk, self.chair = self.chair, keep
+
+    def scene(self, move, size=(690, 759)):
+        """Chair for seated moves, table where the move leans on one, and a frame that fits the reach."""
+        stand = move in STANDING; desk = DESK.get(move)
+        for o in self.chair:
+            o.hide_render = stand
+        for i, o in enumerate(self.desk):
+            o.hide_render = desk is None
+            if desk:
+                y, z = desk; o.location.y = y + (0 if i == 0 else (-.145, .145)[(i - 1) % 2])
+                o.location.z = z - .013 if i == 0 else (z - .026) / 2
+                if i:
+                    o.scale.z = z - .026
+        self.camera(size, **{'stand': stand, **VIEW.get(move, {})})
+
+    def camera(self, size=(690, 759), az=-16, el=5, dist=6.2, target=None, height=None, stand=False):
+        target = target or ((0, -.05, .93) if stand else (0, -.12, .745)); height = height or (2.02 if stand else 1.70)
         """az: degrees towards the figure's right side. height: metres of the picture's height at the figure."""
         sc = bpy.context.scene; a, e = math.radians(az), math.radians(el); t = Vector(target)
         loc = t + Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))) * dist
@@ -250,20 +285,30 @@ class Figure:
         for k in range(frames + hold):
             self.step(blend(self.rest, q, min(1, (k + 1) / frames), self.rig), reset=k == 0, show=False)
 
-    def step(self, q, reset=False, show=True, closed=0.0):
-        r = self.rig; h = self.h
+    def step(self, q, reset=False, show=True):
+        r = self.rig
+        for c, _ in self.cloth:
+            g = c.g; ti = r.skin(g.tight, g.W, *q[:2]); c.step(ti, normals(ti, g.faces), r.skin(g.loose, g.W, *q[:2]), reset=reset)
+        if show:
+            self.step_show(q)
+
+    def step_show(self, q):
+        """Puts the pose, with the cloth as it lies now, into the scene."""
+        r = self.rig; h = self.h; closed, gx, gz, _ = q[2]
         for c, me in self.cloth:
-            g = c.g; ti = r.skin(g.tight, g.W, *q); lo = r.skin(g.loose, g.W, *q); x = c.step(ti, normals(ti, g.faces), lo, reset=reset)
-            if show:
-                for _ in range(1):
-                    x = g.smooth @ x
-                me.set(x)
-        if not show:
-            return
+            g = c.g; x = g.smooth @ c.x
+            for _ in range(14):
+                x = x * (1 - g.soft) + (g.smooth @ x) * g.soft
+            me.set(x)
         v = h.v + self.close * closed if closed else h.v
-        self.body.set(r.skin(v, h.W, *q))
+        self.body.set(r.skin(v, h.W, *q[:2]))
         for me, V, W in self.bands:
-            me.set(r.skin(V, W, *q))
+            me.set(r.skin(V, W, *q[:2]))
+        if (gx, gz) != self.gaze:   # the eyes alone turn
+            v = self.eye_v.copy()
+            for s, m in (('L', v[:, 0] > 0), ('R', v[:, 0] < 0)):
+                c = h.head[f'eye.{s}']; v[m] = c + (v[m] - c) @ (axis_rot((0, 0, 1), gx * 32) @ axis_rot((1, 0, 0), -gz * 24)).T
+            self.eyes.set(v); self.gaze = (gx, gz)
         R, P = q[0]['head'], q[1]['head']; T = np.eye(4); T[:3, :3] = R; T[:3, 3] = P - R @ h.head['head']; T = Matrix(T.tolist())
         for o in (self.eyes.o, self.cap.o, *(x.o for _, x in self.hair)):   # moves with the head as one piece
             o.matrix_world = T

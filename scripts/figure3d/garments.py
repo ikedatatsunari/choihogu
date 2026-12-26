@@ -98,7 +98,7 @@ class Garment:
         self.faces = F; self.tight = v; self.W = W / W.sum(1, keepdims=True)
         self.n = normals(v, F)
         self.loose = shape(v, self.n, self.W)
-        self.loops = boundary_loops(F)
+        self.loops = boundary_loops(F); self.human = human
         f = np.asarray(F)
         e = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 3]], f[:, [3, 0]]]), 1), axis=0)
         diag = np.concatenate([f[:, [0, 2]], f[:, [1, 3]]])
@@ -106,6 +106,14 @@ class Garment:
         n = len(v); A = sp.coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr()
         self.smooth = .5 * sp.eye(n) + .5 * sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
         self.smooth = self.smooth.tocsr()
+        # skin weights eased round the shoulders, so that sleeves turn over them in one curve instead of pinching
+        O = human.order; sh = np.min([np.linalg.norm(v - (human.head[f'upperarm01.{s}'] + [0, 0, -.02]), axis=1) for s in 'LR'], 0); k = (smoothstep(.19, .07, sh) * smoothstep(-.006, -.034, neck_height(v)))[:, None]; S = self.W
+        for _ in range(26):
+            S = S * (1 - k) + (self.smooth @ S) * k
+        el = np.min([np.linalg.norm(v - human.head[f'lowerarm01.{s}'], axis=1) for s in 'LR'], 0); bend_w = smoothstep(.10, .045, el)[:, None]
+        for _ in range(9):
+            S = S * (1 - bend_w) + (self.smooth @ S) * bend_w
+        self.W = S / S.sum(1, keepdims=True); self.soft = np.maximum(k * .8, bend_w * .7)
         # bending: vertex pairs that straddle an edge loop (two quads apart, in line)
         nb = {}
         for a, b in e:
@@ -163,7 +171,7 @@ def make_sweater(human, levels=2, hem=.715):
         out[:, 0] = np.cos(ang) * rr; out[:, 1] = cy + np.sin(ang) * rr
         off = .006 + .005 * smoothstep(1.2, 1.05, v[:, 2])
         fore = np.max([smoothstep(.02, .20, np.linalg.norm(v - human.head[f'wrist.{s}'], axis=1)) * (np.sign(v[:, 0]) == sg) for s, sg in (('L', 1), ('R', -1))], 0)
-        off = np.where(sl > .3, .003 + .008 * fore, off)
+        off = np.where(sl > .3, .0015 + .0095 * fore, off)
         out = out + n * off[:, None]
         return out
     return Garment('sweater', human, keep, shape, levels)
@@ -222,7 +230,7 @@ def make_shoe(human, s):
         y = y0 - t * L; near = foot[np.abs(foot[:, 1] - np.clip(y, foot[:, 1].min() + .012, foot[:, 1].max() - .012)) < .014]
         cx = (near[:, 0].max() + near[:, 0].min()) / 2; w = (near[:, 0].max() - near[:, 0].min()) / 2 + .007
         end = np.sqrt(np.clip(1 - ((t - .10) / .10) ** 2, 0, 1)) if t < .10 else (np.sqrt(np.clip(1 - ((t - .80) / .20) ** 2, 0, 1)) if t > .80 else 1)
-        w = max(w * max(end, .0), .002)
+        w = max(w * end, .013)
         top = np.interp(t, [0, .06, .2, .36, .5, .7, .88, .97, 1], [.050, .066, .072, .078, .070, .052, .042, .032, .024])
         for j in range(m):
             a = 2 * np.pi * j / m; c, q = np.cos(a), np.sin(a)

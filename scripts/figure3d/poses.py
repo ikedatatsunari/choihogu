@@ -38,7 +38,7 @@ def moves(rig, only=None):
     M['figure4'] = [(q(base), None), (q(sit(rig, pelvis=(4, 0, 0), spine=(14, 0, 0), neck=(-4, 0, -4),
         legR=dict(at=(.075, -.335, HIP + .072), pole=(-1, -.5, .10), foot=(0, 12, 0), foot_in='shin'),
         armR={'at': (-.235, -.30, HIP + .135), 'pole': (-1, .5, .1), 'fingers': (.25, -1, -.25), 'palm': (0, -.2, -1), 'curl': 14},
-        armL={'at': (.135, -.27, HIP + .168), 'pole': (1, .5, .1), 'fingers': (-.55, -.7, -.45), 'palm': (-.2, -.5, -.85), 'curl': 22})),
+        armL={'at': (.150, -.255, HIP + .19), 'pole': (1, .5, .1), 'fingers': (-.55, -.7, -.45), 'palm': (-.2, -.5, -.85), 'curl': 22})),
         q(sit(rig, legR=dict(at=(-.14, -.44, .33), pole=(-.8, -1, .3), foot=(0, 0, 0), foot_in='shin'))))]
     more(rig, M, base)
     return M
@@ -62,7 +62,7 @@ def more(rig, M, base):
     foot = lambda g: (g * .125, -.365, z)
     M['breath'] = one(b, S(spine=(-3, 0, 0), neck=(-1, 0, -5), shrugL=4, shrugR=4))
     M['neck-tilt'] = one(b, S(neck=(3, -34, -3)))
-    M['neck-turn'] = one(b, S(neck=(2, 0, -48)), b, S(neck=(2, 0, 42)))
+    M['neck-turn'] = one(b, S(neck=(2, 0, -48)), b, S(neck=(2, 0, 32)))
     M['neck-nod'] = one(b, S(neck=(40, 0, -5)))
     M['shrug'] = one(b, S(shrugL=20, shrugR=20, neck=(-2, 0, -5)))
     roll = lambda x, y, zz: S(**both(lambda g: {'at': (g * .165, -.075, .085), 'in': 'chest', 'pole': (g * x, y, zz), 'fingers': (-g * .35, .5, .35), 'palm': (0, .6, -1), 'curl': 24}))
@@ -70,29 +70,31 @@ def more(rig, M, base):
     clasp = lambda x, y, n: S(neck=(n, 0, -5), spine=(5 + n, 0, 0), **both(lambda g: {'at': (g * .075, .085, .055), 'in': 'head', 'pole': (g * x, y, .25), 'fingers': (-g, .25, .25), 'palm': (0, -1, 0), 'hand_in': 'head', 'curl': 12}))
     M['chest-open'] = one(clasp(.6, -1, 2), clasp(1, .15, -6))
     out = lambda y, zz: both(lambda g: {'at': (g * .55, y, zz), 'in': 'chest', 'pole': (0, .8, -.6), 'fingers': (g, 0, .1), 'palm': (0, -.7, .7), 'curl': 8})
-    M['side-bend'] = [(b, None), (S(spine=(0, 26, 0), neck=(0, 10, -5), armR=chest(.06, -.02, .555, (-1, -.1, .2), (.75, 0, .8), (.6, 0, -.7), 8), armL=dict(at=(.24, -.06, HIP - .06), pole=(1, .6, 0), fingers=(.1, -1, -.2), palm=(0, -.1, -1), curl=22)),
+    M['side-bend'] = [(b, None), (S(spine=(0, 26, 0), neck=(0, 10, -5), armR=chest(-.07, -.02, .57, (-1, -.1, .4), (.75, 0, .8), (.6, 0, -.7), 8), armL=dict(at=(.24, -.06, HIP - .06), pole=(1, .6, 0), fingers=(.1, -1, -.2), palm=(0, -.1, -1), curl=22)),
                                    S(spine=(2, 8, 0), armR=chest(-.62, -.10, .12, (0, .8, -.6), (-1, 0, .1), (0, -.7, .7), 8)))]
     M['twist'] = one(b, S(spine=(2, 0, -38), neck=(2, 0, -14), armR=dict(at=(-.235, .245, HIP + .20), pole=(-1, .3, .1), fingers=(.25, .2, -1), palm=(.2, -1, 0), curl=40), armL=dict(at=(-.115, -.27, LAP + .022), pole=(.6, -1, .3), fingers=(-1, -.45, -.12), palm=(0, -.1, -1), curl=14)))
     M['cat'] = one(b, S(pelvis=(-13, 0, 0), spine=(44, 0, 0), neck=(26, 0, -4), protractL=10, protractR=10, **both(lambda g: {'at': (g * .055, -.47, HIP + .36), 'pole': (g, 0, -.35), 'fingers': (-g * .8, -.55, .05), 'palm': (-g * .5, .75, 0), 'curl': 46})))
-    M['wrist'] = one(b, S(armR=chest(-.09, -.42, .02, (-.7, .1, -1), (0, -.35, 1), (0, -1, -.35), 3), armL=chest(.045, -.45, .115, (.8, .1, -1), (-.95, -.25, .25), (-.1, 1, .1), 34)))
-    M['eye-rest'] = one(b, S(neck=(8, 0, -4), closed=1, **both(lambda g: {'at': (g * .062, -.135, -.075), 'in': 'head', 'pole': (g * .55, -.2, -1), 'fingers': (-g * .28, .10, 1), 'palm': (0, 1, -.05), 'hand_in': 'head', 'curl': 6})))
-    up = lambda s: S(**{f'leg{s}': leg(1 if s == 'L' else -1, ((1 if s == 'L' else -1) * .115, -.33, z + .17))})
-    M['knee-lift'] = one(b, up('R'), b, up('L'))
-    M['ankle'] = one(*[S(legR=leg(-1, (-.125, -.45, z + .085), foot=(f[0], f[1], 0))) for f in ((-6, 26), (-26, 4), (-6, -20), (14, 4))])
+    M['wrist'] = one(b, S(armR=chest(-.085, -.365, .0, (-.7, .1, -1), (0, -.10, 1), (0, -1, -.10), 2), armL=chest(.040, -.415, .135, (.8, .1, -1), (-1, -.05, .12), (0, 1, 0), 30)))
+    M['eye-rest'] = [(b, None), (S(neck=(8, 0, -4), closed=1, **both(lambda g: {'at': (g * .062, -.135, -.075), 'in': 'head', 'pole': (g * .55, -.2, -1), 'fingers': (-g * .28, .10, 1), 'palm': (0, 1, -.05), 'hand_in': 'head', 'curl': 6})), S(**both(lambda g: chest(g * .2, -.3, 0, (g * .7, 0, -1), (-g * .1, -.3, 1), (-g * .5, 1, 0), 10))))]
+    seat = both(lambda g: dict(at=(g * .250, -.03, HIP + .018), pole=(g * .5, 1, 0), fingers=(-g * .10, -.42, -1), palm=(-g, 0, -.15), curl=22))
+    up = lambda s: S(**seat, **{f'leg{s}': leg(1 if s == 'L' else -1, ((1 if s == 'L' else -1) * .115, -.33, z + .17))})
+    M['knee-lift'] = one(S(**seat), up('R'), S(**seat), up('L'))
+    M['ankle'] = one(*[S(**seat, legR=leg(-1, (-.125, -.45, z + .085), foot=(f[0], f[1], 0))) for f in ((-6, 26), (-26, 4), (-6, -20), (14, 4))])
     heel = {f'leg{s}': leg(g, (g * .125, -.335, z + .062), foot=(g * 6, 34, 0), toes=34) for s, g in (('L', 1), ('R', -1))}
-    M['heel-raise'] = one(b, S(**heel))
-    M['forward-fold'] = one(b, S(pelvis=(48, 0, 0), spine=(48, 0, 0), neck=(22, 0, 0), **{f'leg{s}': leg(g, (g * .19, -.365, z)) for s, g in (('L', 1), ('R', -1))}, **both(lambda g: {'at': (g * .085, -.47, .20), 'pole': (g, .2, 0), 'fingers': (0, -.1, -1), 'palm': (-g * .5, 1, 0), 'curl': 16})))
+    M['heel-raise'] = one(S(**seat), S(**seat, **heel))
+    M['forward-fold'] = one(b, S(pelvis=(48, 0, 0), spine=(48, 0, 0), neck=(22, 0, 0), **{f'leg{s}': leg(g, (g * .19, -.365, z)) for s, g in (('L', 1), ('R', -1))}, **both(lambda g: {'at': (g * .155, -.44, .14), 'pole': (g, .2, 0), 'fingers': (-g * .1, -.1, -1), 'palm': (-g * .5, 1, 0), 'curl': 16})))
     tip = {f'leg{s}': leg(g, (g * .105, .015, z + .055), pole=(g * .1, -1, 0), foot=(g * 6, 30, 0), toes=30) for s, g in (('L', 1), ('R', -1))}
     M['stand-reach'] = [(T(), None), (T(move=(0, 0, .055), spine=(-4, 0, 0), neck=(-3, 0, -4), **tip, **both(lambda g: chest(g * .083, -.03 + g * .005, .56, (g, -.15, 0), (-g, 0, .10), (0, -.05, 1), 6, thumb=-4))), T(**out(-.10, .10)))]
     akimbo = lambda dx, dy: T(move=(dx, dy, 0), spine=(dy * -110, -dx * 170, 0), neck=(2, -dx * 60, -5), **both(lambda g: {'at': (g * .165 + dx, -.035 + dy, .845), 'pole': (g, .45, 0), 'fingers': (-g * .35, -1, -.35), 'palm': (-g, .3, 0), 'curl': 20}))
-    M['hip-circle'] = one(akimbo(0, -.05), akimbo(-.055, 0), akimbo(0, .05), akimbo(.055, 0))
-    desk = both(lambda g: {'at': (g * .15, -.40, .735), 'pole': (g, .5, -.6), 'fingers': (-g * .15, -1, 0), 'palm': (0, 0, -1), 'curl': 8})
-    M['calf-stretch'] = one(T(**desk), T(move=(0, -.10, -.045), spine=(9, 0, 0), legR=leg(-1, (-.105, .33, z + .004), pole=(-.05, -1, 0), foot=(0, 0, 0)), legL=leg(1, (.105, -.12, z), pole=(.1, -1, 0)), **desk))
+    M['hip-circle'] = one(akimbo(0, -.05), akimbo(-.075, 0), akimbo(0, .05), akimbo(.075, 0))
+    desk = both(lambda g: {'at': (g * .15, -.275, .812), 'pole': (g, .5, -.6), 'fingers': (-g * .15, -1, 0), 'palm': (0, 0, -1), 'curl': 8})
+    M['calf-stretch'] = one(T(spine=(7, 0, 0), **desk), T(move=(0, -.075, -.045), spine=(9, 0, 0), legR=leg(-1, (-.105, .33, z + .004), pole=(-.05, -1, 0), foot=(0, 0, 0)), legL=leg(1, (.105, -.12, z), pole=(.1, -1, 0)), **desk))
     M['p-neck-diag'] = one(b, S(neck=(26, -20, -24)))
     M['p-neck-roll'] = one(S(neck=(4, -22, -4)), S(neck=(24, 0, -4)), S(neck=(4, 22, -4)), S(neck=(-16, 0, -4)))
     front = both(lambda g: chest(g * .075, -.150 - .012 * (g > 0), .035 + .018 * (g > 0), (g, .1, -.5), (-g, .05, .22), (0, 1, 0), 8))
     M['p-neck-front'] = one(S(**front), S(neck=(-34, 0, -4), **front))
-    M['p-triceps'] = [(b, None), (S(spine=(0, 0, 0), neck=(4, 0, -4), armR=chest(-.075, .10, .17, (-.35, .05, 1), (.25, .25, -1), (0, -1, -.2), 10), armL=chest(-.115, .035, .43, (1, -.1, .35), (-.9, .05, -.3), (-.2, .1, -1), 26)),
+    tri = dict(spine=(0, 0, 0), neck=(8, 4, -4), armR=chest(-.085, .12, .18, (-.35, .05, 1), (.25, .25, -1), (0, -1, -.2), 10)); el = S(**tri)[1]['lowerarm01.R']      # the other hand holds this elbow
+    M['p-triceps'] = [(b, None), (S(**tri, armL=dict(at=(el[0] + .075, el[1] + .05, el[2] + .045), pole=(.4, .6, .2), fingers=(-1, .1, -.12), palm=(-.15, .1, -1), curl=(34, 36, 38, 40))),
                                    S(armR=chest(-.42, -.18, .28, (-1, .3, -.3), (-.2, -.1, 1), (0, -1, 0), 10), armL=chest(.40, -.25, .30, (1, .3, -.3), (-.2, -.1, 1), (-.5, -1, 0), 10)))]
     M['p-arm-raise'] = one(S(**both(lambda g: chest(g * .335, -.03, .225, (g, .1, -.8), (0, 0, 1), (0, -1, 0), 10))), S(**both(lambda g: chest(g * .235, -.03, .47, (g, .1, -.4), (-g * .1, 0, 1), (0, -1, 0), 10))))
     M['p-blade'] = one(S(**both(lambda g: chest(g * .16, -.27, -.10, (g * .3, .4, -1), (0, -1, .25), (-g, 0, 0), 34))), S(spine=(-2, 0, 0), protractL=-12, protractR=-12, **both(lambda g: chest(g * .235, -.10, -.09, (g * .6, 1, -.5), (g * .15, -1, .25), (-g, 0, 0), 34))))
@@ -103,14 +105,16 @@ def more(rig, M, base):
     M['p-pelvis'] = one(S(pelvis=(8, 0, 0), spine=(-10, 0, 0), **knees), S(pelvis=(-20, 0, 0), spine=(30, 0, 0), neck=(6, 0, -5), **knees))
     sway = lambda g: S(pelvis=(-5, g * 7, 0), move=(g * .022, 0, HIP - rig.h.head['upperleg01.L'][2] + .006), spine=(5, -g * 15, 0), neck=(2, g * 5, -5))
     M['p-hip-sway'] = one(sway(-1), sway(1))
-    M['p-knee-hug'] = one(b, S(spine=(8, 0, 0), legR=leg(-1, (-.095, -.255, HIP - .075), pole=(-.05, -.8, 1), foot=(0, 0, 0), foot_in='shin'),
-                               armR=dict(at=(-.135, -.325, HIP + .165), pole=(-1, .3, -.4), fingers=(.8, -.45, -.1), palm=(.2, .9, 0), curl=36), armL=dict(at=(-.015, -.335, HIP + .135), pole=(1, .2, -.6), fingers=(-.85, -.35, .05), palm=(-.1, .9, 0), curl=36)))
-    M['p-leg-extend'] = one(b, S(legR=leg(-1, (-.115, -.72, HIP - .09), foot=(-4, 28, 0), foot_in='shin')))
-    M['p-toe-raise'] = one(b, S(**{f'leg{s}': leg(g, (g * .125, -.365, z), foot=(g * 6, -24, 0)) for s, g in (('L', 1), ('R', -1))}))
-    M['p-quad'] = one(T(armL=desk['armL']), T(spine=(3, 0, 0), legR=leg(-1, (-.095, .295, .50), pole=(-.05, -1, -.35), foot=(0, -30, 0), foot_in='shin'), armL=desk['armL'], armR=dict(at=(-.145, .245, .575), pole=(-.4, 1, .1), fingers=(.25, .35, -1), palm=(.6, .3, 0), curl=42)))
+    M['p-knee-hug'] = [(b, None), (S(spine=(8, 0, 0), legR=leg(-1, (-.095, -.255, HIP - .075), pole=(-.05, -.8, 1), foot=(0, 0, 0), foot_in='shin'),
+                               armR=dict(at=(-.135, -.325, HIP + .165), pole=(-1, .3, -.4), fingers=(.8, -.45, -.1), palm=(.2, .9, 0), curl=36), armL=dict(at=(-.015, -.335, HIP + .135), pole=(1, .2, -.6), fingers=(-.85, -.35, .05), palm=(-.1, .9, 0), curl=36)),
+                               S(legR=leg(-1, (-.11, -.55, z + .1), foot=(0, 0, 0), foot_in='shin'), **both(lambda g: dict(at=(g * .34 - .05, -.40, HIP + .28), pole=(g, .3, -.4), fingers=(0, -1, -.1), palm=(-g, .2, 0), curl=20))))]
+    M['p-leg-extend'] = one(S(**seat), S(**seat, legR=leg(-1, (-.115, -.72, HIP - .09), foot=(-4, 28, 0), foot_in='shin')))
+    M['p-toe-raise'] = one(S(**seat), S(**seat, **{f'leg{s}': leg(g, (g * .125, -.365, z), foot=(g * 6, -24, 0)) for s, g in (('L', 1), ('R', -1))}))
+    M['p-quad'] = one(T(spine=(5, 0, 0), armL=desk['armL']), T(spine=(4, 0, -6), neck=(2, 0, 4), protractR=-24, legR=leg(-1, (-.105, .215, .715), pole=(-.05, -.6, -1), foot=(0, 24, 0), foot_in='shin'), armL=desk['armL'],
+                                                      armR=dict(at=(-.125, .235, .855), pole=(-.5, 1, .1), fingers=(.12, .25, -1), palm=(.35, .9, .2), curl=30)))
     M['p-eye-move'] = one(*[S(neck=(2, 0, -5), gaze=g) for g in ((0, 1), (0, -1), (-1, 0), (1, 0))])
-    thumb = lambda y, zz: S(armR=chest(-.045, y, zz, (-.6, 0, -1), (.55, -.35, .45), (.4, .9, 0), 66, thumb=-24))
-    M['p-near-far'] = one(thumb(-.27, .20), thumb(-.40, .16))
+    thumb = lambda y, zz, g: S(armR=chest(-.075, y, zz, (-.8, .1, -1), (.25, -1, .12), (1, .25, 0), 68, thumb=-30), neck=(5, 0, 6), gaze=(g, -.55))
+    M['p-near-far'] = one(thumb(-.25, .085, .25), thumb(-.41, .105, .0))
     M['p-palm-press'] = one(*[S(**both(lambda g: chest(g * .024, -.185, h, (g, -.1, -.4), (0, -.12, 1), (-g, 0, 0), 2))) for h in (.02, -.07)])
     M['p-finger'] = one(*[S(**both(lambda g: chest(g * .16, -.36, .0, (g * .5, .1, -1), (0, -.35, 1), (0, -1, -.35), c, spread=sp, thumb=t))) for c, sp, t in ((2, 9, -12), (72, 0, 40))])
 

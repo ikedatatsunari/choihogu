@@ -28,6 +28,9 @@ def shadow_fade(L, h, w):
 
 
 def over(rgb, a, sh, bg):
+    h = a.shape[0]; low = a[-max(2, h // 100):].max()
+    if low > .5:      # a close-up is cut by the picture's edge: let it fade out there
+        t = np.clip((h - 1 - np.arange(h)) / (.13 * h), 0, 1); a = a * (t * t * (3 - 2 * t))[:, None, None]
     bgc = hexc(bg); base = bgc * (1 - sh[..., None] * (1 - np.array([.62, .68, .68]))); return rgb * a + base * (1 - a)
 
 

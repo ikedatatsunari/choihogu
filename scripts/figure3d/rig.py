@@ -88,7 +88,7 @@ class Rig:
         return E, S + t * dm, unit(np.cross(p, t))
 
     def pose(self, p):
-        """p: pose dictionary (see poses.py). Returns bone rotations and head positions."""
+        """p: pose dictionary (see poses.py). Returns bone rotations, head positions and (eyes closed, gaze x, gaze up, spare)."""
         h = self.h; R, P = {}, {}
         g = p.get
         local = {}
@@ -189,7 +189,7 @@ class Rig:
                         if b.split('.')[0].endswith('-1'):
                             R[b] = R[par] @ axis_rot(X, -leg.get('toes', 0))
                         P[b] = P[par] + R[par] @ (h.head[b] - h.head[par])
-        return R, P
+        return R, P, np.array([g('closed', 0), *g('gaze', (0, 0)), g('lift', 0)], float)
 
     def _fingers(self, s, R, P, curl, spread, thumb, Rh):
         h = self.h; k = self.L[s]
@@ -208,8 +208,9 @@ class Rig:
             else:
                 ax = unit(np.cross(d0, k['palm'])); ang = curls[i - 2] * (1, 1.15, .7)[j - 1]
                 Q = axis_rot(ax, ang)
-                if j == 1:
-                    Q = axis_rot(np.cross(k['across'], k['f0']), spread * (1.2, .2, -.8, -1.8)[i - 2]) @ Q
+                if j == 1:   # the base mesh's hand is splayed: bring the fingers together first, then open them as asked
+                    n = k['palm']; e = unit(np.cross(n, k['f0'])); splay = np.degrees(np.arctan2(d0 @ e, d0 @ k['f0'])); fan = (1.2, .2, -.8, -1.8)[i - 2] * (1 if e @ k['across'] > 0 else -1)
+                    Q = axis_rot(n, -.85 * splay + spread * fan) @ Q
                 R[b] = R[par] @ Q
 
     def skin(self, v, W, R, P, dq=.7):
@@ -242,4 +243,4 @@ def blend(a, b, t, rig):
         else:
             R[k] = R[par] @ slerp(a[0][par].T @ a[0][k], b[0][par].T @ b[0][k], t)
             P[k] = P[par] + R[par] @ (h.head[k] - h.head[par])
-    return R, P
+    return R, P, a[2] * (1 - t) + b[2] * t
