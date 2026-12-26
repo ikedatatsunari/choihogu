@@ -62,6 +62,8 @@ class Job:
                         plan += [near(seen[b, a], 1 - k) for k in ts]; continue
                     if (a, b) not in seen or ring:
                         c = K[(i + 1) % n][1]
+                        if seen and not ring:       # back at a pose shown before: dress afresh, so that the cloth lies just as it did then
+                            f.settle(K[i][0])
                         got = self.leg(lambda k: poses.between(K[i][0], K[(i + 1) % n][0], c, k, f.rig), [e(j / 48) for j in range(49)], shots=lap == 1)
                         if lap == 1:
                             seen[a, b] = got
