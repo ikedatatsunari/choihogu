@@ -32,7 +32,7 @@ export default function Licenses() {
           <Card>
             <Text style={s.h2}>素材について</Text>
             <Text style={s.body}>{`音声：${VOICE_CREDITS}`}</Text>
-            <Text style={s.body}>人物のイラスト、アイコン、環境音、効果音は、このアプリのために作ったものです。</Text>
+            <Text style={s.body}>人物のイラスト、アイコン、環境音、効果音は、このアプリのために作ったものです。人物の体の形は、だれでも自由に使える公開データ（MakeHuman、CC0）をもとにしています。</Text>
           </Card>
           <Card>
             <Text style={s.h2}>オープンソースソフトウェア</Text>

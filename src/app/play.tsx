@@ -3,7 +3,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
 import Reanimated, { FadeIn } from 'react-native-reanimated';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Coach, CoachBanner } from '@/components/Coach';
@@ -36,6 +36,7 @@ export default function Play() {
   useEffect(() => pausePostureWhile(), []);
   useKeepAwake();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{ minutes?: string; moveId?: string; custom?: string; course?: string; day?: string; tutorial?: string }>();
   const tutorial = params.tutorial === '1';
   const nextRef = useRef<ComponentRef<typeof View>>(null);
@@ -68,6 +69,8 @@ export default function Play() {
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
   const [voice, setVoice] = useState(settings.voice);
+  /** 人物を置く場所の広さ（画面に合わせて大きく見せる） */
+  const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
   const [remain, setRemain] = useState(steps[0]?.seconds ?? 0);
 
   const idxRef = useRef(0);
@@ -453,6 +456,9 @@ export default function Play() {
 
   const isPrep = step?.kind === 'prep';
   const totalWork = segs.length;
+  // 名前・残り秒数・説明の高さを引いた残りいっぱいに出す（文字が大きい設定では、そのぶん小さくする）
+  const words = 100 + 110 * Math.max(1, Math.min(fontScale, 2));
+  const figureSize = room ? Math.round(Math.max(170, Math.min((room.h - words) / 1.1, room.w - 40, 380))) : 230;
   return (
     <View style={[s.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
@@ -471,7 +477,9 @@ export default function Play() {
         </Pressable>
       </View>
 
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}>
+      <View
+        onLayout={(e) => setRoom({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}>
         <Text style={{ fontSize: 14, color: isPrep ? T.warm : T.accent, fontWeight: '800' }}>
           {isPrep ? 'じゅんび' : 'ほぐし中'}
           {seg?.side ? `・${SIDE_LABEL[seg.side]}` : ''}
@@ -479,7 +487,7 @@ export default function Play() {
         {move && seg ? (
           <Reanimated.View key={`${seg.moveId}-${seg.side}-${step?.seg}`} entering={FadeIn.duration(450)} style={{ alignItems: 'center', gap: 8 }}>
             <Text style={[s.h1, { textAlign: 'center' }]}>{move.name}</Text>
-            <Figure moveId={move.id} side={seg.side} size={230} paused={paused} resetKey={idx} />
+            <Figure moveId={move.id} side={seg.side} size={figureSize} paused={paused} resetKey={idx} />
           </Reanimated.View>
         ) : null}
         <Text

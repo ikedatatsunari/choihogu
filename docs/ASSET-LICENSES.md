@@ -1,4 +1,4 @@
-# ちょいほぐ 素材・ライブラリの出所と商用利用（2026-12-18 確認、12-19 更新（2回）、12-26 リアル寄りの人物の見本を追記、ブランチ quality-1.1.3-visual）
+# ちょいほぐ 素材・ライブラリの出所と商用利用（2026-12-18 確認、12-19 更新（2回）、12-26 リアル寄りの人物に差しかえ、ブランチ realistic-figure）
 
 アプリに入る素材・ライブラリと、ストア用の画像の出所、規約の要点、商用で使えるか、必要な表記の一覧です。
 新しい素材やライブラリを入れたら、使う前にここへ1行足してください。
@@ -22,15 +22,15 @@
 | VOICEVOX 本体（音声モデル） | アプリには入れていない（録音した音声ファイルだけ同梱） | VOICEVOX | 商用・非商用とも可。作った音声は各キャラクターの規約に従う。VOICEVOXを使ったと分かるクレジットが必要（VOICEVOX 音声モデル利用規約） | 可 | 上の「VOICEVOX:キャラ名」で満たす |
 | 標準の声 O-ren | iPhoneの読み上げ機能 | iOS内蔵 | 端末の機能でその場で読み上げるだけ。音声ファイルは同梱しない | 可 | なし |
 | アプリのアイコン、スプラッシュの人物、起動画面のオフィスの絵、favicon、サポートサイトのアイコン | assets/images、site/icon.png | 12/19に作り直した自作の絵。人物は src/lib/figure-shape.ts の形（髪・顔・シャツ・ズボン）を、`scripts/figure-svg.ts` と `scripts/gen-images.ts` で図形から描いて画像にした。外部の画像・フォント・AI画像サービスは使っていない。12/19の2回目で、小さく表示しても人物とわかるよう、アイコンの人物を大きく、手足を太く描き直した（同じスクリプト）。オフィスの絵は初期実装（12/10〜12/13）の自作のまま。site/icon.png と favicon はアイコンを縮小したもの | 自作 | 可 | なし |
-| アプリ内で動く人物（再生画面・ホーム） | src/components/Figure.tsx、src/lib/figure-shape.ts | 12/19に作り直した自作の絵。63種類の動きのデータは以前からの自作のもの | 自作 | 可 | なし |
-| 【見本・まだアプリに入っていない】リアル寄りの人物の体・目・関節・肌の塗り分け | scripts/figure3d（作業用。人体データは置いていない） | MakeHuman の人体データ。公式GitHub makehumancommunity/mpfb2（30c159e）と makehumancommunity/makehuman（a8bc2d5）から取得し、LICENSE.md と LICENSE.ASSETS.md を12/26に確認 | 人体・形の調整・関節・テクスチャは CC0 1.0（商用可、条件なし）。作った画像にも権利を主張しないと明記。プログラム部分（GPL/AGPL）は使わず、アプリにも入れない。一般的な人体の平均形を調整したもので、実在の人物や既存キャラクターは元にしていない | 可 | なし |
-| 【見本・まだアプリに入っていない】同じ人物の服・髪・まゆ・まつげ・靴・椅子・ポーズ | scripts/figure3d | 自作（服の型は上の CC0 の人体データに付いている衣服用の面から起こした）。配布サイトの服・髪・ポーズの素材は使っていない | 自作 | 可 | なし |
+| 以前の線画の人物（アイコンなどの元の形） | src/lib/figure-shape.ts | 12/19に作り直した自作の絵。12/26からアプリの画面では使わず、アイコンと起動画面の絵を書き出すときにだけ使う | 自作 | 可 | なし |
+| アプリ内で動く人物（動画と絵、assets/moves）の体・目・関節・肌の塗り分け | scripts/figure3d（作る道具。人体データは置いていない） | MakeHuman の人体データ。公式GitHub makehumancommunity/mpfb2（30c159e）と makehumancommunity/makehuman（a8bc2d5）から取得し、LICENSE.md と LICENSE.ASSETS.md を12/26に確認 | 人体・形の調整・関節・テクスチャは CC0 1.0（商用可、条件なし）。作った画像にも権利を主張しないと明記。プログラム部分（GPL/AGPL）は使わず、アプリにも入れない。一般的な人体の平均形を調整したもので、実在の人物や既存キャラクターは元にしていない | 可 | なし |
+| 同じ人物の服・髪・まゆ・まつげ・靴・椅子・ポーズ | scripts/figure3d | 自作（服の型は上の CC0 の人体データに付いている衣服用の面から起こした）。配布サイトの服・髪・ポーズの素材は使っていない | 自作 | 可 | なし |
 | 人物の画像を作る道具：Blender の公式 Python 版 bpy 5.3.1、numpy、scipy、numba、Pillow、OpenEXR | 作業用の環境だけ | PyPI | bpy は GPL（道具にかかるもので、書き出した画像には条件がつかない）。ほかは BSD・HPND など | 可 | なし（アプリに入らないため） |
 | 記録・設定のアイコン | src/components | 図形だけで描いた自作の絵 | 自作 | 可 | なし |
 | 文字（フォント） | アプリ内 | iPhone標準の書体だけ。フォントファイルは同梱していない | — | 可 | なし |
 | 絵文字（気分の選択など） | src | iPhone標準の絵文字を文字として表示 | 画像として切り出していない | 可 | なし |
 | ストア用スクショ1〜3枚目の見出しの書体 | 12/18作成の choihogu/store/v5、12/19に新しい人物とアイコンで作り直した choihogu/store/v6（見出しは同じ。画面はWeb版を撮影、時計などの帯は図形で描いた） | M PLUS Rounded 1c（Google Fonts） | SIL Open Font License 1.1。画像に使うのは自由（v6 用に google/fonts から取り直し、METADATA.pb で OFL を確認） | 可 | なし |
-| 自作のネイティブ部品 | modules/app-env、modules/headphone-motion | 自作 | — | 可 | なし |
+| 自作のネイティブ部品 | modules/app-env、modules/headphone-motion、modules/move-video（iPhone標準の再生機能を呼ぶだけ） | 自作 | — | 可 | なし |
 | ライブラリ（直接使うもの36件） | package.json | Expo各種、React、React Native、react-native-svg、reanimated、expo-iap、async-storage、picker、datetimepicker ほか | すべてMITライセンス（開発用の typescript だけ Apache-2.0）。package-lock.json の記載で確認 | 可 | MITの著作権表示を配布物に含める（下の「表記」） |
 | 開発用ツール eslint・eslint-config-expo（12/18追加） | package.json の devDependencies | npm（ESLint、Expo） | MITライセンス。lint（書き方の点検）にだけ使い、アプリ本体には入らない | 可 | なし（アプリに入らないため） |
 | 開発用ツール @resvg/resvg-js 2.6.2 | 作業用の環境だけ（package.json には入れていない） | npm（resvg） | MPL-2.0。アイコンや起動画像をSVGからPNGに書き出すのに使っただけで、アプリには入らない。書き出した画像に条件はつかない | 可 | なし（アプリに入らないため） |

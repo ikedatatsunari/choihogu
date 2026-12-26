@@ -19,7 +19,7 @@ function PlusComingSoon() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <Figure moveId="chest-open" size={120} color={T.warm} />
+        <Figure moveId="chest-open" size={120} />
         <Text style={[s.h1, { fontSize: 26 }]}>ちょいほぐ Plus</Text>
         <View style={{ backgroundColor: T.accentSoft, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 4 }}>
           <Text style={{ fontSize: 14, fontWeight: '800', color: T.accent }}>ただいま制作中</Text>
@@ -67,7 +67,7 @@ function PlusShopScreen() {
         </Pressable>
       ) : null}
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <Figure moveId="chest-open" size={120} color={T.warm} />
+        <Figure moveId="chest-open" size={120} />
         <Text style={[s.h1, { fontSize: 26 }]}>{invited && trialOk ? 'Plus を7日間、無料で' : 'ちょいほぐ Plus'}</Text>
         <Text style={[s.body, { textAlign: 'center' }]}>
           {invited && trialOk
