@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ios-1.1.2-run28
+  RELEASE_TAG: ios-1.1.2-run31
 
 jobs:
   submit:
