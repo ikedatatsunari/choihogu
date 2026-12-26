@@ -114,6 +114,8 @@ class Figure:
         hid |= (arm > .4) & (d > .105); hid |= (neck_height(v) < -.012) & (v[:, 2] > .11) & (arm < .5) & (np.abs(v[:, 0]) < .27) & (h.W[:, [i for i, b in enumerate(O) if b.startswith(('finger', 'wrist', 'metac'))]].sum(1) < .1)
         hid |= v[:, 2] < .05
         F = [f for f in self.bodyF if not all(hid[i] for i in f)]
+        # the last skin under the collar is tucked in, so that it stays below the cloth when the back bends
+        self.tuck = -normals(v, self.bodyF) * (.016 * smoothstep(0, -.014, neck_height(v)) * ((v[:, 2] > 1.1) & (np.abs(v[:, 0]) < .2)))[:, None]
         self.body = Mesh('body', v, F, m, 1); self.body.colors('col', base)
         # eyelids closing, used while the eyes rest
         self.close = sum(h.delta(f'expression/units/asian/eye-{s}-closure') for s in ('left', 'right'))
@@ -303,8 +305,21 @@ class Figure:
             g = c.g; x = g.smooth @ c.x
             for _ in range(14):
                 x = x * (1 - g.soft) + (g.smooth @ x) * g.soft
+            for s, w in g.top.items():
+                d = q[1][f'lowerarm01.{s}'] - q[1][f'upperarm01.{s}']; up = smoothstep(.0, .6, float((q[0]['spine01'].T @ d)[2] / np.linalg.norm(d)))
+                if up > 0:
+                    for _ in range(60):
+                        x = x * (1 - w * up) + (g.smooth @ x) * w * up
+            for l in g.loops:       # the cut follows the mesh in small steps: draw hem and cuffs as one even line
+                if g.tight[l].mean(0)[2] > 1.1 and abs(g.tight[l].mean(0)[0]) < .05:
+                    continue        # the collar band sits on this one
+                p = x[l]
+                for _ in range(14):
+                    for a in (.5, -.46):
+                        p = p + a * ((np.roll(p, 1, 0) + np.roll(p, -1, 0)) / 2 - p)
+                x[l] = p
             me.set(x)
-        v = h.v + self.close * closed if closed else h.v
+        v = h.v + self.tuck + self.close * closed
         self.body.set(r.skin(v, h.W, *q[:2]))
         for me, V, W in self.bands:
             me.set(r.skin(V, W, *q[:2]))

@@ -65,8 +65,8 @@ def more(rig, M, base):
     M['neck-turn'] = one(b, S(neck=(2, 0, -48)), b, S(neck=(2, 0, 32)))
     M['neck-nod'] = one(b, S(neck=(40, 0, -5)))
     M['shrug'] = one(b, S(shrugL=20, shrugR=20, neck=(-2, 0, -5)))
-    roll = lambda x, y, zz: S(**both(lambda g: {'at': (g * .165, -.075, .085), 'in': 'chest', 'pole': (g * x, y, zz), 'fingers': (-g * .35, .5, .35), 'palm': (0, .6, -1), 'curl': 24}))
-    M['shoulder-roll'] = one(roll(.35, -1, -.35), roll(.55, -.55, .75), roll(1, .35, .25), roll(.75, .15, -1))
+    roll = lambda x, y, zz, up=0: S(**both(lambda g: {'at': (g * (.165 - .2 * up), -.075 - .3 * up, .088 + up), 'in': 'chest', 'pole': (g * x, y, zz), 'fingers': (-g * .35, .5, .35), 'palm': (0, .6, -1), 'curl': 24 - 300 * up}))
+    M['shoulder-roll'] = one(roll(.35, -1, -.35), roll(.75, -.75, .05, .036), roll(1, .30, .0, .036), roll(.75, .15, -1, .008))
     clasp = lambda x, y, n: S(neck=(n, 0, -5), spine=(5 + n, 0, 0), **both(lambda g: {'at': (g * .075, .085, .055), 'in': 'head', 'pole': (g * x, y, .25), 'fingers': (-g, .25, .25), 'palm': (0, -1, 0), 'hand_in': 'head', 'curl': 12}))
     M['chest-open'] = one(clasp(.6, -1, 2), clasp(1, .15, -6))
     out = lambda y, zz: both(lambda g: {'at': (g * .55, y, zz), 'in': 'chest', 'pole': (0, .8, -.6), 'fingers': (g, 0, .1), 'palm': (0, -.7, .7), 'curl': 8})
@@ -74,7 +74,7 @@ def more(rig, M, base):
                                    S(spine=(2, 8, 0), armR=chest(-.62, -.10, .12, (0, .8, -.6), (-1, 0, .1), (0, -.7, .7), 8)))]
     M['twist'] = one(b, S(spine=(2, 0, -38), neck=(2, 0, -14), armR=dict(at=(-.235, .245, HIP + .20), pole=(-1, .3, .1), fingers=(.25, .2, -1), palm=(.2, -1, 0), curl=40), armL=dict(at=(-.115, -.27, LAP + .022), pole=(.6, -1, .3), fingers=(-1, -.45, -.12), palm=(0, -.1, -1), curl=14)))
     M['cat'] = one(b, S(pelvis=(-13, 0, 0), spine=(44, 0, 0), neck=(26, 0, -4), protractL=10, protractR=10, **both(lambda g: {'at': (g * .055, -.47, HIP + .36), 'pole': (g, 0, -.35), 'fingers': (-g * .8, -.55, .05), 'palm': (-g * .5, .75, 0), 'curl': 46})))
-    M['wrist'] = one(b, S(armR=chest(-.085, -.365, .0, (-.7, .1, -1), (0, -.10, 1), (0, -1, -.10), 2), armL=chest(.040, -.415, .135, (.8, .1, -1), (-1, -.05, .12), (0, 1, 0), 30)))
+    M['wrist'] = one(b, S(armR=chest(-.085, -.365, .0, (-.7, .1, -1), (0, -.10, 1), (0, -1, -.10), 2), armL=chest(-.006, -.436, .108, (.8, .1, -1), (-1, .02, .16), (0, 1, 0), 34)))
     M['eye-rest'] = [(b, None), (S(neck=(8, 0, -4), closed=1, **both(lambda g: {'at': (g * .062, -.135, -.075), 'in': 'head', 'pole': (g * .55, -.2, -1), 'fingers': (-g * .28, .10, 1), 'palm': (0, 1, -.05), 'hand_in': 'head', 'curl': 6})), S(**both(lambda g: chest(g * .2, -.3, 0, (g * .7, 0, -1), (-g * .1, -.3, 1), (-g * .5, 1, 0), 10))))]
     seat = both(lambda g: dict(at=(g * .250, -.03, HIP + .018), pole=(g * .5, 1, 0), fingers=(-g * .10, -.42, -1), palm=(-g, 0, -.15), curl=22))
     up = lambda s: S(**seat, **{f'leg{s}': leg(1 if s == 'L' else -1, ((1 if s == 'L' else -1) * .115, -.33, z + .17))})
@@ -88,7 +88,7 @@ def more(rig, M, base):
     akimbo = lambda dx, dy: T(move=(dx, dy, 0), spine=(dy * -110, -dx * 170, 0), neck=(2, -dx * 60, -5), **both(lambda g: {'at': (g * .165 + dx, -.035 + dy, .845), 'pole': (g, .45, 0), 'fingers': (-g * .35, -1, -.35), 'palm': (-g, .3, 0), 'curl': 20}))
     M['hip-circle'] = one(akimbo(0, -.05), akimbo(-.075, 0), akimbo(0, .05), akimbo(.075, 0))
     desk = both(lambda g: {'at': (g * .15, -.275, .812), 'pole': (g, .5, -.6), 'fingers': (-g * .15, -1, 0), 'palm': (0, 0, -1), 'curl': 8})
-    M['calf-stretch'] = one(T(spine=(7, 0, 0), **desk), T(move=(0, -.075, -.045), spine=(9, 0, 0), legR=leg(-1, (-.105, .33, z + .004), pole=(-.05, -1, 0), foot=(0, 0, 0)), legL=leg(1, (.105, -.12, z), pole=(.1, -1, 0)), **desk))
+    M['calf-stretch'] = one(T(spine=(7, 0, 0), **desk), T(move=(0, -.085, -.090), spine=(7, 0, 0), legR=leg(-1, (-.105, .265, z), pole=(-.05, -1, 0), foot=(0, 0, 0)), legL=leg(1, (.105, -.12, z), pole=(.1, -1, 0)), **desk))
     M['p-neck-diag'] = one(b, S(neck=(26, -20, -24)))
     M['p-neck-roll'] = one(S(neck=(4, -22, -4)), S(neck=(24, 0, -4)), S(neck=(4, 22, -4)), S(neck=(-16, 0, -4)))
     front = both(lambda g: chest(g * .075, -.150 - .012 * (g > 0), .035 + .018 * (g > 0), (g, .1, -.5), (-g, .05, .22), (0, 1, 0), 8))
@@ -115,7 +115,7 @@ def more(rig, M, base):
     M['p-eye-move'] = one(*[S(neck=(2, 0, -5), gaze=g) for g in ((0, 1), (0, -1), (-1, 0), (1, 0))])
     thumb = lambda y, zz, g: S(armR=chest(-.075, y, zz, (-.8, .1, -1), (.25, -1, .12), (1, .25, 0), 68, thumb=-30), neck=(5, 0, 6), gaze=(g, -.55))
     M['p-near-far'] = one(thumb(-.25, .085, .25), thumb(-.41, .105, .0))
-    M['p-palm-press'] = one(*[S(**both(lambda g: chest(g * .024, -.185, h, (g, -.1, -.4), (0, -.12, 1), (-g, 0, 0), 2))) for h in (.02, -.07)])
+    M['p-palm-press'] = one(*[S(**both(lambda g: chest(g * .022, -.185, h, (g, -.1, -.4), (g * .12, -.12, 1), (-g, 0, 0), 2))) for h in (.02, -.07)])
     M['p-finger'] = one(*[S(**both(lambda g: chest(g * .16, -.36, .0, (g * .5, .1, -1), (0, -.35, 1), (0, -1, -.35), c, spread=sp, thumb=t))) for c, sp, t in ((2, 9, -12), (72, 0, 40))])
 
 

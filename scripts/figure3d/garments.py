@@ -114,6 +114,11 @@ class Garment:
         for _ in range(9):
             S = S * (1 - bend_w) + (self.smooth @ S) * bend_w
         self.W = S / S.sum(1, keepdims=True); self.soft = np.maximum(k * .8, bend_w * .7)
+        # on top of the shoulders, where a raised arm bunches the cloth against the neck: smoothed out as far as the arm is up
+        self.top = {}
+        for s in 'LR':
+            c = human.head[f'upperarm01.{s}']; d = np.linalg.norm((v - (c * [.80, 1, 1] + [0, 0, .035])) * [1, .8, 1], axis=1)
+            self.top[s] = (smoothstep(.115, .055, d) * smoothstep(-.002, -.018, neck_height(v)))[:, None]
         # bending: vertex pairs that straddle an edge loop (two quads apart, in line)
         nb = {}
         for a, b in e:
