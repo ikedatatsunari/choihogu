@@ -31,14 +31,14 @@ def moves(rig, only=None):
     M['p-arm-cross'] = [(q(base), None), (q(sit(rig, spine=(2, 0, 3), neck=(2, 0, -6),
         armR={'at': (.27, -.225, .045), 'in': 'chest', 'pole': (-.2, -.3, -1), 'fingers': (1, .12, .02), 'palm': (0, 1, -.15), 'curl': 8},
         armL={'at': (.055, -.305, .035), 'in': 'chest', 'pole': (.6, -.25, -1), 'fingers': (-.75, .10, .65), 'palm': (.1, 1, -.05), 'curl': 22})),
-        q(sit(rig, armR={'at': (-.10, -.45, -.05), 'in': 'chest', 'pole': (-.6, .1, -1), 'fingers': (.3, -1, .2), 'palm': (.5, .3, -.8), 'curl': 10},
-              armL={'at': (.20, -.42, -.10), 'in': 'chest', 'pole': (.6, .1, -1), 'fingers': (0, -1, .5), 'palm': (-.8, 0, -.4), 'curl': 14})))]
+        q(sit(rig, armR={'at': (-.02, -.45, .08), 'in': 'chest', 'pole': (-.6, .1, -1), 'fingers': (.6, -1, .1), 'palm': (.3, .6, -.8), 'curl': 10},
+              armL={'at': (.36, -.42, -.22), 'in': 'chest', 'pole': (.8, .1, -1), 'fingers': (0, -1, .5), 'palm': (-.8, 0, -.4), 'curl': 14})))]
     M['p-hands-back'] = [(q(base), None), (q(sit(rig, spine=(-7, 0, 0), neck=(0, 0, -5), **both(lambda g: {'at': (g * .055, .20, -.29), 'in': 'chest', 'pole': (g, .5, .1), 'fingers': (-g * .6, .1, -.8), 'palm': (-g * .8, .1, .6), 'curl': 40}))),
         q(sit(rig, **both(lambda g: {'at': (g * .36, .10, -.24), 'in': 'chest', 'pole': (g, .8, 0), 'fingers': (g * .2, .1, -1), 'palm': (-g, .2, 0), 'curl': 16}))))]
     M['figure4'] = [(q(base), None), (q(sit(rig, pelvis=(4, 0, 0), spine=(14, 0, 0), neck=(-4, 0, -4),
-        legR=dict(at=(.075, -.335, HIP + .095), pole=(-1, -.45, -.12), foot=(0, 12, 0), foot_in='shin'),
-        armR={'at': (-.235, -.30, HIP + .115), 'pole': (-1, .5, .1), 'fingers': (.25, -1, -.25), 'palm': (0, -.2, -1), 'curl': 14},
-        armL={'at': (.135, -.27, HIP + .19), 'pole': (1, .5, .1), 'fingers': (-.55, -.7, -.45), 'palm': (-.2, -.5, -.85), 'curl': 22})),
+        legR=dict(at=(.075, -.335, HIP + .072), pole=(-1, -.5, .10), foot=(0, 12, 0), foot_in='shin'),
+        armR={'at': (-.235, -.30, HIP + .135), 'pole': (-1, .5, .1), 'fingers': (.25, -1, -.25), 'palm': (0, -.2, -1), 'curl': 14},
+        armL={'at': (.135, -.27, HIP + .168), 'pole': (1, .5, .1), 'fingers': (-.55, -.7, -.45), 'palm': (-.2, -.5, -.85), 'curl': 22})),
         q(sit(rig, legR=dict(at=(-.14, -.44, .33), pole=(-.8, -1, .3), foot=(0, 0, 0), foot_in='shin'))))]
     more(rig, M, base)
     return M
