@@ -44,3 +44,30 @@ test('人物の動画：音声トラックが入っていない（入ると再�
     assert.ok(!b.includes('soun'), m.id);
   }
 });
+
+/** mp4 の箱（atom）の中身を取り出す */
+function box(b: Buffer, path: string[]): Buffer {
+  let from = 0;
+  let to = b.length;
+  for (const name of path) {
+    let at = from;
+    while (at < to && b.toString('latin1', at + 4, at + 8) !== name) at += b.readUInt32BE(at);
+    assert.ok(at < to, name);
+    [from, to] = [at + 8, at + b.readUInt32BE(at)];
+  }
+  return b.subarray(from, to);
+}
+
+test('人物の動画：ファイルの長さが表のとおりで、くり返しで戻る位置にキーフレームがある', () => {
+  for (const m of MOVES) {
+    const r = rows.get(m.id);
+    assert.ok(r, m.id);
+    const moov = box(readFileSync(`${DIR}/${m.id}.mp4`), ['moov']);
+    const mvhd = box(moov, ['mvhd']);
+    assert.equal(mvhd[0], 0, m.id);
+    assert.ok(Math.abs(mvhd.readUInt32BE(16) / mvhd.readUInt32BE(12) - r.sec) < 0.05, `${m.id} の長さ`);
+    const stss = box(moov, ['trak', 'mdia', 'minf', 'stbl', 'stss']);
+    const keys = Array.from({ length: stss.readUInt32BE(4) }, (_, i) => stss.readUInt32BE(8 + i * 4) - 1);
+    assert.ok(keys.includes(Math.round(r.loopFrom * 24)), `${m.id} ${r.loopFrom}秒 ${keys}`);
+  }
+});

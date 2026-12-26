@@ -18,7 +18,7 @@ for p in sorted(glob.glob(f'{src}/*/plan.json')):
         continue
     P = short(json.load(open(p))); im = {i: Image.open(f'{d}/{i:03d}.png').convert('RGB') for i in set(P['plan'])}; w, h = im[0].size; raw = {i: x.tobytes() for i, x in im.items()}
     f = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(P['fps']), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-                          '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'veryslow', '-crf', '21', '-aq-mode', '3', '-bf', '2', '-g', '96', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv',
+                          '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'veryslow', '-crf', '21', '-aq-mode', '3', '-bf', '2', '-g', '96', '-force_key_frames', f"{P['loop'] / P['fps']:.4f}", '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv',
                           '-movflags', '+faststart', '-an', f'{dst}/{m}.tmp.mp4'], stdin=subprocess.PIPE)
     for i in P['plan']:
         f.stdin.write(raw[i])

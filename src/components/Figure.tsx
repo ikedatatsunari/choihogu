@@ -1,7 +1,10 @@
+import { useIsFocused } from 'expo-router';
+import { NavigationContext } from 'expo-router/react-navigation';
+import { use } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { MoveVideo } from '@/components/MoveVideo';
+import { MoveVideo, type MoveVideoProps } from '@/components/MoveVideo';
 import { MOVE_MEDIA } from '@/lib/move-media';
 import { getMove } from '@/lib/moves';
 import type { Side } from '@/lib/routine';
@@ -20,6 +23,12 @@ type Props = {
   still?: boolean;
 };
 
+/** 画面の中に置いた動画。別の画面が上に開いているあいだは止め、戻ったら続きから流す */
+function ScreenVideo({ paused, ...rest }: MoveVideoProps) {
+  const shown = useIsFocused();
+  return <MoveVideo {...rest} paused={paused || !shown} />;
+}
+
 /**
  * 動きを見せる人物。scripts/figure3d で作った動画と絵を出す（自作。素材は docs/ASSET-LICENSES.md）。
  * 動画は右側の動きで作ってあり、左側は左右を返す。
@@ -27,6 +36,8 @@ type Props = {
  */
 export function Figure({ moveId, side = null, size = 220, paused = false, resetKey = '', still = false }: Props) {
   const calm = useReducedMotion();
+  // 起動時の演出は画面の外（_layout）に置いてあり、そこでは useIsFocused が使えない
+  const Video = use(NavigationContext) ? ScreenVideo : MoveVideo;
   const move = getMove(moveId);
   const media = MOVE_MEDIA[moveId];
   if (!move || !media) return null;
@@ -48,7 +59,7 @@ export function Figure({ moveId, side = null, size = 220, paused = false, resetK
       }}>
       {/* 動画が出るまでの絵。動画の最初のコマと同じ */}
       <Image source={picture} style={[StyleSheet.absoluteFill, { width: size, height: size * 1.1 }]} fadeDuration={0} />
-      {moving ? <MoveVideo key={moveId} clip={media.clip} loopFrom={media.loopFrom} paused={paused} resetKey={`${resetKey}-${side}`} /> : null}
+      {moving ? <Video key={moveId} clip={media.clip} loopFrom={media.loopFrom} paused={paused} resetKey={`${resetKey}-${side}`} /> : null}
     </View>
   );
 }

@@ -35,6 +35,7 @@
 | 開発用ツール eslint・eslint-config-expo（12/18追加） | package.json の devDependencies | npm（ESLint、Expo） | MITライセンス。lint（書き方の点検）にだけ使い、アプリ本体には入らない | 可 | なし（アプリに入らないため） |
 | 開発用ツール @resvg/resvg-js 2.6.2 | 作業用の環境だけ（package.json には入れていない） | npm（resvg） | MPL-2.0。アイコンや起動画像をSVGからPNGに書き出すのに使っただけで、アプリには入らない。書き出した画像に条件はつかない | 可 | なし（アプリに入らないため） |
 | テスト用ツール playwright-core 1.63.0、@sparticuz/chromium 158.0.1 | 作業用の環境だけ | npm | playwright-core は Apache-2.0、@sparticuz/chromium は MIT。画面の自動操作テストとスクショにだけ使い、アプリには入らない | 可 | なし（アプリに入らないため） |
+| テスト用ツール jsdom | 作業用の環境だけ | npm | MIT。画面を移ったときに動画が止まるかの確認にだけ使い、アプリには入らない | 可 | なし（アプリに入らないため） |
 | ライブラリ（間接的に入るもの、全620件） | package-lock.json | — | MIT 540、ISC 33、BSD 16、Apache-2.0 5 など。ほかに MPL-2.0（lightningcss、ビルド用）、CC-BY-4.0（caniuse-lite、ビルド用のデータ）、BSD-3-Clause か GPL-2.0 の選択（node-forge、ビルド用。BSDを選べる）。商用で使えないものはない | 可 | 同上 |
 
 ## 表記
