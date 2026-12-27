@@ -307,6 +307,10 @@ class Figure:
                 x = x * (1 - g.soft) + (g.smooth @ x) * g.soft
             for s, w in g.top.items():
                 d = q[1][f'lowerarm01.{s}'] - q[1][f'upperarm01.{s}']; up = smoothstep(.0, .6, float((q[0]['spine01'].T @ d)[2] / np.linalg.norm(d)))
+                across = getattr(self, 'round_cap', 0) * smoothstep(.10, .70, float((q[0]['spine01'].T @ d)[0] / np.linalg.norm(d)) * (-1 if s == 'L' else 1))
+                if across > 0:      # an arm held across the chest: the sleeve's shoulder is eased flat
+                    for _ in range(42):
+                        x = x * (1 - g.cap[s] * across) + (g.smooth @ x) * g.cap[s] * across
                 if up > 0:
                     for _ in range(60):
                         x = x * (1 - w * up) + (g.smooth @ x) * w * up

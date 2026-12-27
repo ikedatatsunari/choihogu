@@ -56,10 +56,11 @@ def locks(h, faces, spec, pts=18, seed=21):
     from scipy.interpolate import PchipInterpolator
     for sg, way, lift, spread, count, thin, *fan in spec:
         way0 = np.array(way); fan = np.array(fan[0]) if fan else None; way = way0; k = np.linspace(0, 1, len(way)); cx, cz, cl = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1]), PchipInterpolator(k, np.array(lift)); t = np.linspace(0, 1, pts)
+        tufts = rng.normal(0, 1, (max(3, count // 13), 2)) * .55; ends = rng.uniform(.62, 1.0, len(tufts))
         for _ in range(count):
             if fan is not None:         # each root somewhere along the hairline, all running together further down
                 way = way0.copy(); b = rng.random() ** 1.2; way[:len(fan)] = way0[:len(fan)] * (1 - b) + fan * b; cx, cz = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1])
-            a = rng.normal(0, 1, 2) * .5; e = rng.uniform(.80, 1.0); u = t * e; w = spread * (.35 + .65 * np.sin(np.pi * np.clip(u * .85 + .08, 0, 1))) * (1 - thin * u); x = cx(u) + a[0] * w; z = cz(u) + a[1] * w * .35; l = cl(u) + abs(a[1]) * .002; P = []
+            j = rng.integers(len(tufts)); a = tufts[j] + rng.normal(0, 1, 2) * (.05 + .30 * rng.random() ** 2); e = ends[j] * rng.uniform(.88, 1.0); u = t * e; w = spread * (.35 + .65 * np.sin(np.pi * np.clip(u * .85 + .08, 0, 1))) * (1 - thin * u); x = cx(u) + a[0] * w; z = cz(u) + a[1] * w * .35; l = cl(u) + abs(a[1]) * .002; P = []
             for xx, zz, ll in zip(x, z, l):
                 d = np.array([xx, 0, 0]) ; o = np.array([0, ce[1], eye[2] + zz]); ang = np.arcsin(np.clip(xx / .098, -.995, .995)); dr = np.array([np.sin(ang), -np.cos(ang), 0]); hit, n, _, _ = tree.ray_cast(Vector(o + dr * .3), Vector(-dr), .3)
                 P.append(np.array(hit if hit is not None else o + dr * .07) + dr * ll)
