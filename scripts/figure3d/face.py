@@ -155,7 +155,7 @@ def hairs(h, faces, look, seed=5):
             loc, n, _, _ = tree.ray_cast(Vector((x, e[1] - .2, z)), Vector((0, 1, 0)))
             if loc is None:
                 continue
-            p, n = np.array(loc), np.array(n); n = n if n[1] < 0 else -n; rise = .60 * (1 - st(0, .30, t)) + .42 * (1 - t) - .30 * t - .42 * q * st(.1, .4, t)
+            p, n = np.array(loc), np.array(n); n = n if n[1] < 0 else -n; rise = .10 * (1 - st(0, .30, t)) + .36 * (1 - t) - .30 * t - .42 * q * st(.1, .4, t)
             d = np.array([sg, 0, rise]); d /= np.linalg.norm(d); d -= n * (d @ n); ln = rng.uniform(.0045, .0068) * (1 - .35 * t); B.append([p + n * .0002 + (d * a + n * .16 * a * (1 - a)) * ln for a in np.linspace(0, 1, 6)])
         rng = np.random.default_rng(seed + 1); up, lo = lash_roots(h, s); c = h.head['eye.' + s.upper()]
         for L, n, ln, upw in ((up, look['lash']['n'], look['lash']['len'], 1), (lo, 30, .0024, -1)):

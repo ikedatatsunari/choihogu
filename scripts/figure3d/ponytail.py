@@ -109,7 +109,7 @@ class Swing:
     """The tail as a chain that hangs from the tie, keeps some of its own curve, swings, and rests on the back or the shoulder."""
     def __init__(self, rest, dt=1 / 48, keep=None, r=None, near=.09):
         self.near = near; self.rest, self.dt = rest, dt; self.s = np.linalg.norm(np.diff(rest, axis=0), axis=1); self.x = None
-        n = len(rest); t = np.linspace(0, 1, n); self.keep = .12 * (1 - t) ** 3 + .001; self.r = np.interp(t, [0, .2, .4, .7, 1], [.012, .020, .026, .024, .014])
+        n = len(rest); t = np.linspace(0, 1, n); self.keep = .030 * (1 - t) ** 9; self.r = np.interp(t, [0, .2, .4, .7, 1], [.012, .020, .026, .024, .014])
         self.keep = self.keep if keep is None else keep(t); self.r = self.r if r is None else np.full(n, r)
 
     def step(self, R, T, tree, nrm, reset=False, sub=3):
@@ -119,7 +119,7 @@ class Swing:
             self.x = goal.copy(); self.p = goal.copy(); self.g0 = goal.copy()
         h = self.dt / sub; x, p = self.x, self.p
         for k in range(1, sub + 1):
-            g = self.g0 * (1 - k / sub) + goal * (k / sub); v = (x - p) * .965; p = x.copy(); x = x + v; x[2:, 2] -= 9.8 * h * h
+            g = self.g0 * (1 - k / sub) + goal * (k / sub); v = (x - p) * .95; p = x.copy(); x = x + v; x[2:, 2] -= 9.8 * h * h
             for _ in range(10):
                 x[:2] = g[:2]
                 for i in range(2, len(x)):      # keeps the length, and leans towards the tail's own curve near the tie
@@ -128,5 +128,9 @@ class Swing:
                         x[i] -= c
                     else:
                         x[i] -= c * .6; x[i - 1] += c * .4
+                for i in range(len(x) - 2):     # a lock of hair curves, it does not fold
+                    d = x[i + 2] - x[i]; l = np.linalg.norm(d); m = .93 * (self.s[i] + self.s[i + 1])
+                    if l < m:
+                        c = d / max(l, 1e-6) * (m - l); x[i + 2] += c * (.5 if i > 1 else 1); x[i] -= c * (.5 if i > 1 else 0)
             _, q = tree.query(x[3:], k=4); b = tree.data[q].mean(1); n = nrm[q].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); hgt = ((x[3:] - b) * n).sum(1); push = np.clip(self.r[3:] - hgt, 0, .05); near = np.linalg.norm(x[3:] - b, axis=1) < self.near; x[3:] += n * (push * near)[:, None]; p[3:] += n * (push * near * .8)[:, None]
         self.x, self.p, self.g0 = x, p, goal; return x
