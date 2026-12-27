@@ -16,7 +16,7 @@ def edge(h, p):
 
 
 def on_ear(h, p):
-    eye, _ = skull(h); return (np.abs(p[..., 0]) > .0715) & (np.abs(p[..., 2] - eye[2] + .008) < .040) & (p[..., 1] > eye[1] + .048) & (p[..., 1] < eye[1] + .094)
+    eye, _ = skull(h); return (np.abs(p[..., 0]) > .0715) & (np.abs(p[..., 2] - eye[2] + .020) < .034) & (p[..., 1] > eye[1] + .048) & (p[..., 1] < eye[1] + .094)
 
 
 def tie(h):
