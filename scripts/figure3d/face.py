@@ -66,8 +66,8 @@ def curve_dist(P, L, n=160):
 def brow_line(h, s, look):
     """Middle line of a brow (inner to outer) and its half height along it, just in front of the skin."""
     c = h.head['eye.' + s.upper()]; sg = 1 if s == 'l' else -1; t = np.linspace(0, 1, 24); b = look['brow']
-    x = -.0165 + b['len'] * t; z = b['z'] + b['arch'] * np.sin(np.pi * np.clip(t * .74, 0, 1)) ** 1.4 * t ** .35 + b['up'] * st(.12, .80, t) + .0002 * (1 - st(0, .40, t)) - b['tail'] * st(.62, 1, t)
-    return np.stack([c[0] + sg * x, np.full(24, c[1]), c[2] + z], 1), b['w'] * (st(-.30, .42, t) * .92 + .08) * (1 - .80 * st(.42, 1.04, t))
+    x = -.0160 + b['len'] * t; z = b['z'] + b['arch'] * np.sin(np.pi * np.clip(t * .80 + .02, 0, 1)) ** 1.3 + b['up'] * t - b['tail'] * st(.60, 1.08, t)
+    return np.stack([c[0] + sg * x, np.full(24, c[1]), c[2] + z], 1), b['w'] * (st(-.30, .36, t) * .90 + .10) * (1 - .80 * st(.42, 1.04, t))
 
 
 def paint(h, look, hair_edge):
@@ -116,7 +116,7 @@ def paint(h, look, hair_edge):
     lip = np.asarray(Image.open(DATA + '/textures/mpfb_lips.jpg').convert('L'), float)[::-1] / 255; gy, gx = np.mgrid[0:N, 0:N] / (N - 1); q = lip.shape[0]
     lw = map_coordinates(gaussian_filter(lip, 1.0), [(v0 + gy * (v1 - v0)) * q - .5, (u0 + gx * (u1 - u0)) * q - .5], order=3); lw = gaussian_filter(st(.30, .72, lw), 2.5) * front; m = look['lips']
     lp = P[lw > .5]; zc = lp[:, 2].mean(); half = np.abs(lp[:, 0]).max(); mix(m['color'], lw * m['amount']); line = h.v[h.idx('joint-mouth')].mean(0)[2]
-    mix(m['deep'], lw * .55 * np.exp(-((P[..., 2] - line) / .0016) ** 2)); mix(m['light'], lw * .38 * np.exp(-((P[..., 2] - (line - .0062)) / .0026) ** 2 - (X / (half * .42)) ** 2)); mix(m['deep'], lw * .30 * st(half * .6, half, X))
+    mix(m['deep'], lw * .42 * np.exp(-((P[..., 2] - line) / .0010) ** 2)); mix(m['light'], lw * .38 * np.exp(-((P[..., 2] - (line - .0062)) / .0026) ** 2 - (X / (half * .42)) ** 2)); mix(m['deep'], lw * .30 * st(half * .6, half, X))
     rough = rough * (1 - lw) + .30 * lw
     mix('#2E1F18', .95 * st(-.006, .008, hair_edge(P) + .0005 * noise(3)))
     for s in 'lr':     # ears a little warmer
@@ -135,7 +135,7 @@ def eye_texture(look):
     n = 1024; y, x = np.mgrid[0:n, 0:n] / n; out = np.tile(srgb('#F3EFEC'), (n, n, 1)); rng = np.random.default_rng(4); i = look['iris']
     for cx, cy in ((.2905, .2895), (.7055, .7025)):
         dx, dy = x - cx, y - cy; r = np.hypot(dx, dy); a = np.arctan2(dy, dx); near = r < .29
-        sh = np.tile(srgb('#F3EFEC'), (n, n, 1)) * (1 - .16 * st(.13, .27, r))[..., None]; sh = sh * (1 - .10 * st(.14, .25, r)[..., None] * np.array([0, .6, .7]))
+        sh = np.tile(srgb('#ECE6E2'), (n, n, 1)) * (1 - .22 * st(.13, .27, r))[..., None]; sh = sh * (1 - .10 * st(.14, .25, r)[..., None] * np.array([0, .6, .7]))
         R = i['r']; k = np.arange(1, 90); ph = rng.uniform(0, 6.28, 89); am = rng.standard_normal(89) / np.sqrt(k); ray = (am[:, None] * np.sin(k[:, None] * np.linspace(-np.pi, np.pi, 720)[None] + ph[:, None])).sum(0); ray = np.interp(a, np.linspace(-np.pi, np.pi, 720), ray / ray.std())
         t = r / R; ir = srgb(i['dark']) * (1 - st(.95, .30, t))[..., None] + srgb(i['light']) * st(.95, .30, t)[..., None]; ir = ir * (1 + .13 * ray * st(.32, .5, t) * st(1, .8, t))[..., None]
         ir = ir * (1 + .55 * st(.1, .9, -dy / R) * st(.35, .6, t) * st(.98, .75, t))[..., None]      # lit from above, so the lower half glows

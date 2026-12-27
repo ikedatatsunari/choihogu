@@ -215,7 +215,7 @@ def make_tee(human, levels=1, hem=.77, sleeve=.60):
     def shape(v, n, W):
         sl = sleeve_w(human, W); t = along_arm(human, v); out = v.copy(); m = (sl < .3) & (v[:, 2] < 1.06)
         waist = smoothstep(1.06, .98, v[:, 2]) * (1 - smoothstep(.0, .5, sl)); c = np.array([0, -.02]); out[:, :2] = c + (v[:, :2] - c) * (1 + .10 * waist * np.exp(-((v[:, 2] - .93) / .07) ** 2))[:, None]
-        return out + n * np.where(sl > .3, .0025 + .006 * smoothstep(.15, .58, t), .0045)[:, None]
+        return out + n * np.where(sl > .3, .0020 + .0045 * smoothstep(.15, .58, t), .0045)[:, None]
     return Garment('sweater', human, keep, shape, levels)
 
 

@@ -2,12 +2,12 @@
 import bpy
 import numpy as np
 
-import face, ponytail
+import face, ponytail, shoes
 from figure import Figure, Mesh, Strands, material, srgb
 from scipy.spatial import cKDTree
 
 from cloth import Cloth
-from garments import along_arm, make_leggings, make_shoe, make_tee, nearest_weights, neck_height, normals, ring_band, sleeve_w, smooth_ring, smoothstep
+from garments import along_arm, make_leggings, make_tee, nearest_weights, neck_height, normals, ring_band, sleeve_w, smooth_ring, smoothstep
 from mh import Human
 from rig import Rig
 
@@ -15,25 +15,26 @@ M = 'macrodetails/'; EX = 'expression/units/'
 both = lambda n, w: {n.replace('*', s): w for s in ('l', 'r')}
 BODY = {M + 'universal-female-young-averagemuscle-averageweight': .30, M + 'universal-female-young-averagemuscle-minweight': .66, M + 'universal-female-young-maxmuscle-averageweight': .04,
         M + 'proportions/female-young-averagemuscle-averageweight-idealproportions': .9, 'torso/measure-shoulder-dist-decr': 1.0, 'eyes/l-eye-bag-decr': .8, 'eyes/r-eye-bag-decr': .8}
-SMILE = {EX + 'asian/mouth-corner-puller': .42, EX + 'asian/eye-left-closure': .10, EX + 'asian/eye-right-closure': .10, 'mouth/mouth-angles-up': .25}
+SMILE = {EX + 'asian/mouth-corner-puller': .24, EX + 'asian/eye-left-closure': .20, EX + 'asian/eye-right-closure': .20, 'mouth/mouth-angles-up': .45, 'mouth/mouth-lowerlip-volume-decr': .5, 'mouth/mouth-upperlip-volume-decr': .35, 'mouth/mouth-scale-vert-decr': .30}
 LOOK = dict(skin=dict(base='#F0C2A8', shade='#C98F70', light='#FBE0CC', blush='#E58E7C'), blush=.24, hair='#4B3225',
             eyes=dict(shadow='#C98D71', deep='#7A4A3A', fold='#8E5C49', liner='#231714', amount=1.0), iris=dict(r=.131, dark='#2C1910', light='#6F482C'),
-            brow=dict(color='#7A5A48', len=.0400, z=.0190, arch=.0036, tail=.0030, up=.0026, w=.0022, fill=.60, hairs=400), lash=dict(n=64, len=.0076), lips=dict(color='#C8746A', deep='#95483F', light='#EBA498', amount=.74), locks=[],
+            brow=dict(color='#86654F', len=.0385, z=.0198, arch=.0022, tail=.0030, up=.0004, w=.0022, fill=.50, hairs=400), lash=dict(n=64, len=.0076), lips=dict(color='#C8746A', deep='#95483F', light='#EBA498', amount=.74), locks=[],
             wear=dict(top='#23987C', trim='#F6FAF8', legs='#23272C', stripe='#5CC7AC', shoe='#E9EEF0'))
-SIDE = lambda sg: (sg, [(.012, .086), (.022, .072), (.040, .058), (.058, .030), (.067, -.005), (.066, -.045), (.060, -.078)], (-.003, .008, .008, .009, .008, .007, .006), .0085, 170, .55)
+FAN = [(.034, .072), (.046, .058), (.058, .040)]
+SIDE = lambda sg: (sg, [(.012, .086), (.022, .072), (.040, .058), (.058, .030), (.067, -.005), (.066, -.045), (.060, -.078)], (-.003, .003, .006, .008, .008, .007, .006), .0085, 420, .55, FAN)
 BANG = lambda sg, x0, x1: (sg, [(x0 * .8, .084), (x0, .068), (x0 + (x1 - x0) * .3, .052), (x0 + (x1 - x0) * .7, .034), (x1, .014)], (-.003, .008, .009, .009, .007), .0050, 60, .3)
 WISP = lambda sg: (sg, [(.008, .086), (.014, .070), (.030, .052), (.048, .024), (.060, -.010), (.063, -.040)], (-.003, .007, .007, .007, .006, .005), .0060, 60, .5)
 SWEEP = lambda sg: (sg, [(-.004, .088), (.004, .074), (.024, .054), (.046, .030), (.062, .002), (.067, -.030)], (-.003, .010, .011, .010, .008, .006), .0080, 170, .5)
 FACES = {
-    'A': dict(shape={M + 'asian-female-young': .55, M + 'caucasian-female-young': .45, **both('eyes/*-eye-scale-incr', .95), **both('eyes/*-eye-height2-incr', .35), 'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .35, 'nose/nose-scale-vert-decr': .35, 'chin/chin-height-decr': .6, 'head/head-scale-vert-decr': .25,
+    'A': dict(shape={M + 'asian-female-young': .55, M + 'caucasian-female-young': .45, **both('eyes/*-eye-scale-incr', .95), **both('eyes/*-eye-height2-incr', .25), 'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .35, 'nose/nose-scale-vert-decr': .35, 'chin/chin-height-decr': .6, 'head/head-scale-vert-decr': .25,
                      'chin/chin-width-decr': .75, 'chin/chin-triangle': .55, 'head/head-oval': .6, 'head/head-fat-decr': .5, 'head/head-scale-horiz-decr': .25, **both('cheek/*-cheek-bones-incr', .3), 'mouth/mouth-upperlip-volume-incr': .15, 'mouth/mouth-lowerlip-height-decr': .7, 'mouth/mouth-scale-horiz-decr': .3, **both('ears/*-ear-rot-backward', .5), 'mouth/mouth-upperlip-height-decr': .3}, look=dict(locks=[SIDE(1), SIDE(-1), WISP(1)])),
-    'B': dict(shape={M + 'asian-female-young': .85, M + 'caucasian-female-young': .15, **both('eyes/*-eye-scale-incr', 1.0), **both('eyes/*-eye-height2-incr', .75), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .4, 'nose/nose-scale-vert-decr': .45, 'chin/chin-height-decr': .75, 'head/head-scale-vert-decr': .35,
+    'B': dict(shape={M + 'asian-female-young': .85, M + 'caucasian-female-young': .15, **both('eyes/*-eye-scale-incr', 1.0), **both('eyes/*-eye-height2-incr', .50), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .4, 'nose/nose-scale-vert-decr': .45, 'chin/chin-height-decr': .75, 'head/head-scale-vert-decr': .35,
                      'chin/chin-width-decr': .75, 'chin/chin-triangle': .45, 'head/head-oval': .75, 'head/head-fat-decr': .35, 'head/head-scale-horiz-decr': .35, 'mouth/mouth-lowerlip-height-decr': .6, 'mouth/mouth-scale-horiz-decr': .45, 'mouth/mouth-upperlip-height-decr': .2, **both('ears/*-ear-rot-backward', .5)}, sculpt=dict(jaw=.04, eyes=.25),
-              look=dict(hair='#5E3F2E', blush=.30, iris=dict(r=.134, dark='#34200F', light='#7D5433'), brow=dict(color='#7F5F4B', arch=.0018, up=.0022, tail=.0026, w=.0026, len=.0385), lips=dict(color='#D67F78', deep='#A2524C', light='#F2AFA6', amount=.70), eyes=dict(shadow='#D49C86', amount=.9),
+              look=dict(hair='#5E3F2E', blush=.30, iris=dict(r=.134, dark='#34200F', light='#7D5433'), brow=dict(color='#8A6A54', arch=.0016, up=.0002, tail=.0028, w=.0025, len=.0375), lips=dict(color='#D67F78', deep='#A2524C', light='#F2AFA6', amount=.70), eyes=dict(shadow='#D49C86', amount=.9),
                         locks=[SIDE(1), SIDE(-1), BANG(1, .004, .012), BANG(1, .010, .026), BANG(-1, .003, .008), BANG(-1, .008, .022), BANG(-1, .014, .036), BANG(1, .016, .040)])),
-    'C': dict(shape={M + 'asian-female-young': .40, M + 'caucasian-female-young': .60, **both('eyes/*-eye-scale-incr', .9), **both('eyes/*-eye-height2-incr', .25), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .4, 'nose/nose-point-up': .25, 'nose/nose-scale-vert-decr': .4, 'chin/chin-height-decr': .6, 'head/head-scale-vert-decr': .2,
+    'C': dict(shape={M + 'asian-female-young': .40, M + 'caucasian-female-young': .60, **both('eyes/*-eye-scale-incr', .9), **both('eyes/*-eye-height2-incr', .12), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .4, 'nose/nose-point-up': .25, 'nose/nose-scale-vert-decr': .4, 'chin/chin-height-decr': .6, 'head/head-scale-vert-decr': .2,
                      'chin/chin-width-decr': .7, 'chin/chin-triangle': .7, 'head/head-oval': .5, 'head/head-fat-decr': .65, 'head/head-scale-horiz-decr': .25, **both('cheek/*-cheek-bones-incr', .45), 'mouth/mouth-lowerlip-height-decr': .6, 'mouth/mouth-scale-horiz-decr': .3, 'mouth/mouth-upperlip-height-decr': .2, **both('ears/*-ear-rot-backward', .5)}, sculpt=dict(jaw=.045, cheek=.02, eyes=.19),
-              look=dict(skin=dict(base='#E6B392', shade='#BD8060', light='#F6D3BD', blush='#D97F69'), hair='#33221B', brow=dict(color='#5E4538', arch=.0034, up=.0025, tail=.0032, w=.0025), lips=dict(color='#BF6960', deep='#883E38', light='#E0958A', amount=.74), locks=[SWEEP(1), SWEEP(1), SIDE(1), SIDE(-1), WISP(-1)])),
+              look=dict(skin=dict(base='#E6B392', shade='#BD8060', light='#F6D3BD', blush='#D97F69'), hair='#33221B', brow=dict(color='#6A5042', arch=.0025, up=.0006, tail=.0032, w=.0024), lips=dict(color='#BF6960', deep='#883E38', light='#E0958A', amount=.74), locks=[SWEEP(1), SWEEP(1), SIDE(1), SIDE(-1), WISP(-1)])),
 }
 
 
@@ -50,13 +51,20 @@ def sculpt(h, k):
     for s, c in e.items():
         d = v - c; f = g(-((d[:, 0] / .034) ** 2 + (d[:, 2] / .030) ** 2)) * smoothstep(.045, .02, d[:, 1]); f = np.maximum(f, smoothstep(.034, .0165, np.linalg.norm(d, axis=1))); v = v + (d * [k['eyes'], k['eyes'] * .6, k['eyes'] * k['open']]) * f[:, None]
     n0, n1 = v[h.idx('joint-neck')].mean(0), v[h.idx('joint-head')].mean(0); t = np.clip((v[:, 2] - n0[2]) / (n1[2] - n0[2]), -1, 2); c = n0 + (n1 - n0) * t[:, None]; r = np.linalg.norm(v[:, :2] - c[:, :2], axis=1); f = smoothstep(-.35, .25, t) * smoothstep(1.25, .75, t) * smoothstep(.095, .070, r)
-    v[:, :2] = v[:, :2] - (v[:, :2] - c[:, :2]) * (k['neck'] * f)[:, None]; v = v * (1.266 / h.head['neck01'][2]); h.v = v; h._bones(); b = v + [0, 0, h.floor]; h.raw = np.stack([b[:, 0], b[:, 2], -b[:, 1]], 1) * 10; h.head_scale = (np.zeros(3), 1.0); return h
+    v[:, :2] = v[:, :2] - (v[:, :2] - c[:, :2]) * (k['neck'] * f)[:, None]
+    # narrower shoulders and slimmer arms
+    O = h.order; arm = h.W[:, [i for i, b in enumerate(O) if b.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'metac'))]].sum(1); z0 = h.head['upperarm01.L'][2]; top = np.maximum(arm, smoothstep(z0 - .13, z0 - .03, v[:, 2])) * smoothstep(.05, .15, np.abs(v[:, 0]))
+    for s, sg in (('L', 1), ('R', -1)):
+        for a, b in (('upperarm01', 'lowerarm01'), ('lowerarm01', 'wrist')):
+            p, q = h.head[f'{a}.{s}'], h.head[f'{b}.{s}']; l = np.linalg.norm(q - p); d = (q - p) / l; t = (v - p) @ d / l; f = smoothstep(-.15, .20, t) * smoothstep(1.0, .8, t) * (v[:, 0] * sg > 0) * arm * (k['arm'] if a == 'upperarm01' else k['arm'] * .35); ax = p + ((v - p) @ d)[:, None] * d; v = v - (v - ax) * f[:, None]
+    v[:, 0] -= np.sign(v[:, 0]) * k['shoulder'] * top
+    v = v * (1.266 / h.head['neck01'][2]); h.v = v; h._bones(); b = v + [0, 0, h.floor]; h.raw = np.stack([b[:, 0], b[:, 2], -b[:, 1]], 1) * 10; h.head_scale = (np.zeros(3), 1.0); return h
 
 
 class Trainer(Figure):
     def __init__(self, who='A', samples=24, hair_strands=42000, dressed=True):
         bpy.ops.wm.read_factory_settings(use_empty=True); w = FACES[who]; self.look = merge(LOOK, w['look'])
-        h = self.h = Human({**BODY, **SMILE, **w['shape']}, head=1.075); sculpt(h, {**dict(jaw=.035, cheek=.015, eyes=.20, open=1.0, neck=.14), **w.get('sculpt', {})}); self.rig = Rig(h)
+        h = self.h = Human({**BODY, **SMILE, **w['shape']}, head=1.075); sculpt(h, {**dict(jaw=.035, cheek=.015, eyes=.20, open=1.0, neck=.14, arm=.20, shoulder=.028), **w.get('sculpt', {})}); self.rig = Rig(h)
         self.dressed = dressed; self._body(); self._eyes(); self._hair(hair_strands)
         if dressed:
             self._clothes()
@@ -78,7 +86,7 @@ class Trainer(Figure):
         h = self.h; F = h.groups['body']; self.bodyF = [f for f, _ in F]; v = h.v; hid = self._hidden(); keep = [i for i, f in enumerate(self.bodyF) if not all(hid[k] for k in f)]
         base = np.tile(srgb(self.look['skin']['base']), (len(v), 1)); O = h.order; hand = h.W[:, [i for i, b in enumerate(O) if b.startswith('finger') and b[8] in '23']].sum(1)[:, None] * .22; base = base * (1 - hand) + np.array(srgb('#DE8F7E')) * hand
         sc = ((v[:, 2] > h.head['eye.L'][2] - .1) * smoothstep(-.004, .006, ponytail.edge(h, v)) * ~ponytail.on_ear(h, v))[:, None]; base = base * (1 - sc) + np.array(srgb('#2E1F18')) * sc
-        self.tuck = -normals(v, self.bodyF) * ((.014 * smoothstep(-.001, -.014, neck_height(v)) * ((v[:, 2] > 1.1) & (np.abs(v[:, 0]) < .2))) + .006 * (sleeve_w(h, h.W) > .3) * smoothstep(.62, .50, along_arm(h, v)))[:, None] if self.dressed else np.zeros_like(v); self.body = Mesh('body', v, [self.bodyF[i] for i in keep], self._skin_material(), 2); self.body.colors('col', base)
+        self.tuck = -normals(v, self.bodyF) * ((.014 * smoothstep(-.001, -.012, neck_height(v)) * ((v[:, 2] > 1.1) & (np.abs(v[:, 0]) < .2))) + .006 * (sleeve_w(h, h.W) > .3) * smoothstep(.62, .50, along_arm(h, v)))[:, None] if self.dressed else np.zeros_like(v); self.body = Mesh('body', v, [self.bodyF[i] for i in keep], self._skin_material(), 2); self.body.colors('col', base)
         u0, u1, v0, v1 = face.BOX; uv = self.body.o.data.uv_layers.new(name='face'); uv.data.foreach_set('uv', np.array([((h.vt[t][0] - u0) / (u1 - u0), (h.vt[t][1] - v0) / (v1 - v0)) for i in keep for t in F[i][1]], np.float32).ravel())
         self.close = sum(h.delta(f'expression/units/asian/eye-{s}-closure') for s in ('left', 'right'))
 
@@ -87,11 +95,11 @@ class Trainer(Figure):
         if not self.dressed:
             return np.zeros(n, bool)
         O = h.order; arm = sleeve_w(h, h.W) > .3; hands = h.W[:, [i for i, b in enumerate(O) if b.startswith(('finger', 'wrist', 'metac'))]].sum(1) > .1; t = along_arm(h, v)
-        return (arm & (t < .40) & (neck_height(v) < -.012)) | (~arm & ~hands & (neck_height(v) < -.016) & (v[:, 2] > .105) & (np.abs(v[:, 0]) < .27)) | (v[:, 2] < .05)
+        return (arm & (t < .40) & (neck_height(v) < -.012)) | (~arm & ~hands & (neck_height(v) < -.030) & (v[:, 2] > .105) & (np.abs(v[:, 0]) < .27)) | (v[:, 2] < .05)
 
     def _clothes(self):
         """Training T-shirt, leggings with a side stripe, running shoes and a sports watch."""
-        h = self.h; self.cloth = []; c = self.look['wear']; tee, leg = make_tee(h), make_leggings(h); self._neckline(tee)
+        h = self.h; self.cloth = []; c = self.look['wear']; tee, leg = make_tee(h, hem=.80), make_leggings(h); self._neckline(tee)
         near = lambda g, l: np.min(np.linalg.norm(g.tight[:, None] - g.tight[l][None], axis=2), 1)
         def pins(g, pick, r, base):
             p = np.full(len(g.tight), base)
@@ -102,12 +110,12 @@ class Trainer(Figure):
         mid = lambda c: abs(c[0]) < .05
         for l in tee.loops:
             if mid(tee.loose[l].mean(0)) and tee.loose[l, 2].mean() < .9:
-                tee.loose[l, 2] = .765
+                tee.loose[l, 2] = tee.tight[l, 2] = .795
         for l in leg.loops:
             if leg.tight[l, 2].mean() < .3:
                 leg.loose[l, 2] = leg.tight[l, 2] = .070
         arm = sleeve_w(h, tee.W) > .3; t = along_arm(h, tee.tight)
-        cs = Cloth(tee, pins(tee, lambda c: c[2] > 1.1 and mid(c), .055, .010), np.where(arm, .010, .016), np.where(arm, .0032, .0032 + .004 * smoothstep(.90, .82, tee.tight[:, 2])), size=1.010, bend=.40, shear=.30)
+        cs = Cloth(tee, np.maximum(pins(tee, lambda c: c[2] > 1.1 and mid(c), .080, .010), .035 * smoothstep(1.0, .90, tee.tight[:, 2]) * ~arm), np.where(arm, .008, .016 - .007 * smoothstep(1.0, .90, tee.tight[:, 2])), np.where(arm, .0030, .0032 + .003 * smoothstep(.90, .82, tee.tight[:, 2])), size=1.006, bend=.40, shear=.30)
         ct = Cloth(leg, pins(leg, lambda c: c[2] > .7, .05, .30), np.full(len(leg.tight), .004), np.full(len(leg.tight), .0016), size=1.0, bend=.3)
         # trims are drawn from smooth values stored on the cloth, so that their edges stay crisp: sleeve end and hem on the shirt, the stripe down the leg
         edge = np.where(arm, 1 - smoothstep(0, .05, np.min([near(tee, l) for l in tee.loops if not mid(tee.tight[l].mean(0))], 0)), 0)
@@ -119,7 +127,7 @@ class Trainer(Figure):
         self.bands = []
         def band(name, V, F, m, W, sub=1):
             me = Mesh(name, V, F, m, sub); self._rest_attr(me, V); self.bands.append((me, V, W))
-        up = np.array([0, -.42, 1]) / np.hypot(1, .42); tm, _ = material('neck', srgb(c['trim']), .7); V, F = ring_band(h, self.neck_ring, up, [(-.005, .0015), (-.005, .0058), (.002, .0070), (.009, .0056), (.011, .0035), (.009, .0012), (.002, .0005)]); band('neckband', V, F, tm, nearest_weights(tee, V))
+        up = np.array([0, -.42, 1]) / np.hypot(1, .42); tm, _ = material('neck', srgb(c['trim']), .7); V, F = ring_band(h, self.neck_ring, up, [(-.020, .0002), (-.012, .0022), (-.005, .0058), (.002, .0070), (.009, .0056), (.011, .0035), (.009, .0012), (.002, .0005)]); band('neckband', V, F, tm, nearest_weights(tee, V))
         # watch on the left wrist
         wr, el = h.head['wrist.L'], h.head['lowerarm01.L']; d = (el - wr) / np.linalg.norm(el - wr); cn = wr + d * .030; skin = h.v[h.idx('body')]; k = np.abs((skin - cn) @ d) < .010; k &= np.linalg.norm(skin - cn, axis=1) < .06; S = skin[k]; x = np.cross(d, [0, 1, 0]); x /= np.linalg.norm(x); y = np.cross(d, x); a = np.arctan2((S - cn) @ y, (S - cn) @ x); rad = np.linalg.norm((S - cn) - ((S - cn) @ d)[:, None] * d, axis=1); T = np.linspace(-np.pi, np.pi, 48, endpoint=False); R = np.array([rad[np.argsort(np.abs(np.angle(np.exp(1j * (a - u)))))[:6]].max() for u in T])
         for _ in range(6):
@@ -127,29 +135,10 @@ class Trainer(Figure):
         ring = cn + (np.cos(T) * R)[:, None] * x + (np.sin(T) * R)[:, None] * y; bm, _ = material('strap', srgb('#20262B'), .55); V, F = ring_band(h, ring, d, [(-.0075, .0005), (-.0070, .0026), (0, .0032), (.0070, .0026), (.0075, .0005)]); W = np.zeros((1, len(h.order))); W[0] = h.W[h.idx('body')][np.argmin(np.linalg.norm(skin - cn, axis=1))]; band('strap', V, F, bm, np.repeat(W, len(V), 0))
         back = skin[h.W[h.idx('body')][:, [i for i, b in enumerate(h.order) if b.startswith('metacarpal') and b.endswith('.L')]].sum(1) > .5]; back = back.mean(0); fn = normals(h.v, self.bodyF); mc = [i for i in h.idx('body') if np.linalg.norm(h.v[i] - cn) < .035]; best = max(mc, key=lambda i: fn[i] @ np.array([.55, .55, .62])); o = fn[best] - d * (fn[best] @ d); o /= np.linalg.norm(o); s = np.cross(d, o); rr = max((S - cn) @ o); face_c = cn + o * (rr + .0042)
         V = [face_c + d * (i * .0155) + s * (j * .0135) + o * (k * .0038) for k in (-1, 1) for j in (-1, 1) for i in (-1, 1)]; F = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]; gm, _ = material('watch', srgb('#14181C'), .18); band('watch', np.array(V), F, gm, np.repeat(W, 8, 0), 0); bv = self.bands[-1][0].o.modifiers.new('b', 'BEVEL'); bv.width = .0032; bv.segments = 4
-        lm, lb = material('shoe', srgb(c['shoe']), .6); nt = lm.node_tree; at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'paint'; sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(at.outputs[0], sp.inputs[0])
-        def ramp(i, lo, hi):        # 1 between lo and hi of one stored value
-            r = nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'LINEAR'; e = r.color_ramp.elements; e[0].position = lo - .004; e[0].color = (0, 0, 0, 1); e[1].position = lo + .004; e[1].color = (1, 1, 1, 1)
-            for p, k in ((hi - .004, 1), (hi + .004, 0)):
-                x = e.new(p); x.color = (k, k, k, 1)
-            nt.links.new(sp.outputs[i], r.inputs[0]); return r.outputs[0]
-        last = None
-        for color, parts in ((c['top'], ((0, .40, .53), (1, .20, .62))), (c['legs'], ((2, -.1, .30), (1, .60, 1.1)))):
-            f = nt.nodes.new('ShaderNodeMath'); f.operation = 'MULTIPLY'; [nt.links.new(ramp(*q), f.inputs[k]) for k, q in enumerate(parts)]; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = (*srgb(c['shoe']), 1); x.inputs[7].default_value = (*srgb(color), 1); nt.links.new(f.outputs[0], x.inputs[0])
-            if last:
-                nt.links.new(last, x.inputs[6])
-            last = x.outputs[2]
-        nt.links.new(last, lb.inputs['Base Color']); sm, _ = material('sole', srgb('#FFFFFF'), .55)
+        sm, sb = material('shoe', srgb(c['shoe']), .62); nt = sm.node_tree; at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'paint'; nt.links.new(at.outputs[0], sb.inputs['Base Color']); L = lambda k: np.array(srgb(k))
         for sd in 'LR':
-            V, F, sole, W = make_shoe(h, sd); V, F, sole, W, paint = self._trainers(V, F, sole, W, c); me = Mesh('shoe' + sd, V, F, [lm, sm], 1); me.colors('paint', paint); me.o.data.polygons.foreach_set('material_index', sole.astype(np.int32)); self.bands.append((me, V, W))
-
-    def _trainers(self, V, F, sole, W, c):
-        """Turns the plain shoe into a running shoe: finer mesh, a thick sole that flares a little, a slanted side band and a dark collar."""
-        from garments import catmull
-        q = [f for f in F if len(f) == 4]; keep = np.array([s for f, s in zip(F, sole) if len(f) == 4]); caps = [(f, s) for f, s in zip(F, sole) if len(f) != 4]
-        z = V[:, 2].copy(); y0, y1 = V[:, 1].max(), V[:, 1].min(); t = (y0 - V[:, 1]) / (y0 - y1); V = V.copy(); V[:, 2] = np.where(z > .001, z + .007 * smoothstep(0, .02, z), 0); cx = V[:, 0].mean()
-        col = np.stack([(t - (V[:, 2] - .03) * 3.2).clip(0, 1), (z * 10).clip(0, 1), t], 1)
-        return V, F, sole, W, col
+            for n, V, F, K, W in shoes.make(h, sd, dict(upper=L(c['shoe']), shade=L('#CBD3D6'), accent=L(c['top']), dark=L(c['legs']), sole=L('#FCFCFB'))):
+                me = Mesh('shoe' + n + sd, V, F, sm, 1); me.colors('paint', K); self.bands.append((me, V, W))
 
     # --- the swinging tail ------------------------------------------------
     def settle(self, q, frames=26, hold=14):
@@ -165,10 +154,10 @@ class Trainer(Figure):
         # only the few body points the hair can touch are moved along, with their normals
         def near(i, gap):
             V = r.skin(np.concatenate([h.v[i], h.v[i] + self.nrm0[i] * .01]), np.concatenate([h.W[i]] * 2), *q[:2]); p, n = V[:len(i)], V[len(i):] - V[:len(i)]; n /= np.linalg.norm(n, axis=1, keepdims=True); return cKDTree(p + n * gap), n
-        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); [w.step(R, T, *f, reset) for w in self.lock_s]
+        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); up = .06 + .94 * smoothstep(.45, .85, R[2, 2]); [w.step(R, T, *f, reset, stiff=up) for w in self.lock_s]
 
     def step_show(self, q):
-        super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); L = self.lock_v @ R.T + T; self.locks.set(L + np.array([w.x - (g @ R.T + T) for w, g in zip(self.lock_s, self.lock_g)])[self.lock_own]); self.tail.set(ponytail.tail(self.swing.x, self.tailO, R[:, 0]))
+        super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); self.locks.set(ponytail.follow(self.lock_v, self.lock_own, self.lock_g, [w.x for w in self.lock_s], R, T)); self.tail.set(ponytail.tail(self.swing.x, self.tailO, R[:, 0]))
 
     def _eyes(self):
         super()._eyes(); m = self.eyes.o.data.materials[0]; nt = m.node_tree; b = nt.nodes['Principled BSDF']; t = next(n for n in nt.nodes if n.type == 'TEX_IMAGE'); hs = next(n for n in nt.nodes if n.type == 'HUE_SAT')

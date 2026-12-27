@@ -11,7 +11,7 @@ def skull(h):
 def edge(h, p):
     """>0 inside the hair area: a rounded forehead, the temple, round the ear, and up into the nape."""
     eye, cen = skull(h); p = np.asarray(p); f = -(p[..., 1] - cen[1]) / .107; x = np.abs(p[..., 0])
-    z = np.interp(f, [-1.05, -.30, -.10, 0, .06, .12, .20, .32, .36, .40, .46, .52, .62, .74, .86, .98, 1.1], [-.060, -.058, -.055, -.047, -.030, .006, .015, .012, -.008, -.008, .002, .019, .036, .050, .058, .062, .063])
+    z = np.interp(f, [-1.05, -.30, -.10, 0, .06, .12, .20, .32, .36, .40, .46, .52, .62, .74, .86, .98, 1.1], [-.060, -.058, -.055, -.047, -.030, .006, .015, .012, -.008, -.010, -.004, .008, .024, .041, .054, .061, .063])
     return p[..., 2] - eye[2] - z
 
 
@@ -54,9 +54,11 @@ def locks(h, faces, spec, pts=18, seed=21):
     """Loose strands at the front that frame the face. spec: (side, root x, [(x, z) from the eye line, metres], lift, spread, count)."""
     rng = np.random.default_rng(seed); eye, cen = skull(h); v = h.v; tris = np.array([t for f in faces for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))]); tris = tris[v[tris].mean(1)[:, 2] > eye[2] - .12]; tree = BVHTree.FromPolygons(v.tolist(), tris.tolist()); ce = cen + [0, 0, -.02]; out = []
     from scipy.interpolate import PchipInterpolator
-    for sg, way, lift, spread, count, thin in spec:
-        way = np.array(way); k = np.linspace(0, 1, len(way)); cx, cz, cl = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1]), PchipInterpolator(k, np.array(lift)); t = np.linspace(0, 1, pts)
+    for sg, way, lift, spread, count, thin, *fan in spec:
+        way0 = np.array(way); fan = np.array(fan[0]) if fan else None; way = way0; k = np.linspace(0, 1, len(way)); cx, cz, cl = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1]), PchipInterpolator(k, np.array(lift)); t = np.linspace(0, 1, pts)
         for _ in range(count):
+            if fan is not None:         # each root somewhere along the hairline, all running together further down
+                way = way0.copy(); b = rng.random() ** 1.2; way[:len(fan)] = way0[:len(fan)] * (1 - b) + fan * b; cx, cz = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1])
             a = rng.normal(0, 1, 2) * .5; e = rng.uniform(.80, 1.0); u = t * e; w = spread * (.35 + .65 * np.sin(np.pi * np.clip(u * .85 + .08, 0, 1))) * (1 - thin * u); x = cx(u) + a[0] * w; z = cz(u) + a[1] * w * .35; l = cl(u) + abs(a[1]) * .002; P = []
             for xx, zz, ll in zip(x, z, l):
                 d = np.array([xx, 0, 0]) ; o = np.array([0, ce[1], eye[2] + zz]); ang = np.arcsin(np.clip(xx / .098, -.995, .995)); dr = np.array([np.sin(ang), -np.cos(ang), 0]); hit, n, _, _ = tree.ray_cast(Vector(o + dr * .3), Vector(-dr), .3)
@@ -66,6 +68,15 @@ def locks(h, faces, spec, pts=18, seed=21):
                 P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
             out.append(P)
     own = np.repeat(np.arange(len(spec)), [s[4] for s in spec]); return np.array(out), own
+
+
+def follow(S, own, G, X, R, T):
+    """Carries each loose strand along with the middle line of its lock (G at rest, X now), turning with it."""
+    out = np.empty_like(S)
+    for k, (g, x) in enumerate(zip(G, X)):
+        g = g @ R.T; a = np.gradient(g, axis=0); b = np.gradient(x, axis=0); a /= np.linalg.norm(a, axis=1, keepdims=True); b /= np.linalg.norm(b, axis=1, keepdims=True); c = np.cross(a, b); w = (a * b).sum(1); m = own == k; d = S[m] @ R.T - g
+        cd = np.cross(c[None], d); new = x + d + cd + np.cross(c[None], cd) / np.maximum(1 + w, .15)[None, :, None]; f = np.linspace(0, 1, len(g)); f = np.clip((f - .12) / .30, 0, 1); f = (f * f * (3 - 2 * f))[None, :, None]; out[m] = (S[m] @ R.T + T) * (1 - f) + new * f      # the roots stay on the head
+    return out
 
 
 def tail_rest(h, n=15, length=.27):
@@ -112,7 +123,7 @@ class Swing:
         n = len(rest); t = np.linspace(0, 1, n); self.keep = .030 * (1 - t) ** 9; self.r = np.interp(t, [0, .2, .4, .7, 1], [.012, .020, .026, .024, .014])
         self.keep = self.keep if keep is None else keep(t); self.r = self.r if r is None else np.full(n, r)
 
-    def step(self, R, T, tree, nrm, reset=False, sub=3):
+    def step(self, R, T, tree, nrm, reset=False, sub=3, stiff=1.):
         """R, T: the head's turn and shift. tree, nrm: body points to stay outside of."""
         goal = self.rest @ R.T + T
         if self.x is None or reset:
@@ -123,7 +134,7 @@ class Swing:
             for _ in range(10):
                 x[:2] = g[:2]
                 for i in range(2, len(x)):      # keeps the length, and leans towards the tail's own curve near the tie
-                    want = x[i - 1] + (g[i] - g[i - 1]); x[i] += (want - x[i]) * self.keep[i] * .30; d = x[i] - x[i - 1]; l = np.linalg.norm(d); c = d * (1 - self.s[i - 1] / l)
+                    want = x[i - 1] + (g[i] - g[i - 1]); x[i] += (want - x[i]) * self.keep[i] * .30 * stiff; d = x[i] - x[i - 1]; l = np.linalg.norm(d); c = d * (1 - self.s[i - 1] / l)
                     if i == 2:
                         x[i] -= c
                     else:
