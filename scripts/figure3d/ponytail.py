@@ -146,3 +146,7 @@ class Swing:
                         c = d / max(l, 1e-6) * (m - l); x[i + 2] += c * (.5 if i > 1 else 1); x[i] -= c * (.5 if i > 1 else 0)
             _, q = tree.query(x[3:], k=4); b = tree.data[q].mean(1); n = nrm[q].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); hgt = ((x[3:] - b) * n).sum(1); push = np.clip(self.r[3:] - hgt, 0, .05); near = np.linalg.norm(x[3:] - b, axis=1) < self.near; x[3:] += n * (push * near)[:, None]; p[3:] += n * (push * near * .8)[:, None]
         self.x, self.p, self.g0 = x, p, goal; return x
+
+    def settle_to(self, k):
+        """Draws the chain back to its own shape on the head, by the share k: for short hair that barely moves."""
+        d = (self.g0 - self.x) * k; self.x = self.x + d; self.p = self.p + d

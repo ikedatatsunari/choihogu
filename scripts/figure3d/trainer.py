@@ -192,7 +192,7 @@ class Trainer(Figure):
         # only the few body points the hair can touch are moved along, with their normals
         def near(i, gap):
             V = r.skin(np.concatenate([h.v[i], h.v[i] + self.nrm0[i] * .01]), np.concatenate([h.W[i]] * 2), *q[:2]); p, n = V[:len(i)], V[len(i):] - V[:len(i)]; n /= np.linalg.norm(n, axis=1, keepdims=True); return cKDTree(p + n * gap), n
-        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); up = .15 + .85 * smoothstep(.70, .95, R[2, 2]); [w.step(R, T, *f, reset, stiff=up) for w in self.lock_s]
+        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); up = .15 + .85 * smoothstep(.70, .95, R[2, 2]); [w.step(R, T, *f, reset, stiff=9. if w.s.sum() < .09 else up) for w in self.lock_s]; [w.settle_to(.45) for w in self.lock_s if w.s.sum() < .09]      # a short fringe keeps its shape when the head bends
 
     def step_show(self, q):
         super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); self.locks.set(ponytail.follow(self.lock_v, self.lock_own, self.lock_g, [w.x for w in self.lock_s], R, T)); self.tail.set(ponytail.tail(self.swing.x, self.tailO, R[:, 0]))
