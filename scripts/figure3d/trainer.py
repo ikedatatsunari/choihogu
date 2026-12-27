@@ -28,7 +28,7 @@ SWEEP = lambda sg: (sg, [(-.004, .088), (.004, .074), (.024, .054), (.046, .030)
 FACES = {
     'A': dict(shape={M + 'asian-female-young': .55, M + 'caucasian-female-young': .45, **both('eyes/*-eye-scale-incr', .95), **both('eyes/*-eye-height2-incr', .25), 'nose/nose-scale-horiz-decr': .5, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .35, 'nose/nose-scale-vert-decr': .35, 'chin/chin-height-decr': .6, 'head/head-scale-vert-decr': .25,
                      'chin/chin-width-decr': .75, 'chin/chin-triangle': .55, 'head/head-oval': .6, 'head/head-fat-decr': .5, 'head/head-scale-horiz-decr': .25, **both('cheek/*-cheek-bones-incr', .3), 'mouth/mouth-upperlip-volume-incr': .15, 'mouth/mouth-lowerlip-height-decr': .7, 'mouth/mouth-scale-horiz-decr': .3, **both('ears/*-ear-rot-backward', .5), 'mouth/mouth-upperlip-height-decr': .3}, look=dict(locks=[SIDE(1), SIDE(-1), WISP(1)])),
-    'B': dict(shape={M + 'asian-female-young': .85, M + 'caucasian-female-young': .15, **both('eyes/*-eye-scale-incr', 1.0), **both('eyes/*-eye-height2-incr', .50), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .4, 'nose/nose-scale-vert-decr': .45, 'chin/chin-height-decr': .75, 'head/head-scale-vert-decr': .35,
+    'B': dict(shape={'neck/measure-neck-height-decr': .65, M + 'asian-female-young': .85, M + 'caucasian-female-young': .15, **both('eyes/*-eye-scale-incr', 1.0), **both('eyes/*-eye-height2-incr', .50), 'nose/nose-scale-horiz-decr': .55, 'nose/nose-volume-decr': .35, 'nose/nose-point-up': .4, 'nose/nose-scale-vert-decr': .45, 'chin/chin-height-decr': .75, 'head/head-scale-vert-decr': .35,
                      'chin/chin-width-decr': .75, 'chin/chin-triangle': .45, 'head/head-oval': .75, 'head/head-fat-decr': .35, 'head/head-scale-horiz-decr': .35, 'mouth/mouth-lowerlip-height-decr': .6, 'mouth/mouth-scale-horiz-decr': .45, 'mouth/mouth-upperlip-height-decr': .2, **both('ears/*-ear-rot-backward', .5)}, sculpt=dict(jaw=.04, eyes=.25),
               look=dict(hair='#5E3F2E', blush=.30, iris=dict(r=.134, dark='#34200F', light='#7D5433'), brow=dict(color='#8A6A54', arch=.0016, up=.0002, tail=.0028, w=.0025, len=.0375), lips=dict(color='#D67F78', deep='#A2524C', light='#F2AFA6', amount=.70), eyes=dict(shadow='#D49C86', amount=.9),
                         locks=[SIDE(1), SIDE(-1), BANG(1, .004, .012), BANG(1, .010, .026), BANG(-1, .003, .008), BANG(-1, .008, .022), BANG(-1, .014, .036), BANG(1, .016, .040)])),
@@ -62,6 +62,8 @@ def sculpt(h, k):
 
 
 class Trainer(Figure):
+    round_cap = 1.
+
     def __init__(self, who='A', samples=24, hair_strands=42000, dressed=True):
         bpy.ops.wm.read_factory_settings(use_empty=True); w = FACES[who]; self.look = merge(LOOK, w['look'])
         h = self.h = Human({**BODY, **SMILE, **w['shape']}, head=1.075); sculpt(h, {**dict(jaw=.035, cheek=.015, eyes=.20, open=1.0, neck=.14, arm=.20, shoulder=.028), **w.get('sculpt', {})}); self.rig = Rig(h)
@@ -154,7 +156,7 @@ class Trainer(Figure):
         # only the few body points the hair can touch are moved along, with their normals
         def near(i, gap):
             V = r.skin(np.concatenate([h.v[i], h.v[i] + self.nrm0[i] * .01]), np.concatenate([h.W[i]] * 2), *q[:2]); p, n = V[:len(i)], V[len(i):] - V[:len(i)]; n /= np.linalg.norm(n, axis=1, keepdims=True); return cKDTree(p + n * gap), n
-        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); up = .06 + .94 * smoothstep(.45, .85, R[2, 2]); [w.step(R, T, *f, reset, stiff=up) for w in self.lock_s]
+        R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); rz = R[2, 2]; up = .15 + .85 * smoothstep(-.1, .95, rz); back = .075 * smoothstep(-.1, .8, rz); [w.step(R, T, *f, reset, stiff=9. if w.s.sum() < .09 else up) for w in self.lock_s]; [w.settle_to(.45 if w.s.sum() < .09 else back) for w in self.lock_s]      # a short fringe keeps its shape when the head bends, the side hair glides back
 
     def step_show(self, q):
         super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); self.locks.set(ponytail.follow(self.lock_v, self.lock_own, self.lock_g, [w.x for w in self.lock_s], R, T)); self.tail.set(ponytail.tail(self.swing.x, self.tailO, R[:, 0]))
