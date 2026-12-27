@@ -68,10 +68,10 @@ class Mesh:
 
 
 class Strands:
-    def __init__(self, name, S, mat, r0, r1=.15):
+    def __init__(self, name, S, mat, r0, r1=.15, root=1):
         n, p, _ = S.shape; cu = bpy.data.hair_curves.new(name); cu.add_curves([p] * n)
         self.o = bpy.data.objects.new(name, cu); bpy.context.scene.collection.objects.link(self.o); cu.materials.append(mat)
-        t = np.tile(np.linspace(0, 1, p), n); rad = r0 * (1 - (1 - r1) * t ** 2.2)
+        t = np.tile(np.linspace(0, 1, p), n); rad = r0 * (1 - (1 - r1) * t ** 2.2) * np.minimum(1, root + t * 12)
         (cu.attributes.get('radius') or cu.attributes.new('radius', 'FLOAT', 'POINT')).data.foreach_set('value', rad.astype(np.float32))
         self.set(S)
 
@@ -157,7 +157,7 @@ class Figure:
 
     def _neckline(self, sw):
         """Even out the cut edge at the neck, and let the cloth next to it follow."""
-        l = [l for l in sw.loops if sw.tight[l].mean(0)[2] > 1.1][0]; ring = smooth_ring(sw.tight[l]); d = np.linalg.norm(sw.tight[:, None] - ring[None], axis=2)
+        l = [l for l in sw.loops if sw.tight[l].mean(0)[2] > 1.1 and abs(sw.tight[l].mean(0)[0]) < .05][0]; ring = smooth_ring(sw.tight[l]); d = np.linalg.norm(sw.tight[:, None] - ring[None], axis=2)
         near = d.min(1); self.neck_ring = ring; v = sw.tight.copy(); v[l] = ring[d[l].argmin(1)]; w = smoothstep(.06, .02, near)[:, None]; w[l] = 0
         for _ in range(12):
             v = v * (1 - w) + (sw.smooth @ v) * w

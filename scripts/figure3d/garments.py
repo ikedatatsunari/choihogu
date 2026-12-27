@@ -201,6 +201,30 @@ def make_trousers(human, levels=2, waist=.86, hem=.075):
     return Garment('trousers', human, keep, shape, levels)
 
 
+def along_arm(human, v):
+    """0 at the shoulder joint, 1 at the elbow."""
+    s = np.where(v[..., 0] > 0, 1., -1.); a, b = human.head['upperarm01.L'], human.head['lowerarm01.L']; d = b - a; p = v * np.stack([s, np.ones_like(s), np.ones_like(s)], -1); return (p - a) @ d / (d @ d)
+
+
+def make_tee(human, levels=1, hem=.77, sleeve=.60):
+    """A close-cut training T-shirt: short sleeves, an even fall from the chest to the hip."""
+    base = {}
+    def keep(c, W):
+        return (c[2] > hem or sleeve_w(human, W) > .3) and neck_height(c) < 0 and (sleeve_w(human, W) < .3 or along_arm(human, c) < sleeve)
+
+    def shape(v, n, W):
+        sl = sleeve_w(human, W); t = along_arm(human, v); out = v.copy(); m = (sl < .3) & (v[:, 2] < 1.06)
+        waist = smoothstep(1.06, .98, v[:, 2]) * (1 - smoothstep(.0, .5, sl)); c = np.array([0, -.02]); out[:, :2] = c + (v[:, :2] - c) * (1 + .10 * waist * np.exp(-((v[:, 2] - .93) / .07) ** 2))[:, None]
+        return out + n * np.where(sl > .3, .0025 + .006 * smoothstep(.15, .58, t), .0045)[:, None]
+    return Garment('sweater', human, keep, shape, levels)
+
+
+def make_leggings(human, levels=1, waist=.88, hem=.078):
+    def keep(c, W):
+        return hem < c[2] < waist and sleeve_w(human, W) < .2
+    return Garment('trousers', human, keep, lambda v, n, W: v + n * .0022, levels)
+
+
 def smooth_ring(loop, n=72, rounds=40):
     """An opening's edge as an even, smooth closed curve."""
     P = np.asarray(loop); c = P.mean(0); a = np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0]); o = np.argsort(a); t = np.linspace(-np.pi, np.pi, n, endpoint=False)
