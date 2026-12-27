@@ -56,7 +56,7 @@ def locks(h, faces, spec, pts=18, seed=21):
     from scipy.interpolate import PchipInterpolator
     for sg, way, lift, spread, count, thin, *fan in spec:
         way0 = np.array(way); fan = np.array(fan[0]) if fan else None; way = way0; k = np.linspace(0, 1, len(way)); cx, cz, cl = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1]), PchipInterpolator(k, np.array(lift)); t = np.linspace(0, 1, pts)
-        tufts = rng.normal(0, 1, (max(3, count // 13), 2)) * .55; ends = rng.uniform(.62, 1.0, len(tufts))
+        tufts = rng.normal(0, 1, (max(3, count // 13), 2)) * .55; ends = rng.uniform(*((.62, 1.0) if thin < .3 else (.74, 1.0)), len(tufts))
         for _ in range(count):
             if fan is not None:         # each root somewhere along the hairline, all running together further down
                 way = way0.copy(); b = rng.random() ** 1.2; way[:len(fan)] = way0[:len(fan)] * (1 - b) + fan * b; cx, cz = PchipInterpolator(k, way[:, 0]), PchipInterpolator(k, way[:, 1])
