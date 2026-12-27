@@ -1,0 +1,16 @@
+s=open('ba.py').read().split("pair('7-fixes")[0]; exec(s)
+v2=lambda n: Image.open('/home/claude/lab/'+('v2f/' if os.path.exists('/home/claude/lab/v2f/'+n+'.png') else 'v2/')+n+'.png').convert('RGB')
+fc=lambda i:i.crop((round(i.size[0]*.12),round(i.size[1]*.13),round(i.size[0]*.88),round(i.size[1]*.66)))
+def side(path,items,cw,ch):
+    S=Image.new('RGB',(cw*2,ch+80),BG); d=ImageDraw.Draw(S)
+    for i,(l,im) in enumerate(zip(('前','後'),items)): d.text((cw*i+cw//2,42),l,font=ft(40),fill='#23987C',anchor='mm'); S.paste(im.resize((cw,ch),Image.LANCZOS),(cw*i,80))
+    S.save(O+path)
+side('11-B-face-front.png',[fc(v2('B_face_f')),fc(op('B_face_f'))],900,942)
+side('12-B-face-side.png',[fc(v2('B_face_q')),fc(op('B_face_q'))],900,942)
+N=['breath_0','stand-reach_0','reach-up_1','p-arm-cross_1','forward-fold_0.5']; cr=lambda i:i.crop((130,20,730,946))
+pair('13-B-body.png',[cr(v2('B_'+n)) for n in N],[cr(op('B_'+n)) for n in N],420,648,['座り姿','立ち姿','腕を上げる','腕を胸の前へ','前に倒す（途中）'])
+def P(im,t):
+    fr='/home/claude/lab/fr'+t; os.makedirs(fr+'/reach-up',exist_ok=True); im.save(fr+'/reach-up/000.png'); json.dump(dict(loop=0,plan=[0,0]),open(fr+'/reach-up/plan.json','w')); g={}; exec(src.replace('/home/claude/fr',fr),g); return g['play'](440,956,62,34,'reach-up','','',secs='12')
+I=[P(v2('B_reach-up_1'),'Bo'),P(op('B_reach-up_1'),'Bn')]; w,h=I[0].size; S=Image.new('RGB',((w+50)*2+50,h+170),'white'); d=ImageDraw.Draw(S)
+for i,(k,im) in enumerate(zip(('前','後'),I)): x=50+(w+50)*i; d.text((x+w//2,65),k,font=ft(44),fill='#1E2D29',anchor='mm'); S.paste(im,(x,120)); d.rectangle((x-2,118,x+w+1,121+h),outline='#B8C8C1',width=3)
+S.save(O+'14-B-app-screen.png')
