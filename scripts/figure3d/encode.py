@@ -30,6 +30,8 @@ for p in sorted(glob.glob(f'{src}/*/plan.json')):
     im[P['plan'][0]].save(f'{dst}/{m}-start.jpg', quality=88, optimize=True); im[key].save(f'{dst}/{m}.jpg', quality=88, optimize=True); im[key].resize((258, 284), Image.LANCZOS).save(f'{dst}/{m}-small.jpg', quality=88, optimize=True)
     os.replace(f'{dst}/{m}.tmp.mp4', f'{dst}/{m}.mp4'); print(m, os.path.getsize(f'{dst}/{m}.mp4') // 1024, 'KB', len(P['plan']) / P['fps'], 's', flush=True)
 
+if os.environ.get('NO_TS'):
+    sys.exit()
 # src/lib/move-media.ts : every clip that exists, with the second its loop goes back to
 have = [m for m in sorted(os.listdir(src)) if os.path.exists(f'{dst}/{m}.mp4')]
 rows = []

@@ -7,7 +7,7 @@ import numpy as np
 
 import develop, poses
 from check import MOTION
-from figure import Figure
+from plain import Plain
 
 W, H, FPS = 860, 946, 24
 SRC = open(os.path.dirname(os.path.abspath(__file__)) + '/../../src/lib/moves.ts').read()
@@ -30,7 +30,7 @@ class Job:
     def shoot(self, q):
         p = f'{self.d}/{self.n:03d}.png'; self.n += 1
         if not os.path.exists(p):
-            self.f.step_show(q); t = time.time(); x = p.replace('.png', '.exr'); self.f.render(x); develop.save(develop.real(develop.load(x)), p + '.tmp.png'); os.replace(p + '.tmp.png', p); os.remove(x); print(self.m, self.n - 1, round(time.time() - t, 1), flush=True)
+            self.f.step_show(q); t = time.time(); x = p.replace('.png', '.exr'); self.f.render(x); develop.save(develop.photo(develop.load(x)), p + '.tmp.png'); os.replace(p + '.tmp.png', p); os.remove(x); print(self.m, self.n - 1, round(time.time() - t, 1), flush=True)
         return self.n - 1
 
     def leg(self, path, ks, shots=True):
@@ -72,10 +72,39 @@ class Job:
         json.dump(dict(fps=FPS, loop=loop, peak=plan[round(sg[0] * FPS) - 1] if not loop else 0, plan=plan, pictures=self.n), open(f'{self.d}/plan.json', 'w')); print('done', self.m, self.n, len(plan), flush=True)
 
 
+def eye_move(f, out, m='p-eye-move'):
+    """The figure keeps still; only a ball glides to where the voice says (up, down, right, left as the viewer sees it).
+    Figure and ball are kept as separate pictures (figure.png, ball.png), so the ball can be taken out again."""
+    import guide
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    from PIL import Image
+    d = f'{out}/{m}'; os.makedirs(d, exist_ok=True); q = poses.moves(f.rig)[m][0][0]; f.scene(m, (W, H)); f.settle(q); f.step_show(q); sc = bpy.context.scene; n = sc.cycles.samples; sc.cycles.samples = 32
+    f.render(f'{d}/a.exr'); develop.save(develop.photo(develop.load(f'{d}/a.exr')), f'{d}/figure.png'); G = guide.Guide(f); c, R = G.eye(q); at = [c + R @ np.array(o) for o in ((0, -.085, .182), (0, -.085, -.150), (.172, -.085, 0), (-.172, -.085, 0))]
+    see = [world_to_camera_view(sc, sc.camera, Vector(p)) for p in at]; P = np.array([(v.x * W, (1 - v.y) * H) for v in see]); G.ball(c, .0165); hide = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVES') and o not in G.o and not o.hide_render]
+    for o in hide:
+        o.hide_render = True
+    f.render(f'{d}/b.exr'); L = develop.load(f'{d}/b.exr'); a = np.clip(L['a'][..., 0], 0, 1); col = develop.enc(np.clip(develop.film(np.clip(L['rgb'] / np.maximum(L['a'], 1e-3), 0, 20)), 0, 1)); v = world_to_camera_view(sc, sc.camera, Vector(c)); s = 46; x, y = round(v.x * W), round((1 - v.y) * H); cut = np.concatenate([col, a[..., None]], -1)[y - s:y + s, x - s:x + s]; ball = Image.fromarray((cut * 255 + .5).astype(np.uint8), 'RGBA'); ball.save(f'{d}/ball.png')
+    for o in hide:
+        o.hide_render = False
+    G.clear(); sc.cycles.samples = n; base = Image.open(f'{d}/figure.png').convert('RGB'); plan, seen = [], {}; seg = round(move_data(m)['segs'][0] * FPS)
+    for i in range(4):
+        for j in range(seg):
+            k = poses.ease(min(1, max(0, (j - 3) / 24))); p = P[i] * (1 - k) + P[(i + 1) % 4] * k; mid = np.array([v.x * W, (1 - v.y) * H]); key = tuple(np.round(p * 2).astype(int))
+            if key not in seen:
+                big = ball.resize((8 * s, 8 * s), Image.BICUBIC); fx = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ox, oy = p[0] - s, p[1] - s; ix, iy = int(np.floor(ox)), int(np.floor(oy)); move = ball.transform(ball.size, Image.AFFINE, (1, 0, -(ox - ix), 0, 1, -(oy - iy)), Image.BICUBIC); fx.paste(move, (ix, iy)); pic = base.copy(); pic.paste(fx, (0, 0), fx); seen[key] = len(seen); pic.save(f'{d}/{seen[key]:03d}.png')
+            plan.append(seen[key])
+    json.dump(dict(fps=FPS, loop=0, peak=plan[seg - 1], plan=plan, pictures=len(seen)), open(f'{d}/plan.json', 'w')); print('done', m, len(seen), len(plan), flush=True)
+
+
+def quick(f):
+    c = bpy.context.scene.cycles; c.denoising_quality = 'FAST'; c.denoising_prefilter = 'FAST'; c.max_bounces = 4; c.diffuse_bounces = 1; c.glossy_bounces = 2; c.use_light_tree = False; return f
+
+
 if __name__ == '__main__':
-    out = sys.argv[1]; f = Figure(samples=8); t = int(os.environ.get('THREADS', 0)); sc = bpy.context.scene
+    out = sys.argv[1]; f = quick(Plain(samples=int(os.environ.get('SAMPLES', 10)))); t = int(os.environ.get('THREADS', 0)); sc = bpy.context.scene
     if t:
         sc.render.threads_mode = 'FIXED'; sc.render.threads = t
     for m in sys.argv[2:]:
         if not os.path.exists(f'{out}/{m}/plan.json'):
-            Job(f, out, m).run()
+            eye_move(f, out) if m == 'p-eye-move' else Job(f, out, m).run()

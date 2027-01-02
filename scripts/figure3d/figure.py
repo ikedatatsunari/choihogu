@@ -46,7 +46,7 @@ STANDING = {'stand-reach', 'hip-circle', 'calf-stretch', 'p-quad'}
 DESK = {'calf-stretch': (-.40, .795), 'p-quad': (-.40, .795), 'p-desk-back': (-.80, .575)}      # middle (y), height of the table top
 # how each move is best seen: angle, middle of the picture, height it covers (default: whole body, slightly from the figure's right)
 VIEW = {'calf-stretch': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-quad': dict(az=-58, target=(0, -.06, .80), height=1.90), 'p-desk-back': dict(az=-58, target=(0, -.36, .66), height=1.70),
-        'p-eye-move': dict(target=(0, -.1, 1.01), height=.60), **{m: dict(target=(0, -.12, .90), height=1.08) for m in ('wrist', 'eye-rest', 'p-near-far', 'p-palm-press', 'p-finger')}}
+        'p-eye-move': dict(target=(0, -.1, 1.01), height=.60), 'p-near-far': dict(az=-52, target=(0, -.20, .90), height=1.08), **{m: dict(target=(0, -.12, .90), height=1.08) for m in ('wrist', 'eye-rest', 'p-palm-press', 'p-finger')}}
 
 HIGH = {'reach-up', 'side-bend', 'p-triceps', 'p-arm-raise', 'stand-reach'}      # hands go above the head: these need the room overhead
 
