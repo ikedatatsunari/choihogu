@@ -298,6 +298,9 @@ class Figure:
         if show:
             self.step_show(q)
 
+    def lids(self, closed):
+        return self.close * closed
+
     def step_show(self, q):
         """Puts the pose, with the cloth as it lies now, into the scene."""
         r = self.rig; h = self.h; closed, gx, gz, _ = q[2]
@@ -323,7 +326,7 @@ class Figure:
                         p = p + a * ((np.roll(p, 1, 0) + np.roll(p, -1, 0)) / 2 - p)
                 x[l] = p
             me.set(x)
-        v = h.v + self.tuck + self.close * closed
+        v = h.v + self.tuck + self.lids(closed)
         self.body.set(r.skin(v, h.W, *q[:2]))
         for me, V, W in self.bands:
             me.set(r.skin(V, W, *q[:2]))

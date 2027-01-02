@@ -33,7 +33,7 @@ def paint(h, look, marks):
             full = np.zeros((N, N)); full[near] = w; mix(c_, full); return full
         put('#B98470', .34 * st(.013, .001, du) * above * (.5 + .5 * tu)); put('#8A5A4A', .30 * st(.0055, .0004, du) * above * st(.15, .9, tu))
         fold = along(up, 40) + np.stack([np.zeros(40), np.zeros(40), .0026 + .0012 * np.sin(np.linspace(0, np.pi, 40))], 1); from scipy.spatial import cKDTree; W = Q[::7]; fold[:, 1] = W[cKDTree(W[:, [0, 2]] + np.clip(W[:, 1:2] - c[1] + .012, 0, 1) * 9).query(fold[:, [0, 2]])[1], 1]; fold[:, 1] = gaussian_filter(fold[:, 1], 2); df, tf = curve_dist(Q, fold); g = np.exp(-(df / .00055) ** 2) * st(0, .12, tf) * st(1.0, .88, tf); put('#7B4C3E', .55 * g); full = np.zeros((N, N)); full[near] = g; relief -= full * 1.0
-        th = .00055 + .00080 * st(.1, .95, tu); put('#1C1210', .94 * st(th + .00035, th - .00020, du) * st(.0, .12, tu)); put('#6E453B', .42 * st(.0016, .0003, dl) * st(.25, .95, tl)); put('#D99587', .55 * st(.0010, .0002, dl) * st(.9, .2, tl))
+        th = .00055 + .00080 * st(.1, .95, tu); put('#1C1210', .94 * st(th + .00035, th - .00020, du) * st(.0, .12, tu) * st(1.0, .95, tu)); put('#6E453B', .42 * st(.0016, .0003, dl) * st(.25, .95, tl)); put('#D99587', .55 * st(.0010, .0002, dl) * st(.9, .2, tl))
         bag = along(lo, 40) + [0, 0, -.0042]; db, tb = curve_dist(Q, bag); put(skin['shade'], .16 * np.exp(-(db / .0014) ** 2) * st(0, .2, tb) * st(1, .8, tb))
     from face import brow_line
     for s in 'lr':

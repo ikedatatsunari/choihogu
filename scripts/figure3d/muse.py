@@ -12,9 +12,9 @@ from rig import Rig
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHAPE = json.load(open(os.environ.get('MUSE', HERE + '/muse_shape.json')))
 LOOK = trainer.merge(trainer.LOOK, dict(hair='#17110F', locks=[], skin=dict(base='#DDB8A6', shade='#B58672', light='#EFD5C8', blush='#D4828A'), blush=.22,
-    brow=dict(color='#5E483D', powder='#8A6857', fill=.60, hairs=1000, line=((.0112, .0095, .0023), (.020, .0133, .0034), (.030, .0160, .0036), (.041, .0170, .0030), (.050, .0156, .0019), (.057, .0128, .0005))), lash_up=1, iris=dict(r=.084, dark='#0E0806', light='#3A2418'), lash=dict(n=84, len=.0066),
+    brow=dict(color='#5E483D', powder='#8A6857', fill=.60, hairs=1000, line=((.0112, .0095, .0023), (.020, .0133, .0034), (.030, .0160, .0036), (.041, .0170, .0030), (.050, .0156, .0019), (.057, .0128, .0005))), lash_up=1, iris=dict(r=.084, dark='#170D09', light='#5C3B28'), lash=dict(n=120, len=.0062),
     lips=dict(color='#C2636A', deep='#7E343C', light='#E6A0A2', amount=.80), scalp='#2A1D18'))
-BALL, IRIS = .0018, .405      # how far forward the eyeballs sit; half angle of the iris
+BALL, IRIS = .0018, .425      # how far forward the eyeballs sit; half angle of the iris
 MARK = dict(zip(('tip', 'sub', 'ala', 'corner', 'utop', 'lbot', 'seam', 'chin'), (294, 343, 11673, 7185, 466, 492, 474, 780)))
 
 
@@ -32,6 +32,22 @@ def tweak(h):
     for c, s, m in TWEAK:
         for sg in (1, -1):
             f = np.array([sg, 1, 1]); h.v[i] += np.exp(-((h.v[i] - e - np.array(c) * f) ** 2).sum(1) / (2 * s * s))[:, None] * (np.array(m) * f)
+
+
+def ball_front(h, p):
+    """How far forward the eyeballs reach behind each point (y)."""
+    e = (h.head['eye.L'] + h.head['eye.R']) / 2; I = SHAPE['lids']['iris']; x = np.abs(p[:, 0]); z = p[:, 2] - e[2]; d = .0170 ** 2 - (x - I[0] - .0016) ** 2 - (z - I[2] + .0020) ** 2; q = 1 - ((x - .0324) / .0200) ** 2 - ((z + .0036) / .0150) ** 2
+    return e[1] + np.minimum(np.where(d > 0, BALL - np.sqrt(np.maximum(d, 0)), 9), np.where(q > 0, BALL + .0007 - .0160 * np.sqrt(np.maximum(q, 0)), 9))
+
+
+def closing(h):
+    """How the skin moves when the eyes shut: the upper lid comes down to meet the lower one. Also how each lash line moves."""
+    C, D, M = [], [], {}
+    for s in 'lr':
+        up, lo = h.lid[s]; k = lambda P: (np.abs(P[:, 0]) - np.abs(P[0, 0])) / (np.abs(P[-1, 0]) - np.abs(P[0, 0])); ku, kl = k(up), k(lo); lz = np.interp(ku, kl, lo[:, 2]); gap = up[:, 2] - lz; rise = .12 * np.interp(kl, ku, gap); du = np.zeros_like(up); dl = np.zeros_like(lo); du[:, 2] = -gap * 1.22; dl[:, 2] = rise; M[s] = (up, lo)
+        for P, d in ((up, du), (lo, dl)):
+            C.append(P[::3]); D.append(d[::3])
+    C, D = np.concatenate(C), np.concatenate(D); w = .0030; G = lambda a: np.exp(-((a[:, None] - C[None]) ** 2).sum(2) / (2 * w * w)); co = np.linalg.solve(G(C) + .003 * np.eye(len(C)), D); M = {s: (G(L[0]) @ co * .80, G(L[1]) @ co) for s, L in M.items()}; out = np.zeros_like(h.v); e = (h.head['eye.L'] + h.head['eye.R']) / 2; i = np.where(np.linalg.norm(np.abs(h.v) - np.abs(e + [.033, 0, 0]), axis=1) < .05)[0]; out[i] = G(h.v[i]) @ co; return out, M, i
 
 
 def over_eyes(h, gap=.0010):
@@ -52,9 +68,17 @@ def lid_edges(h):
     T = BVHTree.FromPolygons(h.v.tolist(), [f for f, _ in h.groups['body']]); R = {}
     for s in 'lr':
         R[s] = []
-        for L in face.lash_roots(h, s):
+        for side, L in enumerate(face.lash_roots(h, s)):
             Q = np.array([np.array(T.find_nearest(Vector(p))[0]) for p in face.along(L, 40)])
             for _ in range(6):
+                Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
+            # the rim one sees from the front: where the skin ends and the eyeball begins
+            way = -1 if side == 0 else 1
+            for n in range(1, len(Q) - 1):
+                zs = Q[n, 2] - way * .0015 + way * np.arange(0, .0045, .0001); hit = [T.ray_cast(Vector((Q[n, 0], Q[n, 1] - .1, z)), Vector((0, 1, 0)))[0] for z in zs]; y = np.array([p.y if p else 9. for p in hit]); gone = np.where(y > ball_front(h, np.stack([np.full(len(zs), Q[n, 0]), 0 * zs, zs], 1)))[0]
+                if len(gone) and gone[0]:
+                    Q[n, 1:] = y[gone[0] - 1], zs[gone[0] - 1]
+            for _ in range(5):
                 Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
             R[s].append(Q)
     h.lid = R; return h
@@ -120,14 +144,44 @@ class Muse(trainer.Trainer):
 
     def _hair(self, n):
         h = self.h; m = bpy.data.materials.new('hair'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization = 'MELANIN'
-        b.inputs['Melanin'].default_value = .97; b.inputs['Melanin Redness'].default_value = .12; b.inputs['Roughness'].default_value = .24; b.inputs['Radial Roughness'].default_value = .35; b.inputs['Random Color'].default_value = .25; b.inputs['Random Roughness'].default_value = .2; nt.links.new(b.outputs[0], out.inputs[0])
+        b.inputs['Melanin'].default_value = .97; b.inputs['Melanin Redness'].default_value = .12; b.inputs['Roughness'].default_value = .20; b.inputs['Radial Roughness'].default_value = .35; b.inputs['Random Color'].default_value = .25; b.inputs['Random Roughness'].default_value = .2; nt.links.new(b.outputs[0], out.inputs[0])
         dk, _ = material('lash', srgb('#0E0908'), .5); br, _ = material('brow', srgb(self.look['brow']['color']), .6); B, U = face.hairs(h, self.bodyF, self.look); U = clump(U); k = max(2, round(n / 9000) - 1); S = mhair.comb(h, self.bodyF, kids=k); thick = (80000 / max(len(S), 1)) ** .5
-        self.hair = [(S, Strands('hair', S, m, .000085 * thick, .7, .6)), (B, Strands('brow', B, br, .000034)), (U, Strands('lash', U, dk, .000075, .12))]
+        U, self.lashT = self._lashes(U)
+        self.hair = [(S, Strands('hair', S, m, .000085 * thick, .7, .6)), (B, Strands('brow', B, br, .000034)), (U, Strands('lash', U, dk, .000085, .15))]; self.lash0 = U; self.lashS = self.hair[-1][1]; LN = np.array([face.along(h.lid[s][0], 40)[3:] + [0, -.00015, .0001] for s in 'lr']); self.liner = Strands('lashliner', LN, dk, .00030, .9, .1); self.hair.append((LN, self.liner)); self.liner0 = LN
         for name, V, r in (('hairbaby', mhair.baby(h, self.bodyF), .000038), ('hairstray', mhair.stray(S), .000040)):
             self.hair.append((V, Strands(name, V, m, r, .4, .6)))
         self.look = {**self.look, 'locks': mhair.WISPS}; LK, self.lock_own = ponytail.locks(h, self.bodyF, mhair.WISPS); self.lock_v = LK; self.lock_g = np.array([LK[self.lock_own == k].mean(0) for k in range(len(mhair.WISPS))]); self.locks = Strands('hair_locks', LK, m, .000060, .35)
         self.tailO = mhair.tail_offsets(max(8000, n // 3)); self.tailL = mhair.tail_rest(h); self.tail = Strands('tail', mhair.tail(self.tailL, self.tailO), m, .000085 * (26000 / max(8000, n // 3)) ** .5, .5)
         V, Fb = ponytail.band(h, at=mhair.tie(h)); bm, _ = material('tie', srgb('#15120F'), .6); self.band = Mesh('band', V, Fb, bm, 1); self.band_v = V; self.cap = type('Nothing', (), dict(o=bpy.data.objects.new('nothing', None)))
+
+    def _lashes(self, U):
+        """For each lash, the place on its lid: side, upper or lower, nearest point of the lash line."""
+        T = []
+        for r in U[:, 0]:
+            s = 'l' if r[0] > 0 else 'r'; d = [np.linalg.norm(L - r, axis=1) for L in self.h.lid[s]]; k = int(d[1].min() < d[0].min()); T.append((s, k, int(d[k].argmin())))
+        return U, T
+
+    def _ride(self, p, d):
+        a, b = ball_front(self.h, p), ball_front(self.h, p + d); return np.where((a < .5) & (b < .5), np.clip(b - a, -.006, .002), 0)
+
+    def lids(self, closed):
+        h = self.h
+        if not hasattr(self, 'shut'):
+            self.shut, self.shutM, self.shutI = closing(h)
+        D = self.shut * closed
+        i = self.shutI; D = D.copy(); D[i, 1] += self._ride(h.v[i], D[i])      # the lid slides over the ball, every layer of it keeping its depth
+        mv = {s: [m * closed + np.array([0, 1., 0]) * self._ride(L, m * closed)[:, None] for m, L in zip(self.shutM[s], h.lid[s])] for s in 'lr'}
+        for s in 'lr':
+            for P in mv[s]:
+                for _ in range(8):
+                    P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
+        U = self.lash0.copy(); a = np.radians(62) * np.clip(closed, -.2, 1)
+        for n, (s, k, j) in enumerate(self.lashT):
+            r = U[n, 0].copy(); d = U[n] - r
+            if k == 0:
+                y, z = d[:, 1].copy(), d[:, 2].copy(); d[:, 1] = y * np.cos(a) + z * np.sin(a) * -1 * 0 + y * 0 - np.abs(z) * np.sin(a) * .6; d[:, 2] = z * np.cos(a) + y * np.sin(a)
+            U[n] = r + mv[s][k][j] + d
+        self.lashS.set(U); self.liner.set(self.liner0 + np.array([mv[s][0][3:] for s in 'lr'])); return D
 
     def _stage(self, samples):
         """Bright room with windows: a large soft light in front, strong light from both sides behind."""
@@ -150,6 +204,7 @@ class Muse(trainer.Trainer):
         k = len(D); cap = [f for f in F if t[f[0]] < .62]; self.eyes = Mesh('eyes', np.concatenate([self.ball[s] + self.ballD[0] for s in 'LR']), F + [[i + k for i in f] for f in F], m1); self.wet = Mesh('eyeswet', np.concatenate([self.ball[s] + self.ballD[1] for s in 'LR']), cap + [[i + k for i in f] for f in cap], m2); self.wet.o.visible_shadow = False
         S0 = [np.array([  .0200 * np.sin(a) * np.cos(b), -.0160 * np.cos(a), .0150 * np.sin(a) * np.sin(b)]) for a in np.linspace(0, np.pi * .62, 40) for b in np.linspace(0, 2 * np.pi, 64, endpoint=False)]; Fs = [[i * 64 + j, i * 64 + (j + 1) % 64, (i + 1) * 64 + (j + 1) % 64, (i + 1) * 64 + j] for i in range(39) for j in range(64)]; ms, bs = material('sclera', srgb('#C6B7B1'), .16, Subsurface_Weight=.3, Subsurface_Scale=.002)
         self.white = Mesh('eyeswhite', np.concatenate([e + np.array([sg * .0324, BALL + .0007, -.0036]) + np.array(S0) * [1, 1, 1] for sg in (1, -1)]), Fs + [[i + len(S0) for i in f] for f in Fs], ms)
+        self.white0 = np.concatenate([e + np.array([sg * .0324, BALL + .0007, -.0036]) + np.array(S0) for sg in (1, -1)])
         # the inside of the closed mouth, seen only as the thin line between the lips
         from mathutils import Vector
         from mathutils.bvhtree import BVHTree
@@ -163,8 +218,15 @@ class Muse(trainer.Trainer):
     def step_show(self, q):
         from rig import axis_rot
         g = (float(q[2][1]), float(q[2][2])); self.gaze = g; super().step_show(q); R = axis_rot((0, 0, 1), g[0] * 24) @ axis_rot((1, 0, 0), -g[1] * 18)
-        for me, D in ((self.eyes, self.ballD[0]), (self.wet, self.ballD[1])):
-            me.set(np.concatenate([self.ball[s] + D @ R.T for s in 'LR'])); me.o.matrix_world = self.eyes.o.matrix_world
+        flat = min(1., max(0., float(q[2][0])) * 4)
+        back = np.zeros(3); shut = float(q[2][0]) > .8
+        if not hasattr(self, 'under'):      # behind a shut lid: warm tissue in place of the eyeball, so that no white shines through
+            mu, _ = material('under', srgb('#C98F7C'), .6); k = len(self.ballD[0]); self.under = Mesh('eyesunder', np.concatenate([self.ball[s] + self.ballD[0] * .99 for s in 'LR']), [list(p.vertices) for p in self.eyes.o.data.polygons], mu)
+        self.under.o.matrix_world = self.eyes.o.matrix_world; self.under.o.hide_render = not shut
+        for m in (self.eyes, self.wet, self.white, self.corner):
+            m.o.hide_render = shut
+        for me, D in ((self.eyes, self.ballD[0]), (self.wet, self.ballD[1] * (1 - flat) + self.ballD[0] * .97 * flat)):
+            me.set(np.concatenate([self.ball[s] + back + D @ R.T for s in 'LR'])); me.o.matrix_world = self.eyes.o.matrix_world
         self.plug.o.matrix_world = self.corner.o.matrix_world = self.white.o.matrix_world = self.eyes.o.matrix_world
 
     def _hidden(self):
