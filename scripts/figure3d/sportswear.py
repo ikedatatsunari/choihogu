@@ -18,7 +18,7 @@ def tank(h, p):
     def neck(zb, w, rise, pw):
         t = np.clip((z - zb) / rise, 0, 1); return np.where(z < zb, np.hypot(np.maximum(u - .03, 0) * .2, zb - z), u - w * t ** pw)
     f, k = neck(1.178, .064, .070, .42), neck(1.212, .054, .040, .45); n = f * (1 - b) + k * b
-    af = np.interp(z, [1.06, 1.090, 1.105, 1.120, 1.140, 1.165, 1.20, 1.26], [.24, .165, .138, .122, .111, .103, .098, .096]); ab = np.interp(z, [1.06, 1.085, 1.10, 1.12, 1.145, 1.17, 1.20, 1.225, 1.26], [.24, .150, .120, .094, .078, .072, .074, .084, .094]); a = (af * (1 - b) + ab * b) - u
+    af = np.interp(z, [1.06, 1.090, 1.105, 1.120, 1.140, 1.165, 1.20, 1.26], [.24, .160, .130, .115, .106, .100, .097, .095]); ab = np.interp(z, [1.06, 1.085, 1.10, 1.12, 1.145, 1.17, 1.20, 1.225, 1.26], [.24, .150, .120, .094, .078, .072, .074, .084, .094]); a = (af * (1 - b) + ab * b) - u
     return np.minimum(np.minimum(n, a), z - .885)
 
 
@@ -92,12 +92,14 @@ def make(h, levels=2):
         if name == 'tank':      # the cloth bridges hollows: eased over the breastbone and the small of the back
             m = smoothstep(1.00, 1.06, v[:, 2]) * smoothstep(1.17, 1.13, v[:, 2]) * (np.abs(v[:, 0]) < .05); v = v - np.stack([0 * m, .004 * m, 0 * m], 1)
             import scipy.sparse as sp
-            g = np.asarray(F); a = np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 3]], g[:, [3, 0]]]); M = sp.coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(len(v),) * 2).tocsr(); M = sp.diags(1 / np.asarray(M.sum(1)).ravel()) @ M; w = (smoothstep(.90, .97, v[:, 2]) * smoothstep(1.19, 1.15, v[:, 2]) * smoothstep(-.03, -.06, v[:, 1]))[:, None]
-            for _ in range(36):
+            g = np.asarray(F); a = np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 3]], g[:, [3, 0]]]); M = sp.coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(len(v),) * 2).tocsr(); M = sp.diags(1 / np.asarray(M.sum(1)).ravel()) @ M; w = (smoothstep(.93, 1.00, v[:, 2]) * smoothstep(1.19, 1.14, v[:, 2]) * smoothstep(-.02, -.06, v[:, 1]))[:, None]
+            for _ in range(170):
                 v = v * (1 - .6 * w) + (M @ v) * .6 * w
-            v = v + normals(v, F) * .0030 * w
+            v = v + normals(v, F) * .0075 * w
         else:
             lift = lift + .0030 * smoothstep(.86, .90, v[:, 2])[:, None]
+        if name == 'tank':      # the cloth stays on the body when the arms go up
+            O = h.order; up = [i for i, b in enumerate(O) if b.startswith('upperarm')]; gone = W[:, up].sum(1) * .22; W[:, up] *= .78; W[:, O.index('spine01')] += gone
         V, G, C, loops = cut(v + n * lift, F, np.concatenate([n, W], 1), field(h, v)); N, K = C[:, :3], C[:, 3:]; N = N / np.linalg.norm(N, axis=1, keepdims=True); K = K / K.sum(1, keepdims=True); out.append((name, name, V, G, K))
         if name == 'tank':
             print('tank loops', [(len(l), V[l].mean(0).round(2).tolist()) for l in loops], flush=True)

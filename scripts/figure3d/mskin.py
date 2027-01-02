@@ -43,7 +43,7 @@ def paint(h, look, marks):
     lw = np.where(dz > 0, st(hu + .0005, hu - .0007, dz), st(hl + .0006, hl - .0009, -dz)) * (X < half + .001) * st(half + .0008, half - .002, X) * front; lw = gaussian_filter(lw, 2.5)
     mix(m['color'], lw * m['amount'] * (1 - .25 * st(half * .5, half, X))); mix(m['deep'], lw * (.65 * np.exp(-((dz) / .0012) ** 2) + .18 * st(half * .55, half, X))); mix(m['light'], lw * .25 * np.exp(-((dz + .0055) / .0026) ** 2 - (X / (half * .5)) ** 2))
     crease = np.sin(P[..., 0] * 5200 + 1.6 * noise(14)) * .5 + .7 * noise(2.5); col *= 1 - (lw * .035 * crease)[..., None]; rough = rough * (1 - lw) + (.30 + .03 * noise(3)) * lw; relief += lw * .35 * crease
-    ed = mhair.edge(h, P) + .0010 * noise(5); ear = mhair.on_ear(h, P); mix(look['scalp'], (.86 * st(.000, .014, ed) + .14 * st(-.004, .004, ed)) * ~ear)
+    ed = mhair.edge(h, P) + .0010 * noise(5); ear = mhair.on_ear(h, P); mix(look['scalp'], (.80 * st(.002, .020, ed) + .16 * st(-.005, .006, ed)) * ~ear)
     rough = np.maximum(rough, .85 * st(-.002, .006, ed)); relief += .10 * noise(1.2) + .08 * noise(2.4); from scipy.ndimage import binary_fill_holes; cover = st(0, 14, distance_transform_edt(binary_fill_holes(hit))); cover *= st(0, .03, np.minimum(np.minimum(gx, 1 - gx), np.minimum(gy, 1 - gy)))
     return np.clip(col, 0, 1), np.clip(rough, .2, .9), cover, np.clip(.5 + .12 * relief, 0, 1)
 

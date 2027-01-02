@@ -182,7 +182,7 @@ class Muse(trainer.Trainer):
 
     def _knit(self, name, color):
         """Matte stretch knit: a very fine rib, soft pulls across it, a faint sheen at the edges."""
-        m, b = material(name, srgb(color), .62); b.inputs['Sheen Weight'].default_value = .28; b.inputs['Sheen Roughness'].default_value = .35; b.inputs['Specular IOR Level'].default_value = .32; nt = m.node_tree; N = nt.nodes.new; L = nt.links.new; at = N('ShaderNodeAttribute'); at.attribute_name = 'rest'; prev = None
+        m, b = material(name, srgb(color), .80); b.inputs['Sheen Weight'].default_value = .22; b.inputs['Sheen Roughness'].default_value = .35; b.inputs['Specular IOR Level'].default_value = .26; nt = m.node_tree; N = nt.nodes.new; L = nt.links.new; at = N('ShaderNodeAttribute'); at.attribute_name = 'rest'; prev = None
         for size, strength, dist, squash in ((9, .40, .0045, (.9, .9, 2.6)), (34, .22, .0018, (.8, .8, 2.4)), (1500, .25, .00025, (1, 1, .55))):
             mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = squash; L(at.outputs['Vector'], mp.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = size; n.inputs['Detail'].default_value = 2; L(mp.outputs[0], n.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength; bp.inputs['Distance'].default_value = dist; L(n.outputs[0], bp.inputs['Height'])
             if prev:

@@ -11,12 +11,12 @@ def skull(h):
 def edge(h, p):
     """>0 inside the hair area (metres above the hairline)."""
     e, c = skull(h); p = np.asarray(p); a = np.degrees(np.arctan2(np.abs(p[..., 0]), -(p[..., 1] - c[1])))
-    z = np.interp(a, [0, 8, 16, 22, 27, 32, 37, 41, 45, 47.5, 51, 58, 66, 71, 77, 86, 100, 112, 122, 135, 155, 180], [.0665, .0640, .0570, .0490, .0400, .0310, .0240, .0165, .0040, -.0130, -.0230, -.0290, -.0290, -.0060, .0270, .0320, .0300, .0120, -.022, -.044, -.060, -.066])
+    z = np.interp(a, [0, 8, 16, 22, 27, 32, 37, 41, 45, 47.5, 51, 58, 64, 69, 75, 86, 100, 112, 122, 135, 155, 180], [.0665, .0640, .0570, .0490, .0400, .0310, .0240, .0165, .0040, -.0130, -.0230, -.0290, -.0290, -.0060, .0270, .0320, .0300, .0120, -.022, -.044, -.060, -.066])
     return p[..., 2] - e[2] - z
 
 
 def on_ear(h, p):
-    e, c = skull(h); p = np.asarray(p); return (np.abs(p[..., 0]) > .0735) & (np.abs(p[..., 2] - e[2] + .012) < .040) & (p[..., 1] > e[1] + .055) & (p[..., 1] < e[1] + .11)
+    e, c = skull(h); p = np.asarray(p); y = p[..., 1] - e[1]; z = p[..., 2] - e[2]; return (np.abs(p[..., 0]) > .0655) & (z < .024) & (z > -.048) & (y > .0485 + .0011 * np.maximum(z / .001 + 10, 0) * .4) & (y < .089)
 
 
 def tie(h):
@@ -35,7 +35,7 @@ def scatter(h, tris, n, rng, near_boost=2.0):
 def comb(h, faces, guides=9000, kids=9, pts=18, seed=3):
     """Strands from the scalp to the tie. Each guide follows the skull; its neighbours run beside it."""
     rng = np.random.default_rng(seed); e, cen = skull(h); T, D = tie(h); tree, tris = tree_of(h, faces); p = scatter(h, tris, guides * 2, rng)
-    ragged = .0020 * np.sin(p[:, 0] * 260 + 1) + .0015 * np.sin(p[:, 1] * 410); ed = edge(h, p) + ragged + rng.normal(0, .0030, len(p)); p = p[(ed > 0) & ~on_ear(h, p)][:guides]; n = len(p); ed = np.clip(edge(h, p), 0, 1)
+    ragged = .0020 * np.sin(p[:, 0] * 260 + 1) + .0015 * np.sin(p[:, 1] * 410); ed = edge(h, p) + ragged + rng.normal(0, .0030, len(p)); p = p[(rng.random(len(p)) < np.clip((ed + .0015) / .0130, 0, 1) ** 1.25) & ~on_ear(h, p)][:guides]; n = len(p); ed = np.clip(edge(h, p), 0, 1)
     tt = np.linspace(0, 1, pts) ** .95; S = np.zeros((n, pts, 3)); side = np.arctan2(p[:, 0], p[:, 2] - T[2] + .05); front = np.clip(-(p[:, 1] - cen[1]) / .09, 0, 1)
     wave = np.sin(side * 31 + 1.3 * np.sin(side * 9)) * .5 + np.sin(side * 67 + p[:, 1] * 40) * .3; lift = (.0016 + .0100 * np.clip(ed / .05, 0, 1) * (.55 + .45 * front)) * rng.uniform(.62, 1.0, n) + .0010 * wave * np.clip(ed / .02, 0, 1); ce = cen + [0, 0, .004]
     spread = .0070
@@ -51,6 +51,8 @@ def comb(h, faces, guides=9000, kids=9, pts=18, seed=3):
             r = np.linalg.norm(S[i] - ce, axis=1); r[bad] = np.interp(tt[bad], tt[~bad], r[~bad])
             for j in np.where(bad)[0]:
                 t = tt[j]; d = (np.sin((1 - t) * an) * u / lu + np.sin(t * an) * w / lw) / max(np.sin(an), 1e-3); S[i, j] = ce + d * r[j]
+    # hair in front of the ear goes up beside it before it turns back
+    y, z = S[..., 1] - e[1], S[..., 2] - e[2]; lim = np.interp(z, [-.05, -.010, .012, .024, .032], [.0455, .0475, .0540, .0640, .30]); ahead = (p[:, 1] - e[1] < .060)[:, None] & (np.abs(S[..., 0]) > .050); S[..., 1] = np.where(ahead & (y > lim), lim + e[1], S[..., 1])
     for _ in range(2):
         S[:, 1:-1] = (S[:, :-2] + 2 * S[:, 1:-1] + S[:, 2:]) / 4
     tan = np.gradient(S, axis=1); tan /= np.linalg.norm(tan, axis=2, keepdims=True) + 1e-9; out = S - cen; out /= np.linalg.norm(out, axis=2, keepdims=True); x = np.cross(tan, out); x /= np.linalg.norm(x, axis=2, keepdims=True) + 1e-9; w = 1 - .62 * tt ** 2; K = [S]; t = tt[None, :, None]
@@ -63,7 +65,7 @@ def baby(h, faces, n=1500, pts=8, seed=12):
     """Short fine hairs at the forehead, the temples and in front of the ears; a few stray ones over the skull."""
     rng = np.random.default_rng(seed); e, cen = skull(h); T, D = tie(h); tree, tris = tree_of(h, faces); p = scatter(h, tris, n * 9, rng, 9); ed = edge(h, p); p = p[(ed > -.0055) & (ed < .005) & ~on_ear(h, p) & (rng.random(len(p)) < np.exp(-np.clip(-ed, 0, 1) / .0024))][:n]; S = []
     for q in p:
-        u = (T - q) / np.linalg.norm(T - q); loc, nn, _, _ = tree.ray_cast(Vector(q + (q - cen)), Vector(cen - q), 1); nn = np.array(nn) if nn else (q - cen) / np.linalg.norm(q - cen); d = u - nn * (u @ nn); sg = np.sign(q[0]) or 1; d = d / np.linalg.norm(d) + np.array([sg, 0, 0]) * rng.normal(.12, .28) + np.array([0, 0, -1]) * max(0, rng.normal(-.05, .25)); d -= nn * (d @ nn); d /= np.linalg.norm(d); l = rng.uniform(.006, .020); cu = np.cross(nn, d) * rng.normal(0, .35)
+        u = (T - q) / np.linalg.norm(T - q); loc, nn, _, _ = tree.ray_cast(Vector(q + (q - cen)), Vector(cen - q), 1); nn = np.array(nn) if nn else (q - cen) / np.linalg.norm(q - cen); d = u - nn * (u @ nn); sg = np.sign(q[0]) or 1; d = d / np.linalg.norm(d) + np.array([sg, 0, 0]) * rng.normal(.10, .22) + np.array([0, 0, -1]) * 0; d -= nn * (d @ nn); d /= np.linalg.norm(d); l = rng.uniform(.010, .030); cu = np.cross(nn, d) * rng.normal(0, .35)
         S.append([q + d * l * t + nn * l * .16 * t * (1.25 - t) + cu * l * t * t for t in np.linspace(0, 1, pts)])
     return np.array(S)
 
