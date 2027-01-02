@@ -107,9 +107,9 @@ def tail(L, O, side=(1., 0, 0)):
     return c + (fx * q[..., :1] * 1.05 + fy * q[..., 1:] * .82) * R[..., None]
 
 
-def band(h, n=40, m=10):
+def band(h, n=40, m=10, at=None):
     """The hair tie: a small soft ring."""
-    T, D = tie(h); D = D / np.linalg.norm(D); x = np.array([1., 0, 0]); y = np.cross(D, x); V, F = [], []
+    T, D = at or tie(h); D = D / np.linalg.norm(D); x = np.array([1., 0, 0]); y = np.cross(D, x); V, F = [], []
     for i in range(n):
         a = 2 * np.pi * i / n; o = x * np.cos(a) + y * np.sin(a)
         for j in range(m):

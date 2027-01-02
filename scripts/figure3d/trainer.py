@@ -92,6 +92,7 @@ def sculpt(h, k):
 
 class Trainer(Figure):
     round_cap = 1.
+    EDGE, ONEAR, TAIL = staticmethod(ponytail.edge), staticmethod(ponytail.on_ear), staticmethod(ponytail.tail)
 
     def __init__(self, who='A', samples=24, hair_strands=42000, dressed=True):
         bpy.ops.wm.read_factory_settings(use_empty=True); w = FACES[who]; self.look = merge(LOOK, w['look'])
@@ -123,7 +124,7 @@ class Trainer(Figure):
     def _body(self):
         h = self.h; F = h.groups['body']; self.bodyF = [f for f, _ in F]; v = h.v; hid = self._hidden(); keep = [i for i, f in enumerate(self.bodyF) if not all(hid[k] for k in f)]
         base = np.tile(srgb(self.look['skin']['base']), (len(v), 1)); O = h.order; hand = h.W[:, [i for i, b in enumerate(O) if b.startswith('finger') and b[8] in '23']].sum(1)[:, None] * .22; base = base * (1 - hand) + np.array(srgb('#DE8F7E')) * hand
-        sc = ((v[:, 2] > h.head['eye.L'][2] - .1) * smoothstep(-.004, .006, ponytail.edge(h, v)) * ~ponytail.on_ear(h, v))[:, None]; base = base * (1 - sc) + np.array(srgb('#2E1F18')) * sc
+        sc = ((v[:, 2] > h.head['eye.L'][2] - .1) * smoothstep(-.004, .006, self.EDGE(h, v)) * ~self.ONEAR(h, v))[:, None]; base = base * (1 - sc) + np.array(srgb('#2E1F18')) * sc
         self.tuck = -normals(v, self.bodyF) * ((.014 * smoothstep(-.001, -.012, neck_height(v)) * ((v[:, 2] > 1.1) & (np.abs(v[:, 0]) < .2))) + .006 * (sleeve_w(h, h.W) > .3) * smoothstep(.62, .50, along_arm(h, v)))[:, None] if self.dressed else np.zeros_like(v); self.body = Mesh('body', v, [self.bodyF[i] for i in keep], self._skin_material(), 2); self.body.colors('col', base); self._rest_attr(self.body, v)
         u0, u1, v0, v1 = face.BOX; uv = self.body.o.data.uv_layers.new(name='face'); uv.data.foreach_set('uv', np.array([((h.vt[t][0] - u0) / (u1 - u0), (h.vt[t][1] - v0) / (v1 - v0)) for i in keep for t in F[i][1]], np.float32).ravel())
         self.close = sum(h.delta(f'expression/units/asian/eye-{s}-closure') for s in ('left', 'right'))
@@ -195,7 +196,7 @@ class Trainer(Figure):
         R = q[0]['head']; T = q[1]['head'] - R @ h.head['head']; self.swing.step(R, T, *near(self.near, .006 if self.dressed else 0), reset); f = near(self.face_i, 0); rz = R[2, 2]; up = .15 + .85 * smoothstep(-.1, .95, rz); back = .075 * smoothstep(-.1, .8, rz); [w.step(R, T, *f, reset, stiff=9. if w.s.sum() < .09 else up) for w in self.lock_s]; [w.settle_to(.45 if w.s.sum() < .09 else back) for w in self.lock_s]      # a short fringe keeps its shape when the head bends
 
     def step_show(self, q):
-        super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); self.locks.set(ponytail.follow(self.lock_v, self.lock_own, self.lock_g, [w.x for w in self.lock_s], R, T)); self.tail.set(ponytail.tail(self.swing.x, self.tailO, R[:, 0]))
+        super().step_show(q); self.glint.location = q[1]['head'] + np.array([-.80, -2.0, .62]); R, T = q[0]['head'], q[1]['head'] - q[0]['head'] @ self.h.head['head']; self.band.set(self.band_v @ R.T + T); self.locks.set(ponytail.follow(self.lock_v, self.lock_own, self.lock_g, [w.x for w in self.lock_s], R, T)); self.tail.set(self.TAIL(self.swing.x, self.tailO, R[:, 0]))
 
     def _eyes(self):
         super()._eyes(); m = self.eyes.o.data.materials[0]; nt = m.node_tree; b = nt.nodes['Principled BSDF']; t = next(n for n in nt.nodes if n.type == 'TEX_IMAGE'); hs = next(n for n in nt.nodes if n.type == 'HUE_SAT')

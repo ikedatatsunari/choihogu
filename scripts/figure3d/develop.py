@@ -37,7 +37,7 @@ def over(rgb, a, sh, bg):
 def split(L):
     """Figure coverage and floor shadow, told apart with the renderer's own shadow layer."""
     h, w = L['z'].shape; a = L['a'][..., 0]; sh = np.clip(1 - L['c'].mean(-1), 0, 1); cov = np.clip((a - sh) / np.maximum(1 - sh, .02), 0, 1)
-    solid = minimum_filter((L['i'] > 0).astype(np.float32), 3) > 0; cov = np.where(solid, a, cov); clear = maximum_filter((L['i'] > 0).astype(np.float32), 5) < 1; cov = np.where(clear, 0, cov)
+    solid = minimum_filter((L['i'] > 0).astype(np.float32), 3) > 0; cov = np.where(solid, a, cov); clear = maximum_filter((L['i'] > 0).astype(np.float32), L.get('reach', 5)) < 1; cov = np.where(clear, 0, cov)
     return cov[..., None], gaussian_filter(sh * shadow_fade(L, h, w), 2.0) * .85
 
 
@@ -66,6 +66,17 @@ def illust(L, bg=BG):
     ln = np.clip(gaussian_filter(ln, .75), 0, 1) * (cov[..., 0] > .15)
     y = y * (1 - ln[..., None] * (1 - np.array([.52, .44, .46])))
     return np.clip(over(np.clip(y, 0, 1), cov, sh, bg), 0, 1)
+
+
+def film(x):
+    """A camera-like curve: soft shoulder, a little contrast."""
+    a, b, c, d, e = 2.51, .03, 2.43, .59, .14; x = x * .62; return np.clip((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1)
+
+
+def photo(L, bg=BG, back=None, gain=1.):
+    """Photograph-like finish: film curve, a soft glow round bright light, colours kept natural."""
+    L = {**L, 'reach': 25}; cov, sh = split(L); x = np.clip(L['rgb'] / np.maximum(L['a'], 1e-3), 0, 20) * gain; s = L['z'].shape[0] / 900; glow = np.stack([gaussian_filter(np.minimum(np.clip(x[..., k] - .9, 0, 3) * cov[..., 0], 2), 9 * s) for k in range(3)], -1); x = x + .22 * glow
+    l = (x @ [.2126, .7152, .0722])[..., None]; t = film(l) / np.maximum(l, 1e-4); y = .55 * (x * t) + .45 * film(x); y = enc(np.clip(y, 0, 1)); return np.clip(over(np.clip(y, 0, 1), cov, sh, bg) if back is None else y * cov + back * (1 - cov), 0, 1)
 
 
 LOOKS = {'real': real, 'illust': illust}

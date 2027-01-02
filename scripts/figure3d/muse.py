@@ -1,0 +1,112 @@
+"""The photo-look trainer: a new head shape, black hair in a high ponytail, natural skin, black sportswear, window light."""
+import json, os
+import bpy
+import numpy as np
+
+import face, mhair, mskin, ponytail, trainer
+from figure import Figure, Mesh, Strands, material, srgb
+from mh import Human
+from rig import Rig
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHAPE = json.load(open(os.environ.get('MUSE', HERE + '/muse_shape.json')))
+LOOK = trainer.merge(trainer.LOOK, dict(hair='#17110F', locks=[], skin=dict(base='#E9C4AE', shade='#C4917A', light='#F6DCCB', blush='#DE8C80'), blush=.20,
+    brow=dict(color='#4A372E', powder='#8A6857', fill=.50, hairs=560, line=((.0115, .0098, .0026), (.020, .0135, .0031), (.030, .0162, .0031), (.041, .0172, .0026), (.050, .0158, .0017), (.057, .0128, .0005))), iris=dict(r=.084, dark='#0E0806', light='#3A2418'), lash=dict(n=90, len=.0072),
+    lips=dict(color='#CF7570', deep='#8E3F3F', light='#EFB0A8', amount=.80), scalp='#2A1D18'))
+BALL, IRIS = -.0032, .530      # how far forward the eyeballs sit; half angle of the iris
+MARK = dict(zip(('tip', 'sub', 'ala', 'corner', 'utop', 'lbot', 'seam', 'chin'), (294, 343, 11673, 7185, 466, 492, 474, 780)))
+
+
+def warp(h, F):
+    """Small smooth moves, equal left and right, on top of the base mesh's own shape sliders."""
+    c, s, k = (np.array(F[q]) for q in 'csk'); m = np.array([-1, 1, 1]); G = lambda x, c: np.exp(-(((x[:, None] - c[None]) ** 2).sum(2)) / (2 * s[None] ** 2)); i = np.where(h.v[:, 2] > 1.2)[0]; x = h.v[i]; h.v[i] = x + G(x, c) @ k + G(x, c * m) @ (k * m)
+
+
+# our own touch-ups: where (from the middle between the eyes), how wide, which way (metres); mirrored to the other side
+TWEAK = [((.060, .020, -.072), .024, (-.0050, 0, .0005)), ((.0174, -.020, -.0418), .006, (-.0012, .0004, 0)), ((.040, -.004, -.092), .016, (-.0022, 0, .0008))]
+
+
+def tweak(h):
+    e = (h.head['eye.L'] + h.head['eye.R']) / 2; i = np.where(h.v[:, 2] > 1.2)[0]
+    for c, s, m in TWEAK:
+        for sg in (1, -1):
+            f = np.array([sg, 1, 1]); h.v[i] += np.exp(-((h.v[i] - e - np.array(c) * f) ** 2).sum(1) / (2 * s * s))[:, None] * (np.array(m) * f)
+
+
+def set_lids(h):
+    """Brings the lash lines onto the wanted eye shape (curves from the inner to the outer corner), skin round them following softly."""
+    e = (h.head['eye.L'] + h.head['eye.R']) / 2
+    for _ in range(3):
+        C, D = [], []
+        for s, sg in (('l', 1), ('r', -1)):
+            for P, Q in zip(face.lash_roots(h, s), (SHAPE['lids']['up'], SHAPE['lids']['lo'])):
+                Q = np.array(Q); k = (np.abs(P[:, 0]) - abs(P[0, 0])) / (abs(P[-1, 0]) - abs(P[0, 0])); t = np.linspace(0, 1, len(Q)); W = np.stack([np.interp(k, t, Q[:, j]) for j in range(3)], 1) * [sg, 1, 1] + e; W[:, 1] = P[:, 1]; C.append(P); D.append(W - P)
+        C, D = np.concatenate(C), np.concatenate(D); G = lambda a, s: np.exp(-((a[:, None] - C[None]) ** 2).sum(2) / (2 * s * s)); A = G(C, .0050); co = np.linalg.solve(A + .12 * np.eye(len(C)), D); i = np.where(np.linalg.norm(np.abs(h.v) - np.abs(e + [.033, 0, 0]), axis=1) < .05)[0]; h.v[i] += G(h.v[i], .0050) @ co
+    return np.abs(D).max()
+
+
+def human():
+    h = Human(SHAPE['shape']); warp(h, SHAPE['field']); h.v = h.v + .65 * h.delta('neck/measure-neck-height-decr')
+    c = h.v[h.idx('joint-neck')].mean(0); jaw = h.v[h.idx('joint-head')].mean(0)[2]; t = np.clip((h.v[:, 2] - c[2]) / (jaw - c[2]), 0, 1); t = np.where(np.abs(h.v[:, 0]) < .14, t * t * (3 - 2 * t), 0)[:, None]; h.v = h.v + t * (h.v - c) * .075; h._bones(); tweak(h); print('lids left over mm', round(1000 * set_lids(h), 2)); h._bones()
+    return trainer.sculpt(h, dict(jaw=0, cheek=0, eyes=0, open=1, neck=.14, arm=.20, shoulder=.028, lips=1))
+
+
+class Muse(trainer.Trainer):
+    EDGE, ONEAR, TAIL = staticmethod(mhair.edge), staticmethod(mhair.on_ear), staticmethod(mhair.tail)
+
+    def __init__(self, samples=24, hair_strands=42000, dressed=True):
+        bpy.ops.wm.read_factory_settings(use_empty=True); self.look = LOOK; h = self.h = human(); self.rig = Rig(h)
+        self.dressed = dressed; self.cloth = []; self.bands = []; self._body(); self._eyes(); self._hair(hair_strands)
+        if dressed:
+            self._clothes()
+        self._stage(samples); self.gaze = (0, 0); self.rest = self.rig.pose({})
+        for o in bpy.data.objects:
+            o.pass_index = 0 if o.name == 'floor' else 9 if o.name.startswith(('hair', 'cap', 'tail')) else 1
+
+    def _skin_material(self):
+        h = self.h; m, b = material('skin', rough=.45, Subsurface_Weight=1., Subsurface_Scale=.0032); b.subsurface_method = 'RANDOM_WALK_SKIN'; b.inputs['Subsurface Radius'].default_value = (1, .30, .16); b.inputs['Specular IOR Level'].default_value = .45; nt = m.node_tree; L = nt.links.new; N = nt.nodes.new
+        col, rough, cover, relief = mskin.paint(h, self.look, MARK); uv = N('ShaderNodeUVMap'); uv.uv_map = 'face'; tex = []
+        for n, a, c in (('facecol', col, True), ('facerough', rough, False), ('facecover', cover, False), ('facerelief', relief, False)):
+            t = N('ShaderNodeTexImage'); t.image = face.image(n, a, c); t.extension = 'CLIP'; t.interpolation = 'Cubic'; L(uv.outputs[0], t.inputs[0]); tex.append(t)
+        a = N('ShaderNodeVertexColor'); a.layer_name = 'col'; x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(tex[2].outputs[0], x.inputs[0]); L(a.outputs[0], x.inputs[6]); L(tex[0].outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color'])
+        r = N('ShaderNodeMix'); L(tex[2].outputs[0], r.inputs[0]); r.inputs[2].default_value = .46; L(tex[1].outputs[0], r.inputs[3]); L(r.outputs[0], b.inputs['Roughness'])
+        at = N('ShaderNodeAttribute'); at.attribute_name = 'rest'; b0 = N('ShaderNodeBump'); b0.inputs['Strength'].default_value = .6; b0.inputs['Distance'].default_value = .0012; L(tex[3].outputs[0], b0.inputs['Height']); v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 1500; L(at.outputs['Vector'], v.inputs['Vector']); b1 = N('ShaderNodeBump'); b1.inputs['Strength'].default_value = .16; b1.inputs['Distance'].default_value = .00018; L(v.outputs[0], b1.inputs['Height']); L(b0.outputs[0], b1.inputs['Normal']); L(b1.outputs[0], b.inputs['Normal'])
+        return m
+
+    def _hair(self, n):
+        h = self.h; m = bpy.data.materials.new('hair'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization = 'MELANIN'
+        b.inputs['Melanin'].default_value = .93; b.inputs['Melanin Redness'].default_value = .35; b.inputs['Roughness'].default_value = .24; b.inputs['Radial Roughness'].default_value = .35; b.inputs['Random Color'].default_value = .25; b.inputs['Random Roughness'].default_value = .2; nt.links.new(b.outputs[0], out.inputs[0])
+        dk, _ = material('lash', srgb('#0E0908'), .5); br, _ = material('brow', srgb(self.look['brow']['color']), .6); B, U = face.hairs(h, self.bodyF, self.look); k = max(2, round(n / 9000) - 1); S = mhair.comb(h, self.bodyF, kids=k); thick = (80000 / max(len(S), 1)) ** .5
+        self.hair = [(S, Strands('hair', S, m, .000085 * thick, .7, .6)), (B, Strands('brow', B, br, .000055)), (U, Strands('lash', U, dk, .000085, .15))]
+        for name, V, r in (('hairbaby', mhair.baby(h, self.bodyF), .000038), ('hairstray', mhair.stray(S), .000040)):
+            self.hair.append((V, Strands(name, V, m, r, .4, .6)))
+        self.look = {**self.look, 'locks': mhair.WISPS}; LK, self.lock_own = ponytail.locks(h, self.bodyF, mhair.WISPS); self.lock_v = LK; self.lock_g = np.array([LK[self.lock_own == k].mean(0) for k in range(len(mhair.WISPS))]); self.locks = Strands('hair_locks', LK, m, .000060, .35)
+        self.tailO = mhair.tail_offsets(max(8000, n // 3)); self.tailL = mhair.tail_rest(h); self.tail = Strands('tail', mhair.tail(self.tailL, self.tailO), m, .000085 * (26000 / max(8000, n // 3)) ** .5, .5)
+        V, Fb = ponytail.band(h, at=mhair.tie(h)); bm, _ = material('tie', srgb('#15120F'), .6); self.band = Mesh('band', V, Fb, bm, 1); self.band_v = V; self.cap = type('Nothing', (), dict(o=bpy.data.objects.new('nothing', None)))
+
+    def _stage(self, samples):
+        """Bright room with windows: a large soft light in front, strong light from both sides behind."""
+        from mathutils import Vector
+        super()._stage(samples); sc = bpy.context.scene; c = sc.cycles; c.max_bounces = 8; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 16; c.use_adaptive_sampling = samples < 64
+        L = bpy.data.lights; O = bpy.data.objects; bg = sc.world.node_tree.nodes['Background']; bg.inputs[0].default_value = (.88, .94, 1, 1); bg.inputs[1].default_value = .42
+        def put(n, loc, power, size, col, tgt=(0, 0, 1.15)):
+            if n not in L:
+                L.new(n, 'AREA'); O.new(n, L[n]); sc.collection.objects.link(O[n])
+            l, o = L[n], O[n]; l.energy, l.size, l.color = power, size, col; o.location = loc; o.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        put('key', (-1.5, -3.0, 2.5), 105, 1.7, (1, .97, .93)); put('fill', (2.2, -2.6, 1.3), 24, 2.4, (.93, .96, 1)); put('rim', (2.1, 1.5, 2.3), 115, 1.3, (.96, .98, 1)); put('rim2', (-2.1, 1.1, 1.9), 120, 1.0, (1, .98, .95)); put('top', (0, .9, 3.3), 45, 1.4, (.95, .97, 1))
+
+    def _eyes(self):
+        """Our own eyeballs: a painted ball and a clear, wet outer layer that bulges over the iris."""
+        h = self.h; e = (h.head['eye.L'] + h.head['eye.R']) / 2; I = SHAPE['lids']['iris']; r = .0121; self.ball = {s: e + np.array([sg * (I[0] + .0002), BALL, I[2] - .0012]) for s, sg in (('L', 1), ('R', -1))}; n, m = 96, 64
+        th = np.linspace(0, np.pi * .62, m); ph = np.linspace(0, 2 * np.pi, n, endpoint=False); T, H = np.meshgrid(th, ph, indexing='ij'); D = np.stack([np.sin(T) * np.cos(H), -np.cos(T), np.sin(T) * np.sin(H)], -1).reshape(-1, 3); F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)]
+        t = T.ravel(); flat = np.where(t < IRIS, np.cos(IRIS) / np.cos(t) * .5 + .5, 1)[:, None]; bulge = (1 + .012 + .085 * np.clip(1 - (t / (IRIS * 1.18)) ** 2, 0, 1) ** 1.25)[:, None]; self.ballD = (D * r * flat, D * r * bulge)
+        m1, b = material('eye', rough=.30); b.inputs['Specular IOR Level'].default_value = .2; b.inputs['Subsurface Weight'].default_value = .25; b.inputs['Subsurface Scale'].default_value = .002; nt = m1.node_tree; tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = face.image('iris', mskin.eye(self.look, IRIS)); nt.links.new(tx.outputs[0], b.inputs['Base Color'])
+        m2 = bpy.data.materials.new('wet'); m2.use_nodes = True; nt = m2.node_tree; nt.nodes.clear(); N = nt.nodes.new; o = N('ShaderNodeOutputMaterial'); mx = N('ShaderNodeMixShader'); fr = N('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.40; tr = N('ShaderNodeBsdfTransparent'); gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .035; L = nt.links.new; L(fr.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(gl.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0])
+        k = len(D); self.eyes = Mesh('eyes', np.concatenate([self.ball[s] + self.ballD[0] for s in 'LR']), F + [[i + k for i in f] for f in F], m1); self.wet = Mesh('eyeswet', np.concatenate([self.ball[s] + self.ballD[1] for s in 'LR']), F + [[i + k for i in f] for f in F], m2); self.wet.o.visible_shadow = False
+        U = np.stack([.5 + .5 * np.sin(t / 2) / np.sin(np.pi * .31) * np.cos(H.ravel()), .5 + .5 * np.sin(t / 2) / np.sin(np.pi * .31) * np.sin(H.ravel())], 1); uv = self.eyes.o.data.uv_layers.new(name='uv'); uv.data.foreach_set('uv', np.array([U[i % k] for f in F + F for i in f], np.float32).ravel())
+
+    def step_show(self, q):
+        from rig import axis_rot
+        g = (float(q[2][1]), float(q[2][2])); self.gaze = g; super().step_show(q); R = axis_rot((0, 0, 1), g[0] * 32) @ axis_rot((1, 0, 0), -g[1] * 24)
+        for me, D in ((self.eyes, self.ballD[0]), (self.wet, self.ballD[1])):
+            me.set(np.concatenate([self.ball[s] + D @ R.T for s in 'LR'])); me.o.matrix_world = self.eyes.o.matrix_world

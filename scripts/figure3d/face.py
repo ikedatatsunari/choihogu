@@ -66,6 +66,8 @@ def curve_dist(P, L, n=160):
 def brow_line(h, s, look):
     """Middle line of a brow (inner to outer) and its half height along it, just in front of the skin."""
     c = h.head['eye.' + s.upper()]; sg = 1 if s == 'l' else -1; t = np.linspace(0, 1, 24); b = look['brow']
+    if 'line' in b:
+        K = np.array(b['line']); u = np.linspace(0, 1, 24); k = np.linspace(0, 1, len(K)); from scipy.interpolate import PchipInterpolator as I; return np.stack([sg * I(k, K[:, 0])(u), np.full(24, c[1]), c[2] + I(k, K[:, 1])(u)], 1), I(k, K[:, 2])(u)
     x = b.get('x0', -.0160) + b['len'] * t; z = b['z'] + b['arch'] * np.sin(np.pi * np.clip(t * .80 + .02, 0, 1)) ** 1.3 + b['up'] * t - b['tail'] * st(.60, 1.08, t)
     return np.stack([c[0] + sg * x, np.full(24, c[1]), c[2] + z], 1), b['w'] * (st(-.30, .36, t) * .90 + .10) * (1 - .80 * st(.42, 1.04, t))
 
