@@ -39,6 +39,8 @@ def _raster(uv, tri, val, n, out, hit):
 
 def lash_roots(h, s):
     """The lid edges as polylines from the inner to the outer corner: (upper, lower)."""
+    if hasattr(h, 'lid'):
+        return h.lid[s]
     c = h.head['eye.' + s.upper()]; sg = 1 if s == 'l' else -1; res = []
     for g in ('2', '1'):
         P = h.v[sorted({i for f, _ in h.groups[f'helper-{s}-eyelashes-{g}'] for i in f})]; x = (P[:, 0] - c[0]) * sg; d = np.linalg.norm(P - c, axis=1); keep = []
@@ -157,7 +159,7 @@ def hairs(h, faces, look, seed=5):
     for s, sg in (('l', 1), ('r', -1)):
         rng = np.random.default_rng(seed); L, hw = brow_line(h, s, look); t0 = np.linspace(0, 1, len(L))
         for _ in range(look['brow']['hairs']):
-            t = rng.random(); t = t if t > .12 or rng.random() < .5 else rng.random(); q = rng.uniform(-1, 1); x = np.interp(t, t0, L[:, 0]); w = np.interp(t, t0, hw); z = np.interp(t, t0, L[:, 2]) + q * w * .92
+            t = rng.random(); t = t if t > .22 or rng.random() < .25 + 2.2 * t else .25 + .75 * rng.random(); q = rng.uniform(-1, 1); x = np.interp(t, t0, L[:, 0]); w = np.interp(t, t0, hw); z = np.interp(t, t0, L[:, 2]) + q * w * .92
             loc, n, _, _ = tree.ray_cast(Vector((x, e[1] - .2, z)), Vector((0, 1, 0)))
             if loc is None:
                 continue

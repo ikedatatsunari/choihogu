@@ -52,7 +52,7 @@ def close_lips(h, press=.0016):
     for _ in range(5):
         v = h.v; near = [f for f in F if np.linalg.norm(v[f[0]] - m) < .11]; tree = BVHTree.FromPolygons(v.tolist(), near); lo, hi, w = [], [], []
         for x in xs:
-            y = np.array([(lambda q: q.y if q else 9.)(tree.ray_cast(Vector((x, m[1] - .15, z)), Vector((0, 1, 0)))[0]) for z in zs]); b = np.where(y > m[1] - .045)[0]
+            y = np.array([(lambda q: q.y if q else 9.)(tree.ray_cast(Vector((x, m[1] - .15, z)), Vector((0, 1, 0)))[0]) for z in zs]); b = np.where(y > np.median(y[y < 5]) + getattr(h, 'slit', 9))[0] if hasattr(h, 'slit') else np.where(y > m[1] - .045)[0]
             # the slit is the deep stretch with lip on both sides of it
             ok = len(b) > 0 and b[0] > 3 and b[-1] < len(zs) - 4; lo.append(zs[b[0]] if ok else np.nan); hi.append(zs[b[-1]] if ok else np.nan)
         lo, hi = np.array(lo), np.array(hi); g = np.isfinite(lo); w = np.where(g, hi - lo, 0); print('lips', round(1000 * float(w.max()), 2), 'mm', int(g.sum()), flush=True)
