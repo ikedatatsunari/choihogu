@@ -12,7 +12,7 @@ from rig import Rig
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHAPE = json.load(open(os.environ.get('MUSE', HERE + '/muse_shape.json')))
 LOOK = trainer.merge(trainer.LOOK, dict(hair='#17110F', locks=[], skin=dict(base='#DDB8A6', shade='#B58672', light='#EFD5C8', blush='#D4828A'), blush=.22,
-    brow=dict(color='#5A453A', powder='#8A6857', fill=.62, hairs=1000, line=((.0112, .0095, .0019), (.020, .0135, .0029), (.030, .0162, .0031), (.041, .0172, .0026), (.050, .0158, .0017), (.057, .0128, .0005))), lash_up=1, iris=dict(r=.084, dark='#0E0806', light='#3A2418'), lash=dict(n=84, len=.0066),
+    brow=dict(color='#5E483D', powder='#8A6857', fill=.60, hairs=1000, line=((.0112, .0095, .0023), (.020, .0133, .0034), (.030, .0160, .0036), (.041, .0170, .0030), (.050, .0156, .0019), (.057, .0128, .0005))), lash_up=1, iris=dict(r=.084, dark='#0E0806', light='#3A2418'), lash=dict(n=84, len=.0066),
     lips=dict(color='#C2636A', deep='#7E343C', light='#E6A0A2', amount=.80), scalp='#2A1D18'))
 BALL, IRIS = .0018, .405      # how far forward the eyeballs sit; half angle of the iris
 MARK = dict(zip(('tip', 'sub', 'ala', 'corner', 'utop', 'lbot', 'seam', 'chin'), (294, 343, 11673, 7185, 466, 492, 474, 780)))
@@ -120,7 +120,7 @@ class Muse(trainer.Trainer):
 
     def _hair(self, n):
         h = self.h; m = bpy.data.materials.new('hair'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); b = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); b.parametrization = 'MELANIN'
-        b.inputs['Melanin'].default_value = .93; b.inputs['Melanin Redness'].default_value = .12; b.inputs['Roughness'].default_value = .24; b.inputs['Radial Roughness'].default_value = .35; b.inputs['Random Color'].default_value = .25; b.inputs['Random Roughness'].default_value = .2; nt.links.new(b.outputs[0], out.inputs[0])
+        b.inputs['Melanin'].default_value = .97; b.inputs['Melanin Redness'].default_value = .12; b.inputs['Roughness'].default_value = .24; b.inputs['Radial Roughness'].default_value = .35; b.inputs['Random Color'].default_value = .25; b.inputs['Random Roughness'].default_value = .2; nt.links.new(b.outputs[0], out.inputs[0])
         dk, _ = material('lash', srgb('#0E0908'), .5); br, _ = material('brow', srgb(self.look['brow']['color']), .6); B, U = face.hairs(h, self.bodyF, self.look); U = clump(U); k = max(2, round(n / 9000) - 1); S = mhair.comb(h, self.bodyF, kids=k); thick = (80000 / max(len(S), 1)) ** .5
         self.hair = [(S, Strands('hair', S, m, .000085 * thick, .7, .6)), (B, Strands('brow', B, br, .000034)), (U, Strands('lash', U, dk, .000075, .12))]
         for name, V, r in (('hairbaby', mhair.baby(h, self.bodyF), .000038), ('hairstray', mhair.stray(S), .000040)):

@@ -16,7 +16,7 @@ def edge(h, p):
 
 
 def on_ear(h, p):
-    e, c = skull(h); p = np.asarray(p); y = p[..., 1] - e[1]; z = p[..., 2] - e[2]; return (np.abs(p[..., 0]) > .0655) & (z < .024) & (z > -.048) & (y > .0485 + .0011 * np.maximum(z / .001 + 10, 0) * .4) & (y < .089)
+    e, c = skull(h); p = np.asarray(p); y = p[..., 1] - e[1]; z = p[..., 2] - e[2]; return (np.abs(p[..., 0]) > .0655) & (z < .0115) & (z > -.048) & (y > .0485 + .0011 * np.maximum(z / .001 + 10, 0) * .4) & (y < .089)
 
 
 def tie(h):
@@ -52,7 +52,7 @@ def comb(h, faces, guides=9000, kids=9, pts=18, seed=3):
             for j in np.where(bad)[0]:
                 t = tt[j]; d = (np.sin((1 - t) * an) * u / lu + np.sin(t * an) * w / lw) / max(np.sin(an), 1e-3); S[i, j] = ce + d * r[j]
     # hair in front of the ear goes up beside it before it turns back
-    y, z = S[..., 1] - e[1], S[..., 2] - e[2]; lim = np.interp(z, [-.05, -.010, .012, .024, .032], [.0455, .0475, .0540, .0640, .30]); ahead = (p[:, 1] - e[1] < .060)[:, None] & (np.abs(S[..., 0]) > .050); S[..., 1] = np.where(ahead & (y > lim), lim + e[1], S[..., 1])
+    y, z = S[..., 1] - e[1], S[..., 2] - e[2]; lim = np.interp(z, [-.05, -.010, .004, .013, .020], [.0455, .0475, .0540, .0640, .30]); ahead = (p[:, 1] - e[1] < .060)[:, None] & (np.abs(S[..., 0]) > .050); S[..., 1] = np.where(ahead & (y > lim), lim + e[1], S[..., 1])
     for _ in range(2):
         S[:, 1:-1] = (S[:, :-2] + 2 * S[:, 1:-1] + S[:, 2:]) / 4
     tan = np.gradient(S, axis=1); tan /= np.linalg.norm(tan, axis=2, keepdims=True) + 1e-9; out = S - cen; out /= np.linalg.norm(out, axis=2, keepdims=True); x = np.cross(tan, out); x /= np.linalg.norm(x, axis=2, keepdims=True) + 1e-9; w = 1 - .62 * tt ** 2; K = [S]; t = tt[None, :, None]
